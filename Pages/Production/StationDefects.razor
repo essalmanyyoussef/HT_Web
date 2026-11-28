@@ -1,0 +1,1025 @@
+@page "/station-defects"
+@implements IDisposable
+
+@using System.Text
+@using MudBlazor
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.JSInterop
+@using HT_Web.Models.Traceability
+@using HT_Web.Repositories
+@using HT_Web.Services.State
+
+@inject ITraceabilityRepository TraceabilityRepository
+@inject ApplicationState AppState
+@inject ISnackbar Snackbar
+@inject IJSRuntime JS
+
+<PageTitle>Station Defect Report - SEWS-E Harness Traceability System</PageTitle>
+
+<style>
+    .defect-hero {
+        background: linear-gradient(135deg, #0A2540 0%, #1E293B 55%, #B91C1C 100%);
+        border-radius: 16px;
+        color: #FFFFFF;
+    }
+    .bento-card {
+        border-radius: 16px;
+        border: 1px solid var(--mud-palette-divider);
+        background: var(--mud-palette-surface);
+    }
+    .kpi-icon-box {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .chart-toggle-group {
+        display: inline-flex;
+        gap: 3px;
+        padding: 3px;
+        border-radius: 10px;
+        background: rgba(15, 23, 42, 0.05);
+        border: 1px solid var(--mud-palette-divider);
+    }
+    .data-pill-strip {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 12px;
+        padding-top: 10px;
+        border-top: 1px dashed var(--mud-palette-divider);
+    }
+    .data-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 0.74rem;
+        background: rgba(15, 23, 42, 0.04);
+        border: 1px solid var(--mud-palette-divider);
+    }
+    .data-pill-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        display: inline-block;
+    }
+    .compact-grid .mud-table-cell {
+        padding: 5px 7px !important;
+        font-size: 0.76rem !important;
+        white-space: nowrap;
+    }
+    .compact-grid .mud-table-head .mud-table-row {
+        background: linear-gradient(180deg, rgba(10, 37, 64, 0.06) 0%, rgba(10, 37, 64, 0.02) 100%);
+        border-bottom: 2px solid var(--mud-palette-primary);
+    }
+    .compact-grid .mud-table-head .mud-table-cell {
+        padding: 7px 6px !important;
+        vertical-align: top !important;
+    }
+    .compact-grid .mud-table-head .column-header {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 2px;
+    }
+    .compact-grid .mud-table-head .column-header .mud-table-sort-label {
+        font-size: 0.70rem !important;
+        font-weight: 700 !important;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        color: var(--mud-palette-text-primary);
+        white-space: nowrap;
+    }
+    .compact-grid .mud-table-head .column-header .column-options {
+        margin-left: 0 !important;
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        gap: 2px;
+    }
+    .compact-grid .mud-table-head .column-header .column-options > * {
+        display: inline-flex !important;
+        width: auto !important;
+    }
+    .compact-grid .mud-table-head .mud-icon-button {
+        padding: 2px !important;
+    }
+    .compact-grid .mud-table-head .mud-svg-icon {
+        font-size: 0.92rem !important;
+    }
+    .hide-chart-legend .mud-chart-legend {
+        display: none !important;
+    }
+</style>
+
+<MudStack Spacing="4">
+    <!-- 1. HERO HEADER & QUICK DATE PRESETS -->
+    <MudPaper Elevation="2" Class="pa-5 defect-hero">
+        <div class="d-flex flex-wrap justify-space-between align-center gap-3">
+            <div>
+                <div class="d-flex align-center gap-2 mb-1">
+                    <MudIcon Icon="@Icons.Material.Rounded.BugReport" Style="color: #FCA5A5;" />
+                    <MudText Typo="Typo.overline" Style="color: #FCA5A5; letter-spacing: 0.08em;">
+                        STATION QUALITY & DEFECT ANALYSIS
+                    </MudText>
+                </div>
+                <MudText Typo="Typo.h5" Class="font-weight-bold" Style="color: #FFFFFF;">
+                    Station Defect Report
+                </MudText>
+                <MudText Typo="Typo.body2" Style="color: #E2E8F0;">
+                    Electrical test defects enriched with Final Labels (max 3-month window for production safety)
+                </MudText>
+            </div>
+
+            <div class="d-flex flex-wrap align-center gap-2">
+                <MudButton Size="Size.Small" Variant="@(_activePreset == "TODAY" ? Variant.Filled : Variant.Outlined)"
+                           Color="Color.Info" OnClick="@(() => ApplyPreset("TODAY"))">Today</MudButton>
+                <MudButton Size="Size.Small" Variant="@(_activePreset == "YEST" ? Variant.Filled : Variant.Outlined)"
+                           Color="Color.Info" OnClick="@(() => ApplyPreset("YEST"))">Yesterday</MudButton>
+                <MudButton Size="Size.Small" Variant="@(_activePreset == "THIS_WEEK" ? Variant.Filled : Variant.Outlined)"
+                           Color="Color.Info" OnClick="@(() => ApplyPreset("THIS_WEEK"))">This Week</MudButton>
+                <MudButton Size="Size.Small" Variant="@(_activePreset == "LAST_WEEK" ? Variant.Filled : Variant.Outlined)"
+                           Color="Color.Info" OnClick="@(() => ApplyPreset("LAST_WEEK"))">Last Week</MudButton>
+                <MudButton Size="Size.Small" Variant="@(_activePreset == "2W" ? Variant.Filled : Variant.Outlined)"
+                           Color="Color.Info" OnClick="@(() => ApplyPreset("2W"))">Last 2 Weeks</MudButton>
+            </div>
+        </div>
+    </MudPaper>
+
+    <!-- 2. SEARCH BAR (SITE HIDDEN IF USER HAS ONLY 1 SITE) -->
+    <MudPaper Elevation="0" Class="pa-4 bento-card">
+        <MudGrid Spacing="2" AlignItems="Center">
+            @if (AvailableSites.Count > 1)
+            {
+                <MudItem xs="12" sm="4" md="2">
+                    <MudSelect T="string" @bind-Value="_selectedSite"
+                               Label="Site" Placeholder="Select Site..." Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
+                               Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Rounded.LocationOn">
+                        @foreach (var site in AvailableSites)
+                        {
+                            <MudSelectItem T="string" Value="@site">@site</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+            }
+
+            <MudItem xs="12" sm="@(AvailableSites.Count > 1 ? 8 : 6)" md="@(AvailableSites.Count > 1 ? 3 : 4)">
+                <MudTextField T="string"
+                              @bind-Value="_hostname"
+                              Label="Machine Hostname"
+                              Placeholder="e.g. MOKEETS042"
+                              Variant="Variant.Outlined"
+                              Margin="Margin.Dense"
+                              Immediate="true"
+                              OnKeyDown="HandleKeyDown"
+                              Adornment="Adornment.Start"
+                              AdornmentIcon="@Icons.Material.Rounded.Computer"
+                              AdornmentColor="Color.Primary"
+                              Class="font-weight-bold text-uppercase" />
+            </MudItem>
+
+            <MudItem xs="12" sm="4" md="2">
+                <MudButton Variant="Variant.Outlined"
+                           Color="Color.Secondary"
+                           FullWidth="true"
+                           StartIcon="@Icons.Material.Rounded.FindInPage"
+                           OnClick="OpenHostnameFinder">
+                    Find Hostname
+                </MudButton>
+            </MudItem>
+
+            <MudItem xs="6" sm="4" md="2">
+                <MudDatePicker Label="Start Date" @bind-Date="_startDate" Variant="Variant.Outlined" Margin="Margin.Dense" DateFormat="dd/MM/yyyy" />
+            </MudItem>
+
+            <MudItem xs="6" sm="4" md="@(AvailableSites.Count > 1 ? 2 : 2)">
+                <MudDatePicker Label="End Date" @bind-Date="_endDate" Variant="Variant.Outlined" Margin="Margin.Dense" DateFormat="dd/MM/yyyy" />
+            </MudItem>
+
+            <MudItem xs="12" md="@(AvailableSites.Count > 1 ? 1 : 2)">
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           FullWidth="true"
+                           StartIcon="@Icons.Material.Rounded.Search"
+                           OnClick="SearchAsync"
+                           Disabled="@(!CanSearch)">
+                    @(_isLoading ? "..." : "Search")
+                </MudButton>
+            </MudItem>
+        </MudGrid>
+
+        @if (IsDateRangeInvalid)
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Variant="Variant.Outlined" Class="mt-3 rounded-lg">
+                @DateRangeErrorMessage
+            </MudAlert>
+        }
+    </MudPaper>
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined" Class="rounded-xl">@_errorMessage</MudAlert>
+    }
+
+    @if (_isLoading)
+    {
+        <MudPaper Elevation="0" Class="pa-8 bento-card text-center">
+            <MudProgressCircular Color="Color.Primary" Indeterminate="true" Size="Size.Medium" Class="mb-3" />
+            <MudText Typo="Typo.subtitle1" Class="font-weight-bold">Querying Defects for @_hostname.Trim().ToUpper() (@_selectedSite)...</MudText>
+            <MudText Typo="Typo.caption" Color="Color.Secondary">Matching SolvedErrors with Final Labels from correlations_trial (NOLOCK)</MudText>
+        </MudPaper>
+    }
+    else if (!_hasSearched)
+    {
+        <MudPaper Elevation="0" Class="pa-10 d-flex flex-column align-center justify-center rounded-xl border-2 border-dashed">
+            <MudAvatar Size="Size.Large" Color="Color.Error" Variant="Variant.Outlined" Class="mb-3">
+                <MudIcon Icon="@Icons.Material.Rounded.BugReport" Size="Size.Large" />
+            </MudAvatar>
+            <MudText Typo="Typo.h6" Class="font-weight-bold">Ready to Analyze Station Defects</MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="text-center mt-1 mb-4" Style="max-width: 500px;">
+                @(AvailableSites.Count > 1 ? "Select your Site, enter a station Hostname (or click Find Hostname), and choose a date range up to 3 months." : "Enter a station Hostname (or click Find Hostname) and choose a date range up to 3 months.")
+            </MudText>
+            <MudButton Variant="Variant.Outlined" Color="Color.Secondary" StartIcon="@Icons.Material.Rounded.FindInPage" OnClick="OpenHostnameFinder">
+                Find Machine Hostname
+            </MudButton>
+        </MudPaper>
+    }
+    else
+    {
+        <!-- 3. KPI CARDS -->
+        <MudGrid Spacing="3">
+            <MudItem xs="12" sm="6" md="3">
+                <MudPaper Elevation="0" Class="pa-4 bento-card">
+                    <div class="d-flex justify-space-between align-start">
+                        <div>
+                            <MudText Typo="Typo.overline" Color="Color.Secondary">Total Defects</MudText>
+                            <MudText Typo="Typo.h4" Class="font-weight-bold mt-1" Color="Color.Error">@_defects.Count.ToString("N0")</MudText>
+                        </div>
+                        <div class="kpi-icon-box" style="background: rgba(239,68,68,0.14); color: #EF4444;">
+                            <MudIcon Icon="@Icons.Material.Rounded.ErrorOutline" />
+                        </div>
+                    </div>
+                    <MudDivider Class="my-2" />
+                    <MudText Typo="Typo.caption" Color="Color.Secondary">
+                        Station: <strong>@_selectedSite</strong> • @_hostname.Trim().ToUpper()
+                    </MudText>
+                </MudPaper>
+            </MudItem>
+
+            <MudItem xs="12" sm="6" md="3">
+                <MudPaper Elevation="0" Class="pa-4 bento-card">
+                    <div class="d-flex justify-space-between align-start">
+                        <div>
+                            <MudText Typo="Typo.overline" Color="Color.Secondary">Affected Harnesses</MudText>
+                            <MudText Typo="Typo.h4" Class="font-weight-bold mt-1" Color="Color.Primary">@_affectedHarnessesCount.ToString("N0")</MudText>
+                        </div>
+                        <div class="kpi-icon-box" style="background: rgba(0,102,204,0.12); color: #0066CC;">
+                            <MudIcon Icon="@Icons.Material.Rounded.Cable" />
+                        </div>
+                    </div>
+                    <MudDivider Class="my-2" />
+                    <MudText Typo="Typo.caption" Color="Color.Secondary">
+                        Final Labels matched: <strong>@_matchedFinalLabelsCount.ToString("N0")</strong>
+                    </MudText>
+                </MudPaper>
+            </MudItem>
+
+            <MudItem xs="12" sm="6" md="3">
+                <MudPaper Elevation="0" Class="pa-4 bento-card">
+                    <div class="d-flex justify-space-between align-start">
+                        <div>
+                            <MudText Typo="Typo.overline" Color="Color.Secondary">Top Defect Type</MudText>
+                            <MudText Typo="Typo.h5" Class="font-weight-bold mt-1" Color="Color.Warning">
+                                @(_typeItems.FirstOrDefault()?.Label ?? "-")
+                            </MudText>
+                        </div>
+                        <div class="kpi-icon-box" style="background: rgba(245,158,11,0.14); color: #F59E0B;">
+                            <MudIcon Icon="@Icons.Material.Rounded.ReportProblem" />
+                        </div>
+                    </div>
+                    <MudDivider Class="my-2" />
+                    <MudText Typo="Typo.caption" Color="Color.Secondary">
+                        @(_typeItems.FirstOrDefault() is { } topType ? $"{topType.Qty:N0} occurrences ({topType.SharePercent:0.0}%)" : "No defects")
+                    </MudText>
+                </MudPaper>
+            </MudItem>
+
+            <MudItem xs="12" sm="6" md="3">
+                <MudPaper Elevation="0" Class="pa-4 bento-card">
+                    <div class="d-flex justify-space-between align-start">
+                        <div>
+                            <MudText Typo="Typo.overline" Color="Color.Secondary">Avg Resolution Time</MudText>
+                            <MudText Typo="Typo.h4" Class="font-weight-bold mt-1" Color="Color.Info">@($"{_avgTimeU:0.0}s")</MudText>
+                        </div>
+                        <div class="kpi-icon-box" style="background: rgba(59,130,246,0.14); color: #3B82F6;">
+                            <MudIcon Icon="@Icons.Material.Rounded.Timer" />
+                        </div>
+                    </div>
+                    <MudDivider Class="my-2" />
+                    <MudText Typo="Typo.caption" Color="Color.Secondary">
+                        Average TimeU per defect
+                    </MudText>
+                </MudPaper>
+            </MudItem>
+        </MudGrid>
+
+        <!-- 4. CHARTS WITH ALWAYS-VISIBLE DETAIL PILLS -->
+        <MudGrid Spacing="3">
+            <MudItem xs="12" md="7">
+                <MudPaper Elevation="0" Class="pa-4 bento-card" Style="height: 100%;">
+                    <div class="d-flex flex-wrap justify-space-between align-center gap-2 mb-3">
+                        <div>
+                            <MudText Typo="Typo.subtitle1" Class="font-weight-bold">Defects Trend</MudText>
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">Defect occurrences over selected period</MudText>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <div class="chart-toggle-group">
+                                <MudButton Size="Size.Small" Variant="@(_trendMode == "HOUR" ? Variant.Filled : Variant.Text)"
+                                           Color="Color.Secondary" OnClick="@(() => { _trendMode = "HOUR"; BuildTrendChart(); })">By Hour</MudButton>
+                                <MudButton Size="Size.Small" Variant="@(_trendMode == "DAY" ? Variant.Filled : Variant.Text)"
+                                           Color="Color.Secondary" OnClick="@(() => { _trendMode = "DAY"; BuildTrendChart(); })">By Day</MudButton>
+                            </div>
+                            <div class="chart-toggle-group">
+                                <MudButton Size="Size.Small" Variant="@(_trendChartType == ChartType.Bar ? Variant.Filled : Variant.Text)"
+                                           Color="Color.Primary" OnClick="@(() => _trendChartType = ChartType.Bar)">Bar</MudButton>
+                                <MudButton Size="Size.Small" Variant="@(_trendChartType == ChartType.Line ? Variant.Filled : Variant.Text)"
+                                           Color="Color.Primary" OnClick="@(() => _trendChartType = ChartType.Line)">Line</MudButton>
+                            </div>
+                        </div>
+                    </div>
+                    @if (_trendSeries.Count > 0 && _trendLabels.Length > 0)
+                    {
+                        <MudChart T="double" ChartType="@_trendChartType" ChartSeries="@_trendSeries" ChartLabels="@_trendLabels" Width="100%" Height="260px" />
+                        <div class="data-pill-strip">
+                            @foreach (var item in _trendItems)
+                            {
+                                <span class="data-pill">
+                                    <strong>@item.Label</strong>
+                                    <span>@item.Qty.ToString("N0")</span>
+                                    <span style="opacity: 0.65;">(@item.SharePercent.ToString("0.0")%)</span>
+                                </span>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="pa-8 text-center text-muted">No defects found in selected range.</div>
+                    }
+                </MudPaper>
+            </MudItem>
+
+            <MudItem xs="12" md="5">
+                <MudPaper Elevation="0" Class="pa-4 bento-card" Style="height: 100%;">
+                    <div class="d-flex flex-wrap justify-space-between align-center gap-2 mb-3">
+                        <div>
+                            <MudText Typo="Typo.subtitle1" Class="font-weight-bold">Defects by Type</MudText>
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">Error code distribution</MudText>
+                        </div>
+                        <div class="chart-toggle-group">
+                            <MudButton Size="Size.Small" Variant="@(_typeChartType == ChartType.Donut ? Variant.Filled : Variant.Text)"
+                                       Color="Color.Primary" OnClick="@(() => _typeChartType = ChartType.Donut)">Donut</MudButton>
+                            <MudButton Size="Size.Small" Variant="@(_typeChartType == ChartType.Pie ? Variant.Filled : Variant.Text)"
+                                       Color="Color.Primary" OnClick="@(() => _typeChartType = ChartType.Pie)">Pie</MudButton>
+                            <MudButton Size="Size.Small" Variant="@(_typeChartType == ChartType.Bar ? Variant.Filled : Variant.Text)"
+                                       Color="Color.Primary" OnClick="@(() => _typeChartType = ChartType.Bar)">Bar</MudButton>
+                        </div>
+                    </div>
+                    @if (_typeItems.Count > 0)
+                    {
+                        <div class="d-flex justify-center my-1 hide-chart-legend">
+                            @if (_typeChartType == ChartType.Bar)
+                            {
+                                <MudChart T="double" ChartType="ChartType.Bar" ChartSeries="@_typeBarSeries" ChartLabels="@_typeShortLabels" Width="100%" Height="230px" />
+                            }
+                            else
+                            {
+                                <MudChart T="double" ChartType="@_typeChartType" ChartSeries="@_typeValues.AsChartDataSet()" ChartLabels="@_typeChartLabels" Width="220px" Height="220px" />
+                            }
+                        </div>
+                        <div class="data-pill-strip">
+                            @for (int i = 0; i < _typeItems.Count; i++)
+                            {
+                                var item = _typeItems[i];
+                                <span class="data-pill">
+                                    <span class="data-pill-dot" style="@($"background: {GetPaletteColor(i)};")"></span>
+                                    <strong>@item.Label</strong>
+                                    <span>@item.Qty.ToString("N0")</span>
+                                    <span style="opacity: 0.7;">(@item.SharePercent.ToString("0.0")%)</span>
+                                </span>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="pa-8 text-center text-muted">No defects to display.</div>
+                    }
+                </MudPaper>
+            </MudItem>
+        </MudGrid>
+
+        <!-- 5. DETAILED DEFECTS DATA GRID (WITH FINAL LABEL & CSV EXPORT) -->
+        <MudPaper Elevation="0" Class="pa-4 bento-card">
+            <MudDataGrid T="StationDefectRecord" Items="@_defects" Dense="true" Hover="true" Striped="true"
+                         Filterable="true" FilterMode="DataGridFilterMode.ColumnFilterMenu" Groupable="true"
+                         SortMode="SortMode.Multiple" QuickFilter="@_defectQuickFilter" HorizontalScrollbar="true"
+                         Class="compact-grid" Elevation="0">
+                <ToolBarContent>
+                    <div>
+                        <MudText Typo="Typo.subtitle1" Class="font-weight-bold">Defect Details with Final Label</MudText>
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">Filter, group, sort, or export to Excel/CSV</MudText>
+                    </div>
+                    <MudSpacer />
+                    <MudTextField @bind-Value="_searchString" Placeholder="Search ref, final label, ticket, wire..."
+                                  Adornment="Adornment.Start" Immediate="true" AdornmentIcon="@Icons.Material.Rounded.Search"
+                                  Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 280px;" Class="mr-2" />
+                    <MudButton Variant="Variant.Outlined" Color="Color.Success" Size="Size.Small"
+                               StartIcon="@Icons.Material.Rounded.FileDownload" OnClick="ExportCsvAsync"
+                               Disabled="@(_defects.Count == 0)">
+                        Export CSV
+                    </MudButton>
+                </ToolBarContent>
+                <Columns>
+                    <PropertyColumn Property="x => x.Reference" Title="Reference" />
+                    <PropertyColumn Property="x => x.Batch" Title="Batch" />
+                    <PropertyColumn Property="x => x.TravelTicketLabel" Title="Travel Ticket" />
+                    <PropertyColumn Property="x => x.FinalLabel" Title="Final Label">
+                        <CellTemplate>
+                            @if (!string.IsNullOrWhiteSpace(context.Item.FinalLabel))
+                            {
+                                <span class="font-monospace font-weight-bold">@context.Item.FinalLabel</span>
+                            }
+                            else
+                            {
+                                <MudText Typo="Typo.caption" Color="Color.Secondary">-</MudText>
+                            }
+                        </CellTemplate>
+                    </PropertyColumn>
+                    <PropertyColumn Property="x => x.WorkerId" Title="Worker ID" />
+                    <PropertyColumn Property="x => x.ErrorType" Title="Error Type">
+                        <CellTemplate>
+                            <MudChip T="string" Color="@GetErrorColor(context.Item.ErrorType)" Size="Size.Small" Variant="Variant.Filled">
+                                @GetErrorLabel(context.Item.ErrorType)
+                            </MudChip>
+                        </CellTemplate>
+                    </PropertyColumn>
+                    <PropertyColumn Property="x => x.Tmp01" Title="TMP 01" />
+                    <PropertyColumn Property="x => x.Tmp02" Title="TMP 02" />
+                    <PropertyColumn Property="x => x.Object" Title="Object" />
+                    <PropertyColumn Property="x => x.Wire1" Title="Wire 1" />
+                    <PropertyColumn Property="x => x.Wire2" Title="Wire 2" />
+                    <PropertyColumn Property="x => x.Way" Title="Way" />
+                    <PropertyColumn Property="x => x.StartDate" Title="Start Date" Format="dd-MM-yyyy HH:mm:ss" />
+                    <PropertyColumn Property="x => x.EndDate" Title="End Date" Format="dd-MM-yyyy HH:mm:ss" />
+                    <PropertyColumn Property="x => x.TimeU" Title="Time U" />
+                    <PropertyColumn Property="x => x.CPV1" Title="CPV1" />
+                    <PropertyColumn Property="x => x.CPV2" Title="CPV2" />
+                    <PropertyColumn Property="x => x.CPV3" Title="CPV3" />
+                    <PropertyColumn Property="x => x.CPV4" Title="CPV4" />
+                    <PropertyColumn Property="x => x.Hostname" Title="Hostname" />
+                </Columns>
+                <PagerContent>
+                    <MudDataGridPager T="StationDefectRecord" />
+                </PagerContent>
+            </MudDataGrid>
+        </MudPaper>
+    }
+</MudStack>
+
+<!-- DUAL-MODE HOSTNAME FINDER MODAL -->
+<MudDialog @bind-Visible="_showHostnameFinder" Options="@(new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true, CloseButton = true })">
+    <TitleContent>
+        <div class="d-flex align-center gap-2">
+            <MudIcon Icon="@Icons.Material.Rounded.FindInPage" Color="Color.Primary" />
+            <MudText Typo="Typo.h6" Class="font-weight-bold">Find Machine Hostname</MudText>
+        </div>
+    </TitleContent>
+    <DialogContent>
+        <MudTabs Elevation="0" Rounded="true" ApplyEffectsToContainer="true" Color="Color.Primary" PanelClass="pt-4">
+            <MudTabPanel Text="By Barcode / Ref" Icon="@Icons.Material.Rounded.QrCodeScanner">
+                <MudGrid Spacing="2" AlignItems="Center">
+                    @if (AvailableSites.Count > 1)
+                    {
+                        <MudItem xs="12" sm="4">
+                            <MudSelect T="string" @bind-Value="_finderSite" Label="Site" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
+                                @foreach (var s in AvailableSites)
+                                {
+                                    <MudSelectItem T="string" Value="@s">@s</MudSelectItem>
+                                }
+                            </MudSelect>
+                        </MudItem>
+                    }
+                    <MudItem xs="12" sm="@(AvailableSites.Count > 1 ? 8 : 12)">
+                        <MudRadioGroup T="string" @bind-Value="_finderBarcodeMode" Class="d-flex gap-2">
+                            <MudRadio T="string" Value="@("SN")" Color="Color.Primary" Dense="true">Harness S/N</MudRadio>
+                            <MudRadio T="string" Value="@("TT")" Color="Color.Secondary" Dense="true">Travel Ticket</MudRadio>
+                            <MudRadio T="string" Value="@("REF")" Color="Color.Info" Dense="true">Reference</MudRadio>
+                        </MudRadioGroup>
+                    </MudItem>
+                    <MudItem xs="12" sm="9">
+                        <MudTextField T="string" @bind-Value="_finderBarcodeValue" Label="Enter Barcode or Reference"
+                                      Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" />
+                    </MudItem>
+                    <MudItem xs="12" sm="3">
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true"
+                                   OnClick="SearchHostnamesByBarcodeAsync"
+                                   Disabled="@(_finderLoading || string.IsNullOrWhiteSpace(_finderSite) || string.IsNullOrWhiteSpace(_finderBarcodeValue))">
+                            Search
+                        </MudButton>
+                    </MudItem>
+                </MudGrid>
+
+                @if (_finderLoading)
+                {
+                    <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="my-3" />
+                }
+                else if (_barcodeHostResults.Count > 0)
+                {
+                    <MudSimpleTable Dense="true" Hover="true" Striped="true" Class="mt-3">
+                        <thead>
+                            <tr><th>Hostname</th><th>Station</th><th style="width: 100px;">Action</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in _barcodeHostResults)
+                            {
+                                <tr>
+                                    <td><strong>@item.Hostname</strong></td>
+                                    <td>@item.Station</td>
+                                    <td>
+                                        <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary"
+                                                   OnClick="@(() => SelectFoundHostname(item.Hostname, _finderSite))">Use</MudButton>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </MudSimpleTable>
+                }
+            </MudTabPanel>
+
+            <MudTabPanel Text="By Station / Customer / Project / Family" Icon="@Icons.Material.Rounded.AccountTree">
+                <MudGrid Spacing="2" AlignItems="Center">
+                    @if (AvailableSites.Count > 1)
+                    {
+                        <MudItem xs="12" sm="4">
+                            <MudSelect T="string" Value="_bankFinderSite" ValueChanged="OnBankFinderSiteChangedAsync"
+                                       Label="Site" Placeholder="Select Site..." Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
+                                @foreach (var s in AvailableSites)
+                                {
+                                    <MudSelectItem T="string" Value="@s">@s</MudSelectItem>
+                                }
+                            </MudSelect>
+                        </MudItem>
+                    }
+                    <MudItem xs="12" sm="4">
+                        <MudSelect T="string" Value="_fStation" ValueChanged="@(v => { _fStation = v; _fCustomer = "ALL"; _fProject = "ALL"; _fFamily = "ALL"; _fLine = "ALL"; })"
+                                   Label="Station Type" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Disabled="@(_bankHostRows.Count == 0)">
+                            <MudSelectItem T="string" Value="@("ALL")">All Stations</MudSelectItem>
+                            @foreach (var st in FinderStations) { <MudSelectItem T="string" Value="@st">@st</MudSelectItem> }
+                        </MudSelect>
+                    </MudItem>
+                    <MudItem xs="12" sm="4">
+                        <MudSelect T="string" Value="_fCustomer" ValueChanged="@(v => { _fCustomer = v; _fProject = "ALL"; _fFamily = "ALL"; _fLine = "ALL"; })"
+                                   Label="Customer" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Disabled="@(_bankHostRows.Count == 0)">
+                            <MudSelectItem T="string" Value="@("ALL")">All Customers</MudSelectItem>
+                            @foreach (var c in FinderCustomers) { <MudSelectItem T="string" Value="@c">@c</MudSelectItem> }
+                        </MudSelect>
+                    </MudItem>
+                    <MudItem xs="12" sm="4">
+                        <MudSelect T="string" Value="_fProject" ValueChanged="@(v => { _fProject = v; _fFamily = "ALL"; _fLine = "ALL"; })"
+                                   Label="Project" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Disabled="@(_bankHostRows.Count == 0)">
+                            <MudSelectItem T="string" Value="@("ALL")">All Projects</MudSelectItem>
+                            @foreach (var p in FinderProjects) { <MudSelectItem T="string" Value="@p">@p</MudSelectItem> }
+                        </MudSelect>
+                    </MudItem>
+                    <MudItem xs="12" sm="4">
+                        <MudSelect T="string" Value="_fFamily" ValueChanged="@(v => { _fFamily = v; _fLine = "ALL"; })"
+                                   Label="Family" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Disabled="@(_bankHostRows.Count == 0)">
+                            <MudSelectItem T="string" Value="@("ALL")">All Families</MudSelectItem>
+                            @foreach (var f in FinderFamilies) { <MudSelectItem T="string" Value="@f">@f</MudSelectItem> }
+                        </MudSelect>
+                    </MudItem>
+                    <MudItem xs="12" sm="4">
+                        <MudSelect T="string" @bind-Value="_fLine"
+                                   Label="Line" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Disabled="@(_bankHostRows.Count == 0)">
+                            <MudSelectItem T="string" Value="@("ALL")">All Lines</MudSelectItem>
+                            @foreach (var l in FinderLines) { <MudSelectItem T="string" Value="@l">@l</MudSelectItem> }
+                        </MudSelect>
+                    </MudItem>
+                </MudGrid>
+
+                @if (_bankFinderLoading)
+                {
+                    <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="my-3" />
+                }
+                else if (FilteredBankHostnames.Count > 0)
+                {
+                    <div style="max-height: 260px; overflow-y: auto;" class="mt-3">
+                        <MudSimpleTable Dense="true" Hover="true" Striped="true">
+                            <thead>
+                                <tr><th>Hostname</th><th>Station</th><th>Customer / Project</th><th>Family</th><th>Line</th><th style="width: 90px;">Action</th></tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in FilteredBankHostnames)
+                                {
+                                    <tr>
+                                        <td><strong>@item.Hostname</strong></td>
+                                        <td><MudChip T="string" Size="Size.Small" Color="Color.Info" Variant="Variant.Outlined">@item.Station</MudChip></td>
+                                        <td>@item.Customer / @item.Project</td>
+                                        <td>@item.Family</td>
+                                        <td>@item.Line</td>
+                                        <td>
+                                            <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary"
+                                                       OnClick="@(() => SelectFoundHostname(item.Hostname, _bankFinderSite))">Use</MudButton>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </MudSimpleTable>
+                    </div>
+                }
+            </MudTabPanel>
+        </MudTabs>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => _showHostnameFinder = false)">Close</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private static readonly string[] Palette =
+    {
+        "#EF4444", "#F59E0B", "#3B82F6", "#8B5CF6", "#10B981",
+        "#06B6D4", "#EC4899", "#6366F1", "#14B8A6", "#64748B"
+    };
+    private static string GetPaletteColor(int i) => Palette[i % Palette.Length];
+
+    private string _selectedSite = string.Empty;
+    private string _hostname = string.Empty;
+    private DateTime? _startDate = DateTime.Today;
+    private DateTime? _endDate = DateTime.Today;
+    private string _activePreset = "TODAY";
+
+    private bool _isLoading = false;
+    private bool _hasSearched = false;
+    private string? _errorMessage;
+    private string _searchString = string.Empty;
+
+    private List<StationDefectRecord> _defects = new();
+    private int _affectedHarnessesCount = 0;
+    private int _matchedFinalLabelsCount = 0;
+    private double _avgTimeU = 0;
+
+    private string _trendMode = "HOUR";
+    private ChartType _trendChartType = ChartType.Bar;
+    private List<ProductionBucketItem> _trendItems = new();
+    private List<ChartSeries<double>> _trendSeries = new();
+    private string[] _trendLabels = Array.Empty<string>();
+
+    private ChartType _typeChartType = ChartType.Donut;
+    private List<ProductionBucketItem> _typeItems = new();
+    private double[] _typeValues = Array.Empty<double>();
+    private string[] _typeChartLabels = Array.Empty<string>();
+    private string[] _typeShortLabels = Array.Empty<string>();
+    private List<ChartSeries<double>> _typeBarSeries = new();
+
+    // Hostname Finder Modal
+    private bool _showHostnameFinder = false;
+    private bool _finderLoading = false;
+    private string _finderSite = string.Empty;
+    private string _finderBarcodeMode = "SN";
+    private string _finderBarcodeValue = string.Empty;
+    private List<HostnameLookupItem> _barcodeHostResults = new();
+
+    private bool _bankFinderLoading = false;
+    private string _bankFinderSite = string.Empty;
+    private List<HostnameLookupItem> _bankHostRows = new();
+    private string _fStation = "ALL", _fCustomer = "ALL", _fProject = "ALL", _fFamily = "ALL", _fLine = "ALL";
+
+    private List<string> AvailableSites => AppState.CurrentUser?.AccessibleSites ?? new List<string>();
+
+    private bool IsDateRangeInvalid
+    {
+        get
+        {
+            if (!_startDate.HasValue || !_endDate.HasValue) return false;
+            if (_startDate.Value.Date > _endDate.Value.Date) return true;
+            return _endDate.Value.Date > _startDate.Value.Date.AddMonths(3);
+        }
+    }
+
+    private string DateRangeErrorMessage
+    {
+        get
+        {
+            if (_startDate.HasValue && _endDate.HasValue && _startDate.Value.Date > _endDate.Value.Date)
+                return "Start Date must be earlier than or equal to End Date.";
+            return "Selected period cannot exceed 3 months between Start Date and End Date (production safety limit).";
+        }
+    }
+
+    private bool CanSearch => !_isLoading
+        && !IsDateRangeInvalid
+        && !string.IsNullOrWhiteSpace(_selectedSite)
+        && !string.IsNullOrWhiteSpace(_hostname);
+
+    private List<string> FinderStations => _bankHostRows.Select(x => x.Station).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().OrderBy(x => x).ToList();
+    private List<string> FinderCustomers => _bankHostRows.Where(x => _fStation == "ALL" || x.Station == _fStation).Select(x => x.Customer).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().OrderBy(x => x).ToList();
+    private List<string> FinderProjects => _bankHostRows.Where(x => (_fStation == "ALL" || x.Station == _fStation) && (_fCustomer == "ALL" || x.Customer == _fCustomer)).Select(x => x.Project).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().OrderBy(x => x).ToList();
+    private List<string> FinderFamilies => _bankHostRows.Where(x => (_fStation == "ALL" || x.Station == _fStation) && (_fCustomer == "ALL" || x.Customer == _fCustomer) && (_fProject == "ALL" || x.Project == _fProject)).Select(x => x.Family).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().OrderBy(x => x).ToList();
+    private List<string> FinderLines => _bankHostRows.Where(x => (_fStation == "ALL" || x.Station == _fStation) && (_fCustomer == "ALL" || x.Customer == _fCustomer) && (_fProject == "ALL" || x.Project == _fProject) && (_fFamily == "ALL" || x.Family == _fFamily)).Select(x => x.Line).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().OrderBy(x => x).ToList();
+
+    private List<HostnameLookupItem> FilteredBankHostnames => _bankHostRows
+        .Where(x => (_fStation == "ALL" || x.Station == _fStation)
+                 && (_fCustomer == "ALL" || x.Customer == _fCustomer)
+                 && (_fProject == "ALL" || x.Project == _fProject)
+                 && (_fFamily == "ALL" || x.Family == _fFamily)
+                 && (_fLine == "ALL" || x.Line == _fLine))
+        .GroupBy(x => new { x.Hostname, x.Station, x.Customer, x.Project, x.Family, x.Line })
+        .Select(g => g.First())
+        .OrderBy(x => x.Hostname)
+        .ToList();
+
+    private Func<StationDefectRecord, bool> _defectQuickFilter => x =>
+    {
+        if (string.IsNullOrWhiteSpace(_searchString)) return true;
+        return (x.Reference?.Contains(_searchString, StringComparison.OrdinalIgnoreCase) ?? false)
+            || (x.TravelTicketLabel?.Contains(_searchString, StringComparison.OrdinalIgnoreCase) ?? false)
+            || (x.FinalLabel?.Contains(_searchString, StringComparison.OrdinalIgnoreCase) ?? false)
+            || (x.WorkerId?.Contains(_searchString, StringComparison.OrdinalIgnoreCase) ?? false)
+            || GetErrorLabel(x.ErrorType).Contains(_searchString, StringComparison.OrdinalIgnoreCase)
+            || (x.Object?.Contains(_searchString, StringComparison.OrdinalIgnoreCase) ?? false)
+            || (x.Wire1?.Contains(_searchString, StringComparison.OrdinalIgnoreCase) ?? false)
+            || (x.Wire2?.Contains(_searchString, StringComparison.OrdinalIgnoreCase) ?? false);
+    };
+
+    protected override void OnInitialized()
+    {
+        AppState.OnChange += HandleStateChanged;
+        SyncSingleSite();
+
+        var s = AppState.StationDefects;
+        if (s.HasSearched)
+        {
+            _selectedSite = s.SelectedSite;
+            _hostname = s.Hostname;
+            _startDate = s.StartDate;
+            _endDate = s.EndDate;
+            _activePreset = s.ActivePreset;
+            _defects = s.Defects;
+            _hasSearched = true;
+            ComputeSummaries();
+        }
+    }
+
+    private void HandleStateChanged()
+    {
+        SyncSingleSite();
+        InvokeAsync(StateHasChanged);
+    }
+
+    private void SyncSingleSite()
+    {
+        if (AvailableSites.Count == 1)
+        {
+            _selectedSite = AvailableSites[0];
+            _finderSite = AvailableSites[0];
+        }
+        else if (string.IsNullOrWhiteSpace(_finderSite))
+        {
+            _finderSite = AvailableSites.FirstOrDefault() ?? string.Empty;
+        }
+    }
+
+    private void ApplyPreset(string preset)
+    {
+        _activePreset = preset;
+        var diff = (7 + (DateTime.Today.DayOfWeek - DayOfWeek.Monday)) % 7;
+        var thisWeekStart = DateTime.Today.AddDays(-diff);
+
+        switch (preset)
+        {
+            case "TODAY":
+                _startDate = DateTime.Today; _endDate = DateTime.Today; _trendMode = "HOUR"; break;
+            case "YEST":
+                _startDate = DateTime.Today.AddDays(-1); _endDate = DateTime.Today.AddDays(-1); _trendMode = "HOUR"; break;
+            case "THIS_WEEK":
+                _startDate = thisWeekStart; _endDate = DateTime.Today; _trendMode = "DAY"; break;
+            case "LAST_WEEK":
+                _startDate = thisWeekStart.AddDays(-7); _endDate = thisWeekStart.AddDays(-1); _trendMode = "DAY"; break;
+            case "2W":
+                _startDate = DateTime.Today.AddDays(-13); _endDate = DateTime.Today; _trendMode = "DAY"; break;
+        }
+    }
+
+    private async Task HandleKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && CanSearch)
+            await SearchAsync();
+    }
+
+    private async Task SearchAsync()
+    {
+        if (!CanSearch) return;
+        if (!AvailableSites.Contains(_selectedSite, StringComparer.OrdinalIgnoreCase))
+        {
+            _errorMessage = $"Access denied: you are not authorized for site '{_selectedSite}'.";
+            return;
+        }
+
+        _errorMessage = null;
+        _isLoading = true;
+        _hasSearched = false;
+        await InvokeAsync(StateHasChanged);
+
+        try
+        {
+            var start = (_startDate ?? DateTime.Today).Date;
+            var end = (_endDate ?? DateTime.Today).Date.AddDays(1).AddTicks(-1);
+
+            _defects = await TraceabilityRepository.GetStationDefectsAsync(_selectedSite, _hostname.Trim().ToUpperInvariant(), start, end);
+            ComputeSummaries();
+            _hasSearched = true;
+
+            var s = AppState.StationDefects;
+            s.SelectedSite = _selectedSite;
+            s.Hostname = _hostname;
+            s.StartDate = _startDate;
+            s.EndDate = _endDate;
+            s.ActivePreset = _activePreset;
+            s.Defects = _defects;
+            s.HasSearched = true;
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = $"Error retrieving station defects: {ex.Message}";
+            Snackbar.Add(_errorMessage, Severity.Error);
+        }
+        finally
+        {
+            _isLoading = false;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private void ComputeSummaries()
+    {
+        var total = _defects.Count;
+        _affectedHarnessesCount = _defects.Select(x => x.TravelTicketLabel).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().Count();
+        _matchedFinalLabelsCount = _defects.Select(x => x.FinalLabel).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().Count();
+        _avgTimeU = total > 0 ? _defects.Average(x => x.TimeU) : 0;
+
+        _typeItems = _defects
+            .GroupBy(x => x.ErrorType)
+            .Select(g => new ProductionBucketItem
+            {
+                Label = GetErrorLabel(g.Key),
+                Qty = g.Count(),
+                SharePercent = total > 0 ? Math.Round(g.Count() * 100.0 / total, 1) : 0
+            })
+            .OrderByDescending(x => x.Qty)
+            .ToList();
+
+        _typeValues = _typeItems.Select(x => (double)x.Qty).ToArray();
+        _typeShortLabels = _typeItems.Select(x => x.Label).ToArray();
+        _typeChartLabels = _typeItems.Select(x => $"{x.Label} ({x.SharePercent:0.0}%)").ToArray();
+        _typeBarSeries = _typeValues.Length > 0
+            ? new List<ChartSeries<double>> { new() { Name = "Defects", Data = _typeValues } }
+            : new();
+
+        BuildTrendChart();
+    }
+
+    private void BuildTrendChart()
+    {
+        var total = _defects.Count;
+        if (_trendMode == "HOUR")
+        {
+            _trendItems = _defects
+                .GroupBy(x => x.StartDate.Hour)
+                .OrderBy(g => g.Key)
+                .Select(g => new ProductionBucketItem
+                {
+                    Label = $"{g.Key:00}h",
+                    Qty = g.Count(),
+                    SharePercent = total > 0 ? Math.Round(g.Count() * 100.0 / total, 1) : 0
+                })
+                .ToList();
+        }
+        else
+        {
+            _trendItems = _defects
+                .GroupBy(x => x.StartDate.Date)
+                .OrderBy(g => g.Key)
+                .Select(g => new ProductionBucketItem
+                {
+                    Label = g.Key.ToString("dd/MM"),
+                    Qty = g.Count(),
+                    SharePercent = total > 0 ? Math.Round(g.Count() * 100.0 / total, 1) : 0
+                })
+                .ToList();
+        }
+
+        _trendLabels = _trendItems.Select(x => x.Label).ToArray();
+        _trendSeries = _trendItems.Count > 0
+            ? new List<ChartSeries<double>> { new() { Name = "Defects", Data = _trendItems.Select(x => (double)x.Qty).ToArray() } }
+            : new();
+    }
+
+    private async Task OpenHostnameFinder()
+    {
+        _finderSite = !string.IsNullOrWhiteSpace(_selectedSite) ? _selectedSite : (AvailableSites.FirstOrDefault() ?? string.Empty);
+        _showHostnameFinder = true;
+        if (AvailableSites.Count == 1 && _bankHostRows.Count == 0)
+        {
+            await OnBankFinderSiteChangedAsync(AvailableSites[0]);
+        }
+    }
+
+    private async Task SearchHostnamesByBarcodeAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_finderSite) || !AvailableSites.Contains(_finderSite, StringComparer.OrdinalIgnoreCase))
+            return;
+
+        _finderLoading = true;
+        _barcodeHostResults.Clear();
+        await InvokeAsync(StateHasChanged);
+
+        try
+        {
+            _barcodeHostResults = await TraceabilityRepository.FindHostnamesByBarcodeAsync(_finderSite, _finderBarcodeMode, _finderBarcodeValue);
+            if (_barcodeHostResults.Count == 0)
+                Snackbar.Add("No hostnames found for this barcode/reference.", Severity.Info);
+        }
+        catch (Exception ex) { Snackbar.Add($"Lookup error: {ex.Message}", Severity.Error); }
+        finally { _finderLoading = false; await InvokeAsync(StateHasChanged); }
+    }
+
+    private async Task OnBankFinderSiteChangedAsync(string site)
+    {
+        if (!AvailableSites.Contains(site, StringComparer.OrdinalIgnoreCase)) return;
+        _bankFinderSite = site;
+        _fStation = "ALL"; _fCustomer = "ALL"; _fProject = "ALL"; _fFamily = "ALL"; _fLine = "ALL";
+        _bankFinderLoading = true;
+        _bankHostRows.Clear();
+        await InvokeAsync(StateHasChanged);
+
+        try { _bankHostRows = await TraceabilityRepository.FindHostnamesBySiteBanksAsync(site); }
+        catch (Exception ex) { Snackbar.Add($"Error loading site machines: {ex.Message}", Severity.Error); }
+        finally { _bankFinderLoading = false; await InvokeAsync(StateHasChanged); }
+    }
+
+    private void SelectFoundHostname(string selectedHost, string site)
+    {
+        _hostname = selectedHost;
+        if (!string.IsNullOrWhiteSpace(site) && AvailableSites.Contains(site, StringComparer.OrdinalIgnoreCase))
+            _selectedSite = site;
+        _showHostnameFinder = false;
+        Snackbar.Add($"Selected Hostname: {selectedHost} ({_selectedSite})", Severity.Success);
+    }
+
+    private async Task ExportCsvAsync()
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine("Reference,Batch,Travel Ticket,Final Label,Worker ID,Error Type,TMP 01,TMP 02,Object,Wire 1,Wire 2,Way,Start Date,End Date,Time U,CPV1,CPV2,CPV3,CPV4,Hostname");
+        foreach (var r in _defects)
+        {
+            sb.AppendLine($"\"{r.Reference}\",\"{r.Batch}\",\"{r.TravelTicketLabel}\",\"{r.FinalLabel}\",\"{r.WorkerId}\",\"{GetErrorLabel(r.ErrorType)}\",\"{r.Tmp01}\",\"{r.Tmp02}\",\"{r.Object}\",\"{r.Wire1}\",\"{r.Wire2}\",\"{r.Way}\",\"{r.StartDate:dd-MM-yyyy HH:mm:ss}\",\"{r.EndDate:dd-MM-yyyy HH:mm:ss}\",{r.TimeU},\"{r.CPV1}\",\"{r.CPV2}\",\"{r.CPV3}\",\"{r.CPV4}\",\"{r.Hostname}\"");
+        }
+        var fileName = $"StationDefects_{_hostname.Trim().ToUpper()}_{(_startDate ?? DateTime.Today):yyyyMMdd}.csv";
+        await JS.InvokeVoidAsync("htDownloadCsv", fileName, sb.ToString());
+    }
+
+    private static Color GetErrorColor(int errorType) => errorType switch
+    {
+        0 or 2 or 4 or 6 or 9 or 11 => Color.Error,
+        1 or 3 or 5 or 7 or 8 => Color.Warning,
+        10 => Color.Info,
+        _ => Color.Default
+    };
+
+    private static string GetErrorLabel(int errorType) => errorType switch
+    {
+        0 => "Missing Detection (0)",
+        1 => "Extra Detection (1)",
+        2 => "Missing Connector (2)",
+        3 => "Extra Connector (3)",
+        4 => "Short Through Diode (4)",
+        5 => "Open In Diode (5)",
+        6 => "Diode Inverted (6)",
+        7 => "Inversion (7)",
+        8 => "Possible Inversion (8)",
+        9 => "Short-circuit (9)",
+        10 => "No Continuity (10)",
+        11 => "Bad End (11)",
+        _ => $"Type {errorType}"
+    };
+
+    public void Dispose()
+    {
+        AppState.OnChange -= HandleStateChanged;
+    }
+}

@@ -14,6 +14,7 @@ public class ApplicationState
     public ProductionPageState Production { get; } = new();
     public StationHistoryPageState StationHistory { get; } = new();
     public ReportsPageState Reports { get; } = new();
+    public StationDefectsPageState StationDefects { get; } = new();
 
     public event Action? OnChange;
 
@@ -104,4 +105,14 @@ public class SiteShiftSettings
     public int S2End { get; set; } = 22;
     public int S3Start { get; set; } = 22;
     public int S3End { get; set; } = 6;
+}
+public class StationDefectsPageState
+{
+    public string SelectedSite { get; set; } = string.Empty;
+    public string Hostname { get; set; } = string.Empty;
+    public DateTime? StartDate { get; set; } = DateTime.Today;
+    public DateTime? EndDate { get; set; } = DateTime.Today;
+    public string ActivePreset { get; set; } = "TODAY";
+    public bool HasSearched { get; set; } = false;
+    public List<StationDefectRecord> Defects { get; set; } = new();
 }

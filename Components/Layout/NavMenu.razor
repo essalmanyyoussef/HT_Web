@@ -333,6 +333,17 @@
         <span class="glass-tooltip">Station History</span>
     </a>
 
+        <a href="/station-defects" class="glass-nav-item @(IsActive("/station-defects") ? "active" : "")">
+        <div class="glass-icon-tile" style="background: linear-gradient(135deg, #EF4444, #B91C1C);">
+            <MudIcon Icon="@Icons.Material.Rounded.BugReport" Size="Size.Small" />
+        </div>
+        @if (!IsCollapsed)
+        {
+            <span class="glass-nav-label">Station Defects</span>
+        }
+        <span class="glass-tooltip">Station Defects</span>
+    </a>
+
     <a href="/reports" class="glass-nav-item @(IsActive("/reports") ? "active" : "")">
         <div class="glass-icon-tile" style="background: linear-gradient(135deg, #34D399, #059669);">
             <MudIcon Icon="@Icons.Material.Rounded.Insights" Size="Size.Small" />
