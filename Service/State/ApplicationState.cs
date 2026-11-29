@@ -59,6 +59,8 @@ public class TraceabilityPageState
     public List<TraceabilityRecord> ProcessHistory { get; set; } = new();
     public List<SolvedErrorRecord> Errors { get; set; } = new();
     public HarnessInformation? HarnessInfo { get; set; }
+    public EtTestOverview? LatestEtTest { get; set; }
+    public List<EtTestOverview> EtTestWindows { get; set; } = new();
 }
 
 public class ProductionPageState

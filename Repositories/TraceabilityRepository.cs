@@ -137,7 +137,7 @@ SELECT
     Hostname
 FROM dbo.solvederrors WITH (NOLOCK)
 WHERE Part = @TravelTicket
-ORDER BY DateBegin DESC
+ORDER BY DateBegin ASC
 """;
 
         var result =
@@ -265,7 +265,7 @@ AND (
             FROM dbo.solvederrors WITH (NOLOCK)
             WHERE Hostname = @Hostname
               AND DateBegin BETWEEN @DateBegin AND @DateEnd
-            ORDER BY DateBegin DESC
+            ORDER BY DateBegin ASC
             OPTION (RECOMPILE)";
 
         using var connection = _connectionFactory.CreateConnection(site);
@@ -711,7 +711,7 @@ SELECT
 FROM dbo.solvederrors WITH (NOLOCK)
 WHERE Part IN @Keys
   {dateClause}
-ORDER BY DateBegin DESC
+ORDER BY DateBegin ASC
 OPTION (RECOMPILE);";
 
         using var connection = _connectionFactory.CreateConnection(site);
@@ -811,5 +811,95 @@ OPTION (RECOMPILE);";
                 commandTimeout: 180));
 
         return result.ToList();
+    }
+    public async Task<EtTestOverview?> GetTestOverviewAsync(
+        string site,
+        string hostname,
+        DateTime testDate)
+    {
+        const string sql = @"
+SELECT TOP (1)
+    DateBegin,
+    DateEnd,
+    ISNULL(State, 0) AS State,
+    Hostname
+FROM dbo.tests WITH (NOLOCK)
+WHERE DateBegin < @TestDate
+  AND Hostname = @Hostname
+ORDER BY DateEnd DESC;";
+
+        using var connection = _connectionFactory.CreateConnection(site);
+        await connection.OpenAsync();
+
+        return await connection.QueryFirstOrDefaultAsync<EtTestOverview>(
+            new CommandDefinition(
+                sql,
+                new { Hostname = Ansi(hostname), TestDate = testDate },
+                commandTimeout: 120));
+    }
+    public async Task<List<EtTestOverview>> GetTestsByKeysAsync(
+        string site,
+        List<string> keys,
+        DateTime? minDate = null,
+        DateTime? maxDate = null)
+    {
+        var cleanKeys = keys
+            .Where(k => !string.IsNullOrWhiteSpace(k))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        if (cleanKeys.Count == 0)
+            return new List<EtTestOverview>();
+
+        var ansiKeys = cleanKeys.Select(Ansi).ToList();
+        var dateClause = (minDate.HasValue && maxDate.HasValue)
+            ? "AND DateBegin BETWEEN @MinDate AND @MaxDate"
+            : string.Empty;
+
+        using var connection = _connectionFactory.CreateConnection(site);
+        await connection.OpenAsync();
+
+        // 1. Search by Part first (Travel Ticket / IN_Barcode_1..3)
+        var partSql = $@"
+SELECT
+    DateBegin,
+    DateEnd,
+    ISNULL(State, 0) AS State,
+    Hostname
+FROM dbo.tests WITH (NOLOCK)
+WHERE Part IN @Keys
+  {dateClause}
+ORDER BY DateBegin ASC
+OPTION (RECOMPILE);";
+
+        var partResults = (await connection.QueryAsync<EtTestOverview>(
+            new CommandDefinition(
+                partSql,
+                new { Keys = ansiKeys, MinDate = minDate, MaxDate = maxDate },
+                commandTimeout: 120))).ToList();
+
+        if (partResults.Count > 0)
+            return partResults;
+
+        // 2. Fallback to Batch if Part returned nothing
+        var batchSql = $@"
+SELECT
+    DateBegin,
+    DateEnd,
+    ISNULL(State, 0) AS State,
+    Hostname
+FROM dbo.tests WITH (NOLOCK)
+WHERE Batch IN @Keys
+  {dateClause}
+ORDER BY DateBegin ASC
+OPTION (RECOMPILE);";
+
+        var batchResults = (await connection.QueryAsync<EtTestOverview>(
+            new CommandDefinition(
+                batchSql,
+                new { Keys = ansiKeys, MinDate = minDate, MaxDate = maxDate },
+                commandTimeout: 120))).ToList();
+
+        return batchResults;
     }
 }

@@ -76,4 +76,13 @@ public interface ITraceabilityRepository
         string hostname,
         DateTime startDate,
         DateTime endDate);
+    Task<EtTestOverview?> GetTestOverviewAsync(
+        string site,
+        string hostname,
+        DateTime testDate);
+    Task<List<EtTestOverview>> GetTestsByKeysAsync(
+        string site,
+        List<string> keys,
+        DateTime? minDate = null,
+        DateTime? maxDate = null);
 }

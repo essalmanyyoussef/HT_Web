@@ -1,4 +1,4 @@
-﻿namespace HT_Web.Models.Traceability;
+namespace HT_Web.Models.Traceability;
 
 public class TraceabilitySearchResult
 {
@@ -9,4 +9,6 @@ public class TraceabilitySearchResult
     public List<SolvedErrorRecord> Errors { get; set; } = new();
 
     public List<string> ErrorSearchKeys { get; set; } = new();
+    public EtTestOverview? LatestEtTest { get; set; }
+    public List<EtTestOverview> EtTestWindows { get; set; } = new();
 }

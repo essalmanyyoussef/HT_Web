@@ -14,6 +14,7 @@
 @inject ISnackbar Snackbar
 @inject VisionReportService VisionReportService
 @inject IJSRuntime JS
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Env
 
 <PageTitle>SEWS-E Harness Traceability System</PageTitle>
 
@@ -84,6 +85,51 @@
 
     .loader-step {
         transition: all 0.25s ease;
+    }
+    .anchor-card-primary {
+        border-radius: 14px;
+        background: linear-gradient(135deg, #0A2540 0%, #0066CC 100%) !important;
+        color: #FFFFFF !important;
+        box-shadow: 0 10px 24px -10px rgba(0, 102, 204, 0.45);
+    }
+    .anchor-card-error {
+        border-radius: 14px;
+        background: linear-gradient(135deg, #991B1B 0%, #DC2626 100%) !important;
+        color: #FFFFFF !important;
+        box-shadow: 0 10px 24px -10px rgba(220, 38, 38, 0.45);
+    }
+    .anchor-card-success {
+        border-radius: 14px;
+        background: linear-gradient(135deg, #065F46 0%, #10B981 100%) !important;
+        color: #FFFFFF !important;
+        box-shadow: 0 10px 24px -10px rgba(16, 185, 129, 0.45);
+    }
+    .anchor-card-loading {
+        border-radius: 14px;
+        background: linear-gradient(135deg, #1E293B 0%, #334155 100%) !important;
+        color: #FFFFFF !important;
+    }
+    .detail-card {
+        border-radius: 14px;
+        border: 1px solid var(--mud-palette-divider);
+        background: var(--mud-palette-surface);
+        height: 100%;
+    }
+    .clickable-defect-card {
+        border-radius: 14px;
+        border: 1px solid var(--mud-palette-divider);
+        background: var(--mud-palette-surface);
+        cursor: pointer;
+        transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+        height: 100%;
+    }
+    .clickable-defect-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px -8px rgba(0,0,0,0.25);
+    }
+    .clickable-defect-card.selected {
+        border: 2px solid #38BDF8 !important;
+        box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
     }
 </style>
 
@@ -284,8 +330,9 @@
                 <MudButton Variant="Variant.Outlined"
                            Color="Color.Secondary"
                            StartIcon="@Icons.Material.Rounded.PictureAsPdf"
-                           OnClick="ExportPdf">
-                    Export PDF
+                           OnClick="ExportPdf"
+                           Disabled="@(IsLoading || _isLoadingErrors)">
+                    @(_isLoadingErrors ? "Waiting for defects..." : "Export PDF")
                 </MudButton>
             }
         </MudCardActions>
@@ -294,103 +341,181 @@
     <!-- 2. RESULTS SECTION -->
     @if (!IsLoading && _hasSearched)
     {
-        <!-- Verdict Banner -->
-        <MudAlert Severity="@(_isLoadingErrors ? Severity.Info : (Errors.Count == 0 ? Severity.Success : Severity.Error))"
-                  Variant="Variant.Filled"
-                  Elevation="1"
-                  Class="rounded-xl py-2">
-            <div class="d-flex flex-wrap justify-space-between align-center gap-2">
-                <div class="d-flex align-center gap-2">
-                    <MudIcon Icon="@(Errors.Count == 0 ? Icons.Material.Rounded.CheckCircle : Icons.Material.Rounded.Warning)" Size="Size.Large" />
-                    <div>
-                        <MudText Typo="Typo.subtitle1" Class="font-weight-bold">
-                            @(_isLoadingErrors ? "STATUS: CHECKING DEFECTS IN BACKGROUND..." : (Errors.Count == 0 ? "STATUS: CONFORMANT (PASS)" : $"STATUS: DEFECTS DETECTED ({Errors.Count} ERROR(S))"))
-                        </MudText>
-                        <MudText Typo="Typo.caption">
-                            @(_isLoadingErrors ? "Process history is ready below. Querying electrical test defects..." : (Errors.Count == 0 ? "No active defects recorded for this harness." : "Defect detected during testing process."))
-                        </MudText>
-                    </div>
-                </div>
+        <!-- Slim Harness Info Bar -->
+        <MudPaper Elevation="0" Class="px-4 py-3 rounded-xl d-flex flex-wrap justify-space-between align-center gap-2"
+                  Style="border: 1px solid var(--mud-palette-divider); background: var(--mud-palette-surface);">
+            <div class="d-flex flex-wrap align-center gap-2">
+                @if (_isLoadingErrors)
+                {
+                    <MudChip T="string" Color="Color.Info" Variant="Variant.Filled" Size="Size.Small" Class="font-weight-bold">
+                        CHECKING DEFECTS...
+                    </MudChip>
+                }
+                else if (Errors.Count == 0)
+                {
+                    <MudChip T="string" Color="Color.Success" Variant="Variant.Filled" Size="Size.Small" Icon="@Icons.Material.Rounded.CheckCircle" Class="font-weight-bold">
+                        CONFORMANT (PASS)
+                    </MudChip>
+                }
+                else
+                {
+                    <MudChip T="string" Color="Color.Error" Variant="Variant.Filled" Size="Size.Small" Icon="@Icons.Material.Rounded.Warning" Class="font-weight-bold">
+                        DEFECT DETECTED (@Errors.Count)
+                    </MudChip>
+                }
+
                 @if (_harnessInfo is not null)
                 {
-                    <div class="d-flex flex-wrap gap-3">
-                        <MudText Typo="Typo.caption" Class="text-white">
-                            <strong>Customer:</strong> @_harnessInfo.Customer |
-                            <strong>Project:</strong> @_harnessInfo.Project |
-                            <strong>Family:</strong> @_harnessInfo.Family |
-                            <strong>Line:</strong> @_harnessInfo.Line
-                        </MudText>
-                    </div>
+                    <MudText Typo="Typo.body2" Class="ml-2">
+                        <strong>Customer:</strong> @_harnessInfo.Customer &nbsp;|&nbsp;
+                        <strong>Project:</strong> @_harnessInfo.Project &nbsp;|&nbsp;
+                        <strong>Family:</strong> @_harnessInfo.Family &nbsp;|&nbsp;
+                        <strong>Line:</strong> @_harnessInfo.Line
+                    </MudText>
                 }
             </div>
-        </MudAlert>
+            @if (_selectedErrorTypeFilter.HasValue)
+            {
+                <MudChip T="string" Color="Color.Info" Variant="Variant.Outlined" Size="Size.Small"
+                         OnClose="@(() => _selectedErrorTypeFilter = null)">
+                    Filtered: @GetErrorLabel(_selectedErrorTypeFilter.Value)
+                </MudChip>
+            }
+        </MudPaper>
 
-        <!-- Modern 2026 Inspection Summary Cards -->
+        <!-- ROW 1: PROCESS & ELECTRICAL TEST OVERVIEW -->
         <div>
             <MudText Typo="Typo.overline" Class="font-weight-bold mb-2 d-block" Color="Color.Secondary">
-                Inspection Summary & Defects Breakdown
+                Process & Electrical Test Timeline
             </MudText>
-            <MudGrid Spacing="3">
-                <!-- Total Process Steps Card -->
-                <MudItem xs="6" sm="4" md="3">
-                    <MudPaper Elevation="0" Class="pa-4"
-                              Style="border-radius: 14px; border: 1px solid var(--mud-palette-divider); background: linear-gradient(135deg, rgba(10,37,64,0.04) 0%, var(--mud-palette-surface) 100%);">
+            <MudGrid Spacing="2">
+                <!-- Anchor Card: Process Steps -->
+                <MudItem xs="12" sm="6" md="3">
+                    <MudPaper Elevation="0" Class="pa-4 anchor-card-primary" Style="height: 100%;">
                         <div class="d-flex justify-space-between align-start">
                             <div>
-                                <MudText Typo="Typo.overline" Color="Color.Secondary" Style="line-height: 1.2;">Process Steps</MudText>
-                                <MudText Typo="Typo.h4" Class="font-weight-bold mt-2">@ProcessHistory.Count</MudText>
+                                <MudText Typo="Typo.overline" Style="color: rgba(255,255,255,0.8);">Process Steps</MudText>
+                                <MudText Typo="Typo.h4" Class="font-weight-bold mt-1" Style="color: #FFFFFF;">@ProcessHistory.Count</MudText>
                             </div>
-                            <MudAvatar Size="Size.Medium" Rounded="true" Style="background-color: rgba(0,102,204,0.12); color: var(--mud-palette-secondary);">
+                            <MudAvatar Size="Size.Medium" Rounded="true" Style="background: rgba(255,255,255,0.18); color: #FFFFFF;">
                                 <MudIcon Icon="@Icons.Material.Rounded.AccountTree" />
                             </MudAvatar>
                         </div>
-                        <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-2 d-block">Stations recorded</MudText>
-                    </MudPaper>
-                </MudItem>
-
-                <!-- Total Errors Card -->
-                <MudItem xs="6" sm="4" md="3">
-                    <MudPaper Elevation="0" Class="pa-4"
-                              Style="@($"border-radius: 14px; border: 1px solid {(Errors.Count > 0 ? "rgba(239,68,68,0.35)" : "rgba(16,185,129,0.35)")}; background: linear-gradient(135deg, {(Errors.Count > 0 ? "rgba(239,68,68,0.06)" : "rgba(16,185,129,0.06)")} 0%, var(--mud-palette-surface) 100%);")">
-                        <div class="d-flex justify-space-between align-start">
-                            <div>
-                                <MudText Typo="Typo.overline" Color="Color.Secondary" Style="line-height: 1.2;">Total Errors</MudText>
-                                <MudText Typo="Typo.h4" Class="font-weight-bold mt-2" Color="@(Errors.Count > 0 ? Color.Error : Color.Success)">
-                                    @Errors.Count
-                                </MudText>
-                            </div>
-                            <MudAvatar Size="Size.Medium" Rounded="true"
-                                       Style="@($"background-color: {(Errors.Count > 0 ? "rgba(239,68,68,0.14)" : "rgba(16,185,129,0.14)")}; color: {(Errors.Count > 0 ? "#EF4444" : "#10B981")};")">
-                                <MudIcon Icon="@(Errors.Count > 0 ? Icons.Material.Rounded.ErrorOutline : Icons.Material.Rounded.Verified)" />
-                            </MudAvatar>
-                        </div>
-                        <MudText Typo="Typo.caption" Color="@(Errors.Count > 0 ? Color.Error : Color.Success)" Class="mt-2 d-block font-weight-medium">
-                            @(Errors.Count > 0 ? "Defects detected" : "Clean inspection")
+                        <MudText Typo="Typo.caption" Style="color: rgba(255,255,255,0.8);" Class="mt-2 d-block">
+                            @(_etTests.Count > 0 ? $"{_etTests.Count} Test run(s) recorded" : "Stations recorded")
                         </MudText>
                     </MudPaper>
                 </MudItem>
 
-                <!-- Dynamic Card per Error Type -->
-                @if (Errors.Count > 0)
+                <!-- One Complete Card per Electrical Test Run (Chronological) -->
+                @if (_etTests.Count > 0)
+                {
+                    @for (int i = 0; i < _etTests.Count; i++)
+                    {
+                        var test = _etTests[i];
+                        var runNum = i + 1;
+                        <MudItem xs="12" sm="6" md="3">
+                            <MudPaper Elevation="0" Class="pa-3 detail-card"
+                                      Style="@($"border-left: 4px solid {(test.IsOk ? "#10B981" : "#EF4444")} !important;")">
+                                <div class="d-flex justify-space-between align-center mb-2">
+                                    <div class="d-flex align-center gap-1" style="min-width: 0;">
+                                        <MudText Typo="Typo.overline" Class="font-weight-bold" Color="Color.Primary">#@runNum @test.ProcessName</MudText>
+                                        <MudText Typo="Typo.caption" Color="Color.Secondary" Class="text-truncate">• @test.Hostname</MudText>
+                                    </div>
+                                    <MudChip T="string"
+                                             Color="@(test.IsOk ? Color.Success : Color.Error)"
+                                             Variant="Variant.Filled"
+                                             Size="Size.Small"
+                                             Class="font-weight-bold ma-0">
+                                        @(test.IsOk ? "OK (0)" : $"NOK ({test.State})")
+                                    </MudChip>
+                                </div>
+
+                                <div class="d-flex flex-column gap-1" style="font-size: 0.76rem;">
+                                    <div class="d-flex justify-space-between">
+                                        <span style="opacity: 0.7;">Start:</span>
+                                        <strong class="font-monospace">@test.DateBegin.ToString("dd/MM/yyyy HH:mm:ss")</strong>
+                                    </div>
+                                    <div class="d-flex justify-space-between">
+                                        <span style="opacity: 0.7;">End:</span>
+                                        <strong class="font-monospace">@test.DateEnd.ToString("dd/MM/yyyy HH:mm:ss")</strong>
+                                    </div>
+                                    <div class="d-flex justify-space-between pt-1" style="border-top: 1px dashed var(--mud-palette-divider);">
+                                        <span style="opacity: 0.7;">Duration:</span>
+                                        <strong style="color: var(--mud-palette-secondary);">@FormatDuration(test.Duration)</strong>
+                                    </div>
+                                </div>
+                            </MudPaper>
+                        </MudItem>
+                    }
+                }
+                else
+                {
+                    <MudItem xs="12" sm="6" md="3">
+                        <MudPaper Elevation="0" Class="pa-4 detail-card d-flex flex-column justify-center">
+                            <MudText Typo="Typo.overline" Color="Color.Secondary">Electrical Test</MudText>
+                            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mt-1">No ET test window found in dbo.tests</MudText>
+                        </MudPaper>
+                    </MudItem>
+                }
+            </MudGrid>
+        </div>
+
+        <!-- ROW 2: DEFECTS OVERVIEW & CLICK-TO-FILTER BREAKDOWN -->
+        <div>
+            <MudText Typo="Typo.overline" Class="font-weight-bold mb-2 d-block" Color="Color.Secondary">
+                Defects Overview & Breakdown @(Errors.Count > 0 ? "(Click a type card to filter table)" : "")
+            </MudText>
+            <MudGrid Spacing="2">
+                <!-- Anchor Card: Total Errors (Never shows 0 while still loading!) -->
+                <MudItem xs="12" sm="6" md="3">
+                    <MudPaper Elevation="0"
+                              Class="@($"pa-4 {(_isLoadingErrors ? "anchor-card-loading" : (Errors.Count > 0 ? "anchor-card-error" : "anchor-card-success"))}")"
+                              Style="height: 100%; cursor: pointer;"
+                              @onclick="@(() => _selectedErrorTypeFilter = null)">
+                        <div class="d-flex justify-space-between align-start">
+                            <div>
+                                <MudText Typo="Typo.overline" Style="color: rgba(255,255,255,0.85);">Total Errors</MudText>
+                                @if (_isLoadingErrors)
+                                {
+                                    <div class="d-flex align-center gap-2 mt-2">
+                                        <MudProgressCircular Indeterminate="true" Size="Size.Small" Style="color: #38BDF8;" />
+                                        <MudText Typo="Typo.h6" Class="font-weight-bold" Style="color: #FFFFFF;">Checking...</MudText>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <MudText Typo="Typo.h4" Class="font-weight-bold mt-1" Style="color: #FFFFFF;">@Errors.Count</MudText>
+                                }
+                            </div>
+                            <MudAvatar Size="Size.Medium" Rounded="true" Style="background: rgba(255,255,255,0.18); color: #FFFFFF;">
+                                <MudIcon Icon="@(_isLoadingErrors ? Icons.Material.Rounded.HourglassTop : (Errors.Count > 0 ? Icons.Material.Rounded.ErrorOutline : Icons.Material.Rounded.Verified))" />
+                            </MudAvatar>
+                        </div>
+                        <MudText Typo="Typo.caption" Style="color: rgba(255,255,255,0.85);" Class="mt-2 d-block">
+                            @(_isLoadingErrors ? "Querying electrical test defects..." : (Errors.Count > 0 ? "Defect detected during testing process." : "No defects recorded"))
+                        </MudText>
+                    </MudPaper>
+                </MudItem>
+
+                <!-- Compact Clickable Cards per Error Type (Only shown after loading completes) -->
+                @if (!_isLoadingErrors && Errors.Count > 0)
                 {
                     @foreach (var group in Errors.GroupBy(e => e.ErrorType).OrderBy(g => g.Key))
                     {
                         var hex = GetErrorHexColor(group.Key);
-                        <MudItem xs="6" sm="4" md="3">
-                            <MudPaper Elevation="0" Class="pa-4"
-                                      Style="@($"border-radius: 14px; border: 1px solid var(--mud-palette-divider); background: linear-gradient(135deg, {hex}12 0%, var(--mud-palette-surface) 100%);")">
-                                <div class="d-flex justify-space-between align-start">
-                                    <div style="min-width: 0;">
-                                        <MudText Typo="Typo.overline" Color="Color.Secondary" Style="line-height: 1.2;">Type @group.Key</MudText>
-                                        <MudText Typo="Typo.h4" Class="font-weight-bold mt-2" Style="@($"color: {hex};")">
-                                            @group.Count()
-                                        </MudText>
-                                    </div>
-                                    <MudAvatar Size="Size.Medium" Rounded="true" Style="@($"background-color: {hex}20; color: {hex};")">
-                                        <MudIcon Icon="@Icons.Material.Rounded.BugReport" />
-                                    </MudAvatar>
+                        var pct = Math.Round(group.Count() * 100.0 / Errors.Count, 1);
+                        var isSelected = _selectedErrorTypeFilter == group.Key;
+                        <MudItem xs="6" sm="4" md="2">
+                            <MudPaper Elevation="0"
+                                      Class="@($"pa-3 clickable-defect-card {(isSelected ? "selected" : "")}")"
+                                      @onclick="@(() => ToggleErrorTypeFilter(group.Key))">
+                                <div class="d-flex justify-space-between align-center">
+                                    <MudText Typo="Typo.overline" Color="Color.Secondary" Style="line-height: 1.1;">Type @group.Key</MudText>
+                                    <MudText Typo="Typo.caption" Class="font-weight-bold" Style="@($"color: {hex};")">@($"{pct:0.0}%")</MudText>
                                 </div>
-                                <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-2 d-block text-truncate">
+                                <MudText Typo="Typo.h5" Class="font-weight-bold mt-1" Style="@($"color: {hex};")">@group.Count()</MudText>
+                                <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-1 d-block text-truncate" Title="@GetErrorLabel(group.Key)">
                                     @GetErrorLabel(group.Key)
                                 </MudText>
                             </MudPaper>
@@ -623,6 +748,9 @@
     private List<TraceabilityRecord> ProcessHistory = new();
     private List<SolvedErrorRecord> Errors = new();
     private HarnessInformation? _harnessInfo;
+    private EtTestOverview? _latestEtTest;
+    private List<EtTestOverview> _etTests = new();
+    private int? _selectedErrorTypeFilter;
     private bool IsLoading = false;
     private bool _isLoadingErrors = false;
     private bool _hasSearched = false;
@@ -657,6 +785,8 @@
 
     private Func<SolvedErrorRecord, bool> _errorQuickFilter => x =>
     {
+        if (_selectedErrorTypeFilter.HasValue && x.ErrorType != _selectedErrorTypeFilter.Value)
+            return false;
         if (string.IsNullOrWhiteSpace(_errorSearchString))
             return true;
 
@@ -708,6 +838,8 @@
         ProcessHistory = s.ProcessHistory;
         Errors = s.Errors;
         _harnessInfo = s.HarnessInfo;
+        _latestEtTest = s.LatestEtTest;
+        _etTests = s.EtTestWindows;
     }
 
     private void HandleStateChanged()
@@ -722,6 +854,8 @@
         ProcessHistory = s.ProcessHistory;
         Errors = s.Errors;
         _harnessInfo = s.HarnessInfo;
+        _latestEtTest = s.LatestEtTest;
+        _etTests = s.EtTestWindows;
         InvokeAsync(StateHasChanged);
     }
 
@@ -772,6 +906,9 @@
         ProcessHistory.Clear();
         Errors.Clear();
         _harnessInfo = null;
+        _latestEtTest = null;
+        _etTests = new();
+        _selectedErrorTypeFilter = null;
         _processSearchString = string.Empty;
         _errorSearchString = string.Empty;
         _hasSearched = false;
@@ -801,6 +938,8 @@
 
             ProcessHistory = historyResult.ProcessHistory ?? new();
             _harnessInfo = historyResult.HarnessInformation;
+            _latestEtTest = historyResult.LatestEtTest;
+            _etTests = (historyResult.EtTestWindows ?? new()).OrderBy(x => x.DateBegin).ToList();
             _hasSearched = true;
             IsLoading = false;
             _isLoadingErrors = true;
@@ -809,7 +948,7 @@
 
             Snackbar.Add($"Process history loaded in {sw.Elapsed.TotalSeconds:0.1}s — checking defects in background...", Severity.Info);
 
-            Errors = await TraceabilityService.SearchErrorsAsync(request, ProcessHistory, historyResult.ErrorSearchKeys);
+            Errors = await TraceabilityService.SearchErrorsAsync(request, ProcessHistory, historyResult.ErrorSearchKeys, historyResult.EtTestWindows);
             _isLoadingErrors = false;
             SaveTraceabilityState();
 
@@ -864,6 +1003,9 @@
         ProcessHistory.Clear();
         Errors.Clear();
         _harnessInfo = null;
+        _latestEtTest = null;
+        _etTests = new();
+        _selectedErrorTypeFilter = null;
         _processSearchString = string.Empty;
         _errorSearchString = string.Empty;
         _hasSearched = false;
@@ -871,9 +1013,24 @@
         _searchInput?.FocusAsync();
     }
 
-    private void ExportPdf()
+    private async Task ExportPdf()
     {
-        Snackbar.Add("Generating PDF report...", Severity.Info);
+        if (ProcessHistory.Count == 0 && Errors.Count == 0)
+        {
+            Snackbar.Add("Nothing to export yet.", Severity.Info);
+            return;
+        }
+
+        var html = TraceabilityPdfBuilder.BuildCertificateHtml(
+            SelectedSite,
+            SearchValue.Trim(),
+            IsFinalLabel,
+            AppState.CurrentUser?.DisplayName ?? Environment.UserName,
+            _harnessInfo,
+            ProcessHistory,
+            Errors);
+
+        await JS.InvokeVoidAsync("htPrintHtmlReport", html);
     }
 
     private static bool IsReworked(object? val)
@@ -946,6 +1103,20 @@
         s.ProcessHistory = ProcessHistory;
         s.Errors = Errors;
         s.HarnessInfo = _harnessInfo;
+        s.LatestEtTest = _latestEtTest;
+        s.EtTestWindows = _etTests;
+    }
+
+    private void ToggleErrorTypeFilter(int errorType)
+    {
+        _selectedErrorTypeFilter = _selectedErrorTypeFilter == errorType ? null : errorType;
+    }
+
+    private static string FormatDuration(TimeSpan d)
+    {
+        if (d.TotalHours >= 1) return $"{(int)d.TotalHours}h {d.Minutes}m {d.Seconds}s";
+        if (d.TotalMinutes >= 1) return $"{d.Minutes}m {d.Seconds}s";
+        return $"{d.Seconds}s";
     }
 
     public void Dispose()
