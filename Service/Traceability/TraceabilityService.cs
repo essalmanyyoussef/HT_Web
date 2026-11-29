@@ -132,41 +132,41 @@ public class TraceabilityService : ITraceabilityService
         List<string> searchKeys,
         List<EtTestOverview>? cachedEtWindows = null)
     {
-        var etWindows = cachedEtWindows;
-        if (etWindows is null)
+        var testWindows = cachedEtWindows;
+        if (testWindows is null)
         {
             var distinctEtTargets = ExtractDistinctEtTargets(processHistory);
-            etWindows = await FetchEtTestWindowsAsync(request.Site, distinctEtTargets);
+            testWindows = await FetchEtTestWindowsAsync(request.Site, distinctEtTargets);
         }
 
-        // Only query solvederrors on Electrical Test windows (split combined hostnames if merged)
-        var etOnlyWindows = etWindows
-            .Where(w => w.ProcessName.Equals("Electrical Test", StringComparison.OrdinalIgnoreCase))
+        // Query solvederrors strictly on each exact (Hostname, DateBegin..DateEnd) test window (fast index seek < 1s)
+        var targetWindows = testWindows
+            .Where(w => w.DateEnd >= w.DateBegin && (w.DateEnd - w.DateBegin).TotalHours <= 6)
             .SelectMany(w => w.Hostname
                 .Split('/', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .Select(h => (Host: h, w.DateBegin, w.DateEnd)))
             .Distinct()
             .ToList();
 
-        List<SolvedErrorRecord> rawErrors;
+        List<SolvedErrorRecord> combinedRawErrors;
 
-        if (request.IncludeAllErrors && etOnlyWindows.Count > 0)
+        if (targetWindows.Count > 0)
         {
-            var tasks = etOnlyWindows.Select(w =>
+            var tasks = targetWindows.Select(w =>
                 _repository.GetErrorsByDateAsync(request.Site, w.Host, w.DateBegin, w.DateEnd));
 
             var results = await Task.WhenAll(tasks);
-            rawErrors = results.SelectMany(x => x).ToList();
+            combinedRawErrors = results.SelectMany(x => x).ToList();
         }
         else
         {
-            DateTime? minDate = processHistory.Count > 0 ? processHistory.Min(x => x.TestDate).AddDays(-2) : null;
-            DateTime? maxDate = processHistory.Count > 0 ? processHistory.Max(x => x.TestDate).AddDays(1) : null;
-            rawErrors = await _repository.GetErrorsByKeysAsync(request.Site, searchKeys, minDate, maxDate);
+            // Fallback ONLY if dbo.tests returned zero windows (tight 24h bound)
+            DateTime? minDate = processHistory.Count > 0 ? processHistory.Min(x => x.TestDate).AddHours(-12) : null;
+            DateTime? maxDate = processHistory.Count > 0 ? processHistory.Max(x => x.TestDate).AddHours(12) : null;
+            combinedRawErrors = await _repository.GetErrorsByKeysAsync(request.Site, searchKeys, minDate, maxDate);
         }
 
-        // Merge duplicate errors except Hostname and sort ASC by StartDate
-        var groupedErrors = GroupErrorRecords(rawErrors)
+        var groupedErrors = GroupErrorRecords(combinedRawErrors)
             .OrderBy(x => x.StartDate)
             .ToList();
 

@@ -860,7 +860,6 @@ ORDER BY DateEnd DESC;";
         using var connection = _connectionFactory.CreateConnection(site);
         await connection.OpenAsync();
 
-        // 1. Search by Part first (Travel Ticket / IN_Barcode_1..3)
         var partSql = $@"
 SELECT
     DateBegin,
@@ -874,17 +873,15 @@ WHERE Part IN @Keys
 ORDER BY DateBegin ASC
 OPTION (RECOMPILE);";
 
-        var partResults = (await connection.QueryAsync<EtTestOverview>(
+        var results = (await connection.QueryAsync<EtTestOverview>(
             new CommandDefinition(
                 partSql,
                 new { Keys = ansiKeys, MinDate = minDate, MaxDate = maxDate },
-                commandTimeout: 120))).ToList();
+                commandTimeout: 60))).ToList();
 
-        if (partResults.Count > 0)
-            return partResults;
-
-        // 2. Fallback to Batch if Part returned nothing
-        var batchSql = $@"
+        if (results.Count == 0)
+        {
+            var batchSql = $@"
 SELECT
     DateBegin,
     DateEnd,
@@ -897,12 +894,35 @@ WHERE Batch IN @Keys
 ORDER BY DateBegin ASC
 OPTION (RECOMPILE);";
 
-        var batchResults = (await connection.QueryAsync<EtTestOverview>(
-            new CommandDefinition(
-                batchSql,
-                new { Keys = ansiKeys, MinDate = minDate, MaxDate = maxDate },
-                commandTimeout: 120))).ToList();
+            results = (await connection.QueryAsync<EtTestOverview>(
+                new CommandDefinition(
+                    batchSql,
+                    new { Keys = ansiKeys, MinDate = minDate, MaxDate = maxDate },
+                    commandTimeout: 60))).ToList();
+        }
 
-        return batchResults;
+        // Only for the rare 1% where DateEnd is empty/invalid: fetch NextRow.DateBegin for that single Hostname
+        foreach (var row in results)
+        {
+            if (row.DateEnd < row.DateBegin || row.DateEnd.Year < 2000)
+            {
+                const string nextSql = @"
+SELECT TOP (1) DateBegin
+FROM dbo.tests WITH (NOLOCK)
+WHERE Hostname = @Hostname
+  AND DateBegin > @DateBegin
+ORDER BY DateBegin ASC;";
+
+                var nextBegin = await connection.QueryFirstOrDefaultAsync<DateTime?>(
+                    new CommandDefinition(
+                        nextSql,
+                        new { Hostname = Ansi(row.Hostname), row.DateBegin },
+                        commandTimeout: 30));
+
+                row.DateEnd = nextBegin ?? row.DateBegin.AddMinutes(30);
+            }
+        }
+
+        return results;
     }
 }
