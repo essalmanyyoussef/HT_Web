@@ -209,6 +209,7 @@ public class TraceabilityService : ITraceabilityService
 
         // Lookup Bank for each distinct (Hostname, DateEnd) in parallel to detect _ET/_CT/_VT/_TM
         var bankLookupTasks = uniqueTests
+            .Where(t => string.IsNullOrWhiteSpace(t.Bank))
             .Select(t => (Host: t.Hostname.Trim(), t.DateEnd))
             .Distinct()
             .Select(async pair =>
@@ -234,7 +235,7 @@ public class TraceabilityService : ITraceabilityService
         foreach (var t in uniqueTests)
         {
             var hostKey = t.Hostname.Trim().ToUpperInvariant();
-            bankMap.TryGetValue((hostKey, t.DateEnd), out var bank);
+            var bank = !string.IsNullOrWhiteSpace(t.Bank) ? t.Bank : (bankMap.TryGetValue((hostKey, t.DateEnd), out var b) ? b : null);
             hostStationMap.TryGetValue(hostKey, out var historyStation);
             t.ProcessName = ResolveProcessName(bank, historyStation);
         }

@@ -15,7 +15,6 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<SqlConnectionFactory>();
 builder.Services.AddScoped<ApplicationState>();
 builder.Services.AddScoped<AuthenticationApiService>();
-builder.Services.AddScoped<DummyTraceabilityService>();
 builder.Services.AddScoped<IUserAccessService, UserAccessService>();
 
 builder.Services.AddScoped<ITraceabilityRepository,

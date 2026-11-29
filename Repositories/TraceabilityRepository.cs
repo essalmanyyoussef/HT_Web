@@ -822,7 +822,8 @@ SELECT TOP (1)
     DateBegin,
     DateEnd,
     ISNULL(State, 0) AS State,
-    Hostname
+    Hostname,
+    Bank
 FROM dbo.tests WITH (NOLOCK)
 WHERE DateBegin < @TestDate
   AND Hostname = @Hostname
@@ -865,7 +866,8 @@ SELECT
     DateBegin,
     DateEnd,
     ISNULL(State, 0) AS State,
-    Hostname
+    Hostname,
+    Bank
 FROM dbo.tests WITH (NOLOCK)
 WHERE Part IN @Keys
   {dateClause}
@@ -887,7 +889,8 @@ SELECT
     DateBegin,
     DateEnd,
     ISNULL(State, 0) AS State,
-    Hostname
+    Hostname,
+    Bank
 FROM dbo.tests WITH (NOLOCK)
 WHERE Batch IN @Keys
   {dateClause}

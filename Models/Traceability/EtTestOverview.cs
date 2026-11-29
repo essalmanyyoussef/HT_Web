@@ -6,6 +6,7 @@ public class EtTestOverview
     public DateTime DateEnd { get; set; }
     public int State { get; set; }
     public string Hostname { get; set; } = string.Empty;
+    public string? Bank { get; set; }
     public string ProcessName { get; set; } = "Electrical Test";
     public int TotalEtTestsCount { get; set; } = 1;
 
