@@ -1,5 +1,7 @@
 @page "/"
 @using ET_Training.Data
+@using System.DirectoryServices.AccountManagement
+@using System.Security.Principal
 @inject TrainingRepository Repo
 
 <PageTitle>Dashboard - ET Training</PageTitle>
@@ -132,6 +134,16 @@
     </MudItem>
 </MudGrid>
 
+<MudCard Elevation="3" Class="rounded-lg mb-6">
+    <MudCardContent>
+        <MudText Typo="Typo.caption" Color="Color.Secondary">CONNECTED USER (ACTIVE DIRECTORY)</MudText>
+        <MudText Typo="Typo.h6"><b>@(_login ?? "-")</b></MudText>
+        <MudText Typo="Typo.body2">Username: @(_username ?? "-")</MudText>
+        <MudText Typo="Typo.body2">Email: @(_email ?? "-")</MudText>
+        <MudText Typo="Typo.body2">Display name: @(_displayName ?? "-")</MudText>
+    </MudCardContent>
+</MudCard>
+
 <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Icon="@Icons.Material.Filled.Lightbulb">
     Tip: add Sites, Functions and Categories first, then Courses and Employees.
 </MudAlert>
@@ -139,9 +151,24 @@
 @code {
     private int? _employees, _active, _courses, _sites, _functions, _categories;
     private bool _error;
+    private string? _login, _username, _email, _displayName;
 
     protected override async Task OnInitializedAsync()
     {
+        // Windows user running the app (no Negotiate middleware needed; works under Aspire/Kestrel)
+        if (OperatingSystem.IsWindows())
+        {
+            try
+            {
+                _login = WindowsIdentity.GetCurrent().Name; // DOMAIN\\username
+                _username = _login.Contains('\\') ? _login[(_login.LastIndexOf('\\') + 1)..] : _login;
+                using var ctx = new PrincipalContext(ContextType.Domain);
+                using var user = UserPrincipal.FindByIdentity(ctx, IdentityType.SamAccountName, _username);
+                _email = user?.EmailAddress;
+                _displayName = user?.DisplayName;
+            }
+            catch { /* AD not reachable: only the username is shown */ }
+        }
         try
         {
             var emps = await Repo.GetEmployees();
@@ -157,3 +184,4 @@
 
     private static string Show(int? v) => v?.ToString() ?? "-";
 }
+
