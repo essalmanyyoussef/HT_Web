@@ -73,33 +73,44 @@
         <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mb-4" />
     }
 
-    @foreach (var g in FilteredGroups)
+    <MudPaper Elevation="3" Class="rounded-lg pa-4 mb-4">
+        <div class="d-flex align-center flex-wrap gap-3 mb-3">
+            <MudChip T="string" Color="Color.Success" Variant="Variant.Filled" Size="Size.Small" Icon="@Icons.Material.Filled.CheckCircle">Assigned: @_saved.Count</MudChip>
+            <MudChip T="string" Color="Color.Warning" Variant="Variant.Outlined" Size="Size.Small" Icon="@Icons.Material.Filled.RadioButtonUnchecked">Not assigned: @(_courses.Count - _saved.Count)</MudChip>
+            <MudSpacer />
+            <MudToggleGroup T="string" Value="_catFilter" ValueChanged="@((string v) => _catFilter = v)" Color="Color.Primary" Size="Size.Small">
+                <MudToggleItem Value="@("All")" Text="All" />
+                <MudToggleItem Value="@("Soft")" Text="Soft" />
+                <MudToggleItem Value="@("Hard")" Text="Hard" />
+            </MudToggleGroup>
+            <MudCheckBox T="bool" Value="@FilteredCourses.All(c => _checked.Contains(c.ID_Course))" ValueChanged="@((bool v) => ToggleGroup(FilteredCourses, v))" Label="Select all shown" Color="Color.Secondary" Dense="true" />
+        </div>
+        <MudText Typo="Typo.caption" Color="Color.Secondary">Green = already assigned to this employee. Orange = not assigned yet.</MudText>
+    </MudPaper>
+
+    <MudGrid Spacing="2">
+        @foreach (var c in FilteredCourses)
+        {
+            var assigned = _saved.Contains(c.ID_Course);
+            var isHard = IsHard(c);
+            <MudItem xs="12" sm="6" md="4">
+                <MudPaper Elevation="0" Outlined="true" Class="@("rounded-lg pa-2 " + (assigned ? "mud-theme-success-light" : "mud-theme-warning-light"))" Style="@("border-left:6px solid " + (assigned ? "var(--mud-palette-success)" : "var(--mud-palette-warning)"))">
+                    <div class="d-flex align-center">
+                        <MudCheckBox T="bool" Value="@(_checked.Contains(c.ID_Course))" ValueChanged="@((bool v) => Toggle(c.ID_Course, v))" Label="@c.CourseName" Color="@(assigned ? Color.Success : Color.Warning)" Dense="true" />
+                        <MudSpacer />
+                        <MudChip T="string" Size="Size.Small" Color="@(isHard ? Color.Error : Color.Info)" Variant="Variant.Filled">@(isHard ? "Hard" : "Soft")</MudChip>
+                    </div>
+                </MudPaper>
+            </MudItem>
+        }
+    </MudGrid>
+
+    @if (!FilteredCourses.Any())
     {
-        <MudPaper Elevation="3" Class="rounded-lg pa-4 mb-4">
-            <div class="d-flex align-center mb-2">
-                <MudIcon Icon="@Icons.Material.Filled.Category" Color="Color.Secondary" Class="mr-2" />
-                <MudText Typo="Typo.subtitle1" Class="mr-2"><b>@g.Key</b></MudText>
-                <MudChip T="string" Color="Color.Primary" Variant="Variant.Outlined" Size="Size.Small">@g.Count(c => _checked.Contains(c.ID_Course))/@g.Count() selected</MudChip>
-                <MudSpacer />
-                <MudCheckBox T="bool" Value="@g.All(c => _checked.Contains(c.ID_Course))" ValueChanged="@((bool v) => ToggleGroup(g, v))" Label="All" Color="Color.Secondary" Dense="true" />
-            </div>
-            <MudGrid Spacing="1">
-                @foreach (var c in g)
-                {
-                    <MudItem xs="12" sm="6" md="4">
-                        <MudCheckBox T="bool" Value="@(_checked.Contains(c.ID_Course))" ValueChanged="@((bool v) => Toggle(c.ID_Course, v))" Label="@c.CourseName" Color="Color.Primary" Dense="true" />
-                    </MudItem>
-                }
-            </MudGrid>
-        </MudPaper>
+        <MudText Color="Color.Secondary">No courses match.</MudText>
     }
 
-    @if (!FilteredGroups.Any())
-    {
-        <MudText Color="Color.Secondary">No courses match the search.</MudText>
-    }
-
-    <div class="d-flex align-center gap-3 mt-2">
+    <div class="d-flex align-center gap-3 mt-4">
         <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Save" OnClick="Save" Disabled="_saving">@(_saving ? "Saving..." : "Save assignments")</MudButton>
         <MudText Typo="Typo.body2" Color="Color.Secondary">@_checked.Count course(s) selected</MudText>
     </div>
@@ -119,10 +130,16 @@
     private bool _saving;
     private bool _tableMissing;
 
-    private IEnumerable<IGrouping<string, Course>> FilteredGroups => _courses
+    private HashSet<int> _saved = new();
+    private string _catFilter = "All";
+
+    private static bool IsHard(Course c) =>
+        (c.CategoryName ?? "").Contains("hard", StringComparison.OrdinalIgnoreCase);
+
+    private IEnumerable<Course> FilteredCourses => _courses
         .Where(c => string.IsNullOrWhiteSpace(_search) || c.CourseName.Contains(_search, StringComparison.OrdinalIgnoreCase))
-        .GroupBy(c => c.CategoryName ?? "Other")
-        .OrderBy(g => g.Key);
+        .Where(c => _catFilter == "All" || (_catFilter == "Hard") == IsHard(c))
+        .OrderBy(c => c.CourseName);
 
     protected override async Task OnInitializedAsync()
     {
@@ -148,12 +165,14 @@
         _selectedId = id;
         _emp = _employees.FirstOrDefault(e => e.ID_employe == id);
         _checked = new();
+        _saved = new();
         _tableMissing = false;
         if (_emp == null) return;
         _loading = true;
         try
         {
             _checked = await Repo.GetAssignedCourseIds(id);
+            _saved = new HashSet<int>(_checked);
         }
         catch (Exception ex)
         {
@@ -173,7 +192,7 @@
 
     private void ToggleGroup(IEnumerable<Course> group, bool on)
     {
-        foreach (var c in group) Toggle(c.ID_Course, on);
+        foreach (var c in group.ToList()) Toggle(c.ID_Course, on);
     }
 
     private async Task Save()
@@ -183,6 +202,7 @@
         try
         {
             await Repo.SaveEmployeeCourses(_emp.ID_employe, _checked);
+            _saved = new HashSet<int>(_checked);
             Snackbar.Add($"Saved: {_checked.Count} course(s) assigned to {_emp.Name}.", Severity.Success);
         }
         catch (Exception ex)

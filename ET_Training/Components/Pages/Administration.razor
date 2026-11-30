@@ -1,0 +1,179 @@
+﻿@page "/administration"
+@using ET_Training.Data
+@using ET_Training.Models
+@inject AccessService Access
+@inject TrainingRepository Repo
+@inject ISnackbar Snackbar
+
+<PageTitle>Administration - ET Training</PageTitle>
+
+<div class="d-flex align-center mb-4">
+    <MudIcon Icon="@Icons.Material.Filled.AdminPanelSettings" Color="Color.Primary" Size="Size.Large" Class="mr-2" />
+    <div>
+        <MudText Typo="Typo.h5"><b>Administration</b></MudText>
+        <MudText Typo="Typo.body2" Color="Color.Secondary">Who can do what (access by AD display name)</MudText>
+    </div>
+</div>
+
+<MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Class="mb-4">
+    Connected as: <b>@Access.DisplayName</b> (@Access.Role). Use this exact display name to give yourself access.
+</MudAlert>
+
+@if (Access.TableMissing)
+{
+    <MudAlert Severity="Severity.Warning" Variant="Variant.Filled" Class="mb-4">
+        The table <b>tbl_access</b> does not exist yet. Run <b>create_access.sql</b> once in SQL Server, then reload this page.
+    </MudAlert>
+}
+else if (Access.Bootstrap)
+{
+    <MudAlert Severity="Severity.Warning" Variant="Variant.Filled" Class="mb-4">
+        There is no Super admin yet, so everybody is treated as Super admin. Add yourself as SuperAdmin below to lock it down.
+    </MudAlert>
+}
+
+<MudPaper Elevation="3" Class="rounded-lg pa-4 mb-4">
+    <MudText Typo="Typo.subtitle1" Class="mb-2"><b>@(_form.Id_access == 0 ? "Add access" : "Edit access")</b></MudText>
+    <MudGrid Spacing="2">
+        <MudItem xs="12" md="4">
+            <MudTextField @bind-Value="_form.DisplayName" Label="Display name" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12" md="3">
+            <MudSelect T="string" @bind-Value="_form.Role" Label="Role" Variant="Variant.Outlined" Margin="Margin.Dense" AnchorOrigin="Origin.BottomCenter">
+                <MudSelectItem T="string" Value="@Roles.SuperAdmin">Super admin (everything)</MudSelectItem>
+                <MudSelectItem T="string" Value="@Roles.Admin">Admin (own site, can edit)</MudSelectItem>
+                <MudSelectItem T="string" Value="@Roles.Trainer">Trainer (own site, read only)</MudSelectItem>
+                <MudSelectItem T="string" Value="@Roles.User">User (own file only)</MudSelectItem>
+            </MudSelect>
+        </MudItem>
+        @if (_form.Role == Roles.Admin || _form.Role == Roles.Trainer)
+        {
+            <MudItem xs="12" md="3">
+                <MudSelect T="int?" @bind-Value="_form.Id_site" Label="Site" Variant="Variant.Outlined" Margin="Margin.Dense" AnchorOrigin="Origin.BottomCenter">
+                    @foreach (var s in _sites)
+                    {
+                        <MudSelectItem T="int?" Value="@((int?)s.Id_site)">@s.SiteName</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+        }
+        @if (_form.Role == Roles.User)
+        {
+            <MudItem xs="12" md="3">
+                <MudSelect T="int?" Value="_form.ID_employe" ValueChanged="OnEmployeePicked" Label="Employee" Variant="Variant.Outlined" Margin="Margin.Dense" AnchorOrigin="Origin.BottomCenter">
+                    @foreach (var e in _employees)
+                    {
+                        <MudSelectItem T="int?" Value="@((int?)e.ID_employe)">@e.Name (@e.SiteName)</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+        }
+        <MudItem xs="12" md="2" Class="d-flex align-center">
+            <MudCheckBox T="bool" @bind-Value="_form.IsActive" Label="Active" />
+        </MudItem>
+    </MudGrid>
+    <div class="d-flex gap-2 mt-2">
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveForm">Save</MudButton>
+        @if (_form.Id_access != 0)
+        {
+            <MudButton Variant="Variant.Text" OnClick="ResetForm">Cancel</MudButton>
+        }
+    </div>
+</MudPaper>
+
+<MudPaper Elevation="3" Class="rounded-lg">
+    <MudTable Items="_items" Hover="true" Striped="true" Dense="true" Loading="_loading" Elevation="0">
+        <HeaderContent>
+            <MudTh>Display name</MudTh>
+            <MudTh>Role</MudTh>
+            <MudTh>Site / Employee</MudTh>
+            <MudTh>Status</MudTh>
+            <MudTh Style="width:110px"></MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="Display name"><b>@context.DisplayName</b></MudTd>
+            <MudTd DataLabel="Role"><MudChip T="string" Size="Size.Small" Color="@RoleColor(context.Role)" Variant="Variant.Filled">@context.Role</MudChip></MudTd>
+            <MudTd DataLabel="Site / Employee">@(context.Role == Roles.User ? context.EmployeeName : (context.Role == Roles.SuperAdmin ? "All" : context.SiteName))</MudTd>
+            <MudTd DataLabel="Status">@(context.IsActive ? "Active" : "Disabled")</MudTd>
+            <MudTd>
+                <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" Color="Color.Primary" OnClick="@(() => Edit(context))" />
+                <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" OnClick="@(() => Delete(context))" />
+            </MudTd>
+        </RowTemplate>
+        <NoRecordsContent><MudText Class="pa-4">No access defined yet.</MudText></NoRecordsContent>
+    </MudTable>
+</MudPaper>
+
+@code {
+    private List<AccessEntry> _items = new();
+    private List<Site> _sites = new();
+    private List<Employee> _employees = new();
+    private AccessEntry _form = new();
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync() => await Load();
+
+    private static Color RoleColor(string r) => r switch
+    {
+        Roles.SuperAdmin => Color.Error,
+        Roles.Admin => Color.Warning,
+        Roles.Trainer => Color.Info,
+        _ => Color.Default
+    };
+
+    private async Task Load()
+    {
+        _loading = true;
+        try
+        {
+            await Access.EnsureLoaded();
+            _sites = await Repo.GetSites();
+            _employees = await Repo.GetEmployees();
+            if (!Access.TableMissing) _items = await Access.GetAll();
+        }
+        catch (Exception ex) { Snackbar.Add(TrainingRepository.Explain(ex), Severity.Error); }
+        _loading = false;
+    }
+
+    private void OnEmployeePicked(int? id)
+    {
+        _form.ID_employe = id;
+        var emp = _employees.FirstOrDefault(e => e.ID_employe == id);
+        if (emp != null && string.IsNullOrWhiteSpace(_form.DisplayName)) _form.DisplayName = emp.Name;
+    }
+
+    private void Edit(AccessEntry x) => _form = new AccessEntry
+    {
+        Id_access = x.Id_access,
+        DisplayName = x.DisplayName,
+        Role = x.Role,
+        Id_site = x.Id_site,
+        ID_employe = x.ID_employe,
+        IsActive = x.IsActive
+    };
+
+    private void ResetForm() => _form = new AccessEntry();
+
+    private async Task SaveForm()
+    {
+        try
+        {
+            await Access.Save(_form);
+            Snackbar.Add("Saved.", Severity.Success);
+            ResetForm();
+            await Load();
+        }
+        catch (Exception ex) { Snackbar.Add(TrainingRepository.Explain(ex), Severity.Error); }
+    }
+
+    private async Task Delete(AccessEntry x)
+    {
+        try
+        {
+            await Access.Delete(x.Id_access);
+            Snackbar.Add("Deleted.", Severity.Success);
+            await Load();
+        }
+        catch (Exception ex) { Snackbar.Add(TrainingRepository.Explain(ex), Severity.Error); }
+    }
+}

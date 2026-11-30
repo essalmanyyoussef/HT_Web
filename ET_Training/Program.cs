@@ -8,7 +8,7 @@ builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 builder.Services.AddMudServices();
 builder.Services.AddScoped<TrainingRepository>();
-
+builder.Services.AddScoped<AccessService>();
 var app = builder.Build();
 
 if (!app.Environment.IsDevelopment())
