@@ -13,5 +13,6 @@ public interface ITraceabilityService
     Task<List<SolvedErrorRecord>> SearchErrorsAsync(
         TraceabilitySearchRequest request,
         List<TraceabilityRecord> processHistory,
-        List<string> searchKeys);
+        List<string> searchKeys,
+        List<EtTestOverview>? cachedEtWindows = null);
 }

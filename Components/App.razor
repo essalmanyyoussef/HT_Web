@@ -13,7 +13,7 @@
     <link href="_content/MudBlazor/MudBlazor.min.css" rel="stylesheet" />
 
     <ImportMap />
-    <link rel="icon" type="image/png" href="favicon.png" />
+    <link rel="icon" type="image/png" href="images/sews-e-logo.png" />
     <HeadOutlet />
 </head>
 
@@ -33,6 +33,20 @@
             a.click();
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
+        };
+    </script>
+    <script>
+        window.htPrintHtmlReport = function (htmlContent) {
+            const w = window.open("", "_blank");
+            if (!w) {
+                alert("Please allow pop-ups in your browser to open the PDF report.");
+                return;
+            }
+            w.document.open();
+            w.document.write(htmlContent);
+            w.document.close();
+            w.focus();
+            setTimeout(() => { w.print(); }, 350);
         };
     </script>
 </body>

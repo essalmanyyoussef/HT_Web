@@ -137,7 +137,7 @@ SELECT
     Hostname
 FROM dbo.solvederrors WITH (NOLOCK)
 WHERE Part = @TravelTicket
-ORDER BY DateBegin DESC
+ORDER BY DateBegin ASC
 """;
 
         var result =
@@ -265,7 +265,7 @@ AND (
             FROM dbo.solvederrors WITH (NOLOCK)
             WHERE Hostname = @Hostname
               AND DateBegin BETWEEN @DateBegin AND @DateEnd
-            ORDER BY DateBegin DESC
+            ORDER BY DateBegin ASC
             OPTION (RECOMPILE)";
 
         using var connection = _connectionFactory.CreateConnection(site);
@@ -711,7 +711,7 @@ SELECT
 FROM dbo.solvederrors WITH (NOLOCK)
 WHERE Part IN @Keys
   {dateClause}
-ORDER BY DateBegin DESC
+ORDER BY DateBegin ASC
 OPTION (RECOMPILE);";
 
         using var connection = _connectionFactory.CreateConnection(site);
@@ -724,5 +724,205 @@ OPTION (RECOMPILE);";
                 commandTimeout: 300));
 
         return result.ToList();
+    }
+    public async Task<List<StationDefectRecord>> GetStationDefectsAsync(
+        string site,
+        string hostname,
+        DateTime startDate,
+        DateTime endDate)
+    {
+        const string sql = @"
+WITH Err AS (
+    SELECT
+        Ref             AS Reference,
+        Batch,
+        Part            AS TravelTicketLabel,
+        Worker          AS WorkerId,
+        Type            AS ErrorType,
+        Counterpart1    AS Tmp01,
+        Counterpart2    AS Tmp02,
+        Object,
+        Wire1,
+        Wire2,
+        Way,
+        DateBegin       AS StartDate,
+        DateEnd         AS EndDate,
+        TimeU,
+        CPV1,
+        CPV2,
+        CPV3,
+        CPV4,
+        Hostname
+    FROM dbo.solvederrors WITH (NOLOCK)
+    WHERE Hostname = @Hostname
+      AND DateBegin BETWEEN @StartDate AND @EndDate
+),
+Corr AS (
+    SELECT
+        BC,
+        OUT_Barcode,
+        DateEnd
+    FROM dbo.correlations_trial WITH (NOLOCK)
+    WHERE Hostname = @Hostname
+      AND DateEnd BETWEEN @StartDate AND DATEADD(HOUR, 6, @EndDate)
+      AND OUT_Barcode IS NOT NULL
+      AND OUT_Barcode <> ''
+)
+SELECT
+    e.Reference,
+    e.Batch,
+    e.TravelTicketLabel,
+    fl.OUT_Barcode AS FinalLabel,
+    e.WorkerId,
+    e.ErrorType,
+    e.Tmp01,
+    e.Tmp02,
+    e.Object,
+    e.Wire1,
+    e.Wire2,
+    e.Way,
+    e.StartDate,
+    e.EndDate,
+    e.TimeU,
+    e.CPV1,
+    e.CPV2,
+    e.CPV3,
+    e.CPV4,
+    e.Hostname
+FROM Err e
+OUTER APPLY (
+    SELECT TOP (1) c.OUT_Barcode
+    FROM Corr c
+    WHERE c.BC = e.TravelTicketLabel
+    ORDER BY
+        CASE WHEN c.DateEnd >= e.EndDate THEN 0 ELSE 1 END,
+        ABS(DATEDIFF(SECOND, e.EndDate, c.DateEnd))
+) fl
+ORDER BY e.StartDate DESC
+OPTION (RECOMPILE);";
+
+        using var connection = _connectionFactory.CreateConnection(site);
+        await connection.OpenAsync();
+
+        var result = await connection.QueryAsync<StationDefectRecord>(
+            new CommandDefinition(
+                sql,
+                new { Hostname = Ansi(hostname.Trim()), StartDate = startDate, EndDate = endDate },
+                commandTimeout: 180));
+
+        return result.ToList();
+    }
+    public async Task<EtTestOverview?> GetTestOverviewAsync(
+        string site,
+        string hostname,
+        DateTime testDate)
+    {
+        const string sql = @"
+SELECT TOP (1)
+    DateBegin,
+    DateEnd,
+    ISNULL(State, 0) AS State,
+    Hostname,
+    Bank
+FROM dbo.tests WITH (NOLOCK)
+WHERE DateBegin < @TestDate
+  AND Hostname = @Hostname
+ORDER BY DateEnd DESC;";
+
+        using var connection = _connectionFactory.CreateConnection(site);
+        await connection.OpenAsync();
+
+        return await connection.QueryFirstOrDefaultAsync<EtTestOverview>(
+            new CommandDefinition(
+                sql,
+                new { Hostname = Ansi(hostname), TestDate = testDate },
+                commandTimeout: 120));
+    }
+    public async Task<List<EtTestOverview>> GetTestsByKeysAsync(
+        string site,
+        List<string> keys,
+        DateTime? minDate = null,
+        DateTime? maxDate = null)
+    {
+        var cleanKeys = keys
+            .Where(k => !string.IsNullOrWhiteSpace(k))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        if (cleanKeys.Count == 0)
+            return new List<EtTestOverview>();
+
+        var ansiKeys = cleanKeys.Select(Ansi).ToList();
+        var dateClause = (minDate.HasValue && maxDate.HasValue)
+            ? "AND DateBegin BETWEEN @MinDate AND @MaxDate"
+            : string.Empty;
+
+        using var connection = _connectionFactory.CreateConnection(site);
+        await connection.OpenAsync();
+
+        var partSql = $@"
+SELECT
+    DateBegin,
+    DateEnd,
+    ISNULL(State, 0) AS State,
+    Hostname,
+    Bank
+FROM dbo.tests WITH (NOLOCK)
+WHERE Part IN @Keys
+  {dateClause}
+ORDER BY DateBegin ASC
+OPTION (RECOMPILE);";
+
+        var results = (await connection.QueryAsync<EtTestOverview>(
+            new CommandDefinition(
+                partSql,
+                new { Keys = ansiKeys, MinDate = minDate, MaxDate = maxDate },
+                commandTimeout: 60))).ToList();
+
+        if (results.Count == 0)
+        {
+            var batchSql = $@"
+SELECT
+    DateBegin,
+    DateEnd,
+    ISNULL(State, 0) AS State,
+    Hostname,
+    Bank
+FROM dbo.tests WITH (NOLOCK)
+WHERE Batch IN @Keys
+  {dateClause}
+ORDER BY DateBegin ASC
+OPTION (RECOMPILE);";
+
+            results = (await connection.QueryAsync<EtTestOverview>(
+                new CommandDefinition(
+                    batchSql,
+                    new { Keys = ansiKeys, MinDate = minDate, MaxDate = maxDate },
+                    commandTimeout: 60))).ToList();
+        }
+
+        // Only for the rare 1% where DateEnd is empty/invalid: fetch NextRow.DateBegin for that single Hostname
+        foreach (var row in results)
+        {
+            if (row.DateEnd < row.DateBegin || row.DateEnd.Year < 2000)
+            {
+                const string nextSql = @"
+SELECT TOP (1) DateBegin
+FROM dbo.tests WITH (NOLOCK)
+WHERE Hostname = @Hostname
+  AND DateBegin > @DateBegin
+ORDER BY DateBegin ASC;";
+
+                var nextBegin = await connection.QueryFirstOrDefaultAsync<DateTime?>(
+                    new CommandDefinition(
+                        nextSql,
+                        new { Hostname = Ansi(row.Hostname), row.DateBegin },
+                        commandTimeout: 30));
+
+                row.DateEnd = nextBegin ?? row.DateBegin.AddMinutes(30);
+            }
+        }
+
+        return results;
     }
 }

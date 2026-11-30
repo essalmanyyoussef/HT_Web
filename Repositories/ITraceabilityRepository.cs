@@ -71,4 +71,18 @@ public interface ITraceabilityRepository
         List<string> travelTickets,
         DateTime? minDate = null,
         DateTime? maxDate = null);
+    Task<List<StationDefectRecord>> GetStationDefectsAsync(
+        string site,
+        string hostname,
+        DateTime startDate,
+        DateTime endDate);
+    Task<EtTestOverview?> GetTestOverviewAsync(
+        string site,
+        string hostname,
+        DateTime testDate);
+    Task<List<EtTestOverview>> GetTestsByKeysAsync(
+        string site,
+        List<string> keys,
+        DateTime? minDate = null,
+        DateTime? maxDate = null);
 }
