@@ -1,4 +1,8 @@
 @inherits LayoutComponentBase
+@implements IDisposable
+@using ET_Training.Data
+@inject AccessService Access
+@inject NavigationManager Nav
 
 <MudThemeProvider @bind-IsDarkMode="_dark" Theme="_theme" />
 <MudPopoverProvider />
@@ -11,6 +15,7 @@
         <MudIcon Icon="@Icons.Material.Filled.School" Class="mr-2" />
         <MudText Typo="Typo.h6"><b>ET Training</b></MudText>
         <MudSpacer />
+        <MudText Typo="Typo.caption" Class="mr-3">@Access.DisplayName (@Access.Role)</MudText>
         <MudTooltip Text="@(_dark ? "Light mode" : "Dark mode")">
             <MudIconButton Icon="@(_dark ? Icons.Material.Filled.LightMode : Icons.Material.Filled.DarkMode)" Color="Color.Inherit" OnClick="@(() => _dark = !_dark)" />
         </MudTooltip>
@@ -21,24 +26,59 @@
         </MudDrawerHeader>
         <MudNavMenu Color="Color.Primary" Rounded="true" Class="pa-2">
             <MudNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Dashboard">Dashboard</MudNavLink>
-            <MudNavGroup Title="Setup" Icon="@Icons.Material.Filled.Settings" Expanded="true">
-                <MudNavLink Href="/sites" Icon="@Icons.Material.Filled.LocationCity">Sites</MudNavLink>
-                <MudNavLink Href="/functions" Icon="@Icons.Material.Filled.WorkOutline">Functions</MudNavLink>
-                <MudNavLink Href="/categories" Icon="@Icons.Material.Filled.Category">Categories</MudNavLink>
-            </MudNavGroup>
-            <MudNavLink Href="/courses" Icon="@Icons.Material.Filled.MenuBook">Courses</MudNavLink>
+            @if (Access.CanSeeSetup)
+            {
+                <MudNavGroup Title="Setup" Icon="@Icons.Material.Filled.Settings" Expanded="true">
+                    <MudNavLink Href="/sites" Icon="@Icons.Material.Filled.LocationCity">Sites</MudNavLink>
+                    <MudNavLink Href="/functions" Icon="@Icons.Material.Filled.WorkOutline">Functions</MudNavLink>
+                    <MudNavLink Href="/categories" Icon="@Icons.Material.Filled.Category">Categories</MudNavLink>
+                </MudNavGroup>
+                <MudNavLink Href="/courses" Icon="@Icons.Material.Filled.MenuBook">Courses</MudNavLink>
+            }
             <MudNavLink Href="/employees" Icon="@Icons.Material.Filled.People">Employees</MudNavLink>
             <MudNavLink Href="/assign-courses" Icon="@Icons.Material.Filled.AssignmentInd">Assign courses</MudNavLink>
+            @if (Access.IsSuper)
+            {
+                <MudNavLink Href="/administration" Icon="@Icons.Material.Filled.AdminPanelSettings">Administration</MudNavLink>
+            }
         </MudNavMenu>
     </MudDrawer>
     <MudMainContent>
-        <MudContainer MaxWidth="MaxWidth.Large" Class="py-6">@Body</MudContainer>
+        <MudContainer MaxWidth="MaxWidth.Large" Class="py-6">
+            @if (!_ready)
+            {
+                <MudProgressLinear Indeterminate="true" />
+            }
+            else if (Access.PathAllowed(Nav.ToBaseRelativePath(Nav.Uri)))
+            {
+                @Body
+            }
+            else
+            {
+                <MudAlert Severity="Severity.Warning" Variant="Variant.Filled">
+                    No access for <b>@Access.DisplayName</b> to this page. Ask a Super admin to add your display name in Administration.
+                </MudAlert>
+            }
+        </MudContainer>
     </MudMainContent>
 </MudLayout>
 
 @code {
     private bool _open = true;
     private bool _dark;
+    private bool _ready;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Nav.LocationChanged += OnLocationChanged;
+        try { await Access.EnsureLoaded(); } catch { }
+        _ready = true;
+    }
+
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+        => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Nav.LocationChanged -= OnLocationChanged;
 
     private readonly MudTheme _theme = new()
     {
