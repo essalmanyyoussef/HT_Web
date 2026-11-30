@@ -263,8 +263,8 @@ AND (
                 CPV4,
                 Hostname
             FROM dbo.solvederrors WITH (NOLOCK)
-            WHERE Hostname = @Hostname
-              AND DateBegin BETWEEN @DateBegin AND @DateEnd
+            WHERE DateBegin BETWEEN @DateBegin AND @DateEnd
+              AND Hostname + '' = @Hostname
             ORDER BY DateBegin ASC
             OPTION (RECOMPILE)";
 
@@ -854,13 +854,13 @@ ORDER BY DateEnd DESC;";
 
         var ansiKeys = cleanKeys.Select(Ansi).ToList();
         var dateClause = (minDate.HasValue && maxDate.HasValue)
-            ? "AND DateBegin BETWEEN @MinDate AND @MaxDate"
+            ? "DateBegin BETWEEN @MinDate AND @MaxDate AND"
             : string.Empty;
 
         using var connection = _connectionFactory.CreateConnection(site);
         await connection.OpenAsync();
 
-        var partSql = $@"
+        var sql = $@"
 SELECT
     DateBegin,
     DateEnd,
@@ -868,40 +868,17 @@ SELECT
     Hostname,
     Bank
 FROM dbo.tests WITH (NOLOCK)
-WHERE Part IN @Keys
-  {dateClause}
+WHERE {dateClause}
+  (Part IN @Keys OR Batch IN @Keys)
 ORDER BY DateBegin ASC
 OPTION (RECOMPILE);";
 
         var results = (await connection.QueryAsync<EtTestOverview>(
             new CommandDefinition(
-                partSql,
+                sql,
                 new { Keys = ansiKeys, MinDate = minDate, MaxDate = maxDate },
                 commandTimeout: 60))).ToList();
 
-        if (results.Count == 0)
-        {
-            var batchSql = $@"
-SELECT
-    DateBegin,
-    DateEnd,
-    ISNULL(State, 0) AS State,
-    Hostname,
-    Bank
-FROM dbo.tests WITH (NOLOCK)
-WHERE Batch IN @Keys
-  {dateClause}
-ORDER BY DateBegin ASC
-OPTION (RECOMPILE);";
-
-            results = (await connection.QueryAsync<EtTestOverview>(
-                new CommandDefinition(
-                    batchSql,
-                    new { Keys = ansiKeys, MinDate = minDate, MaxDate = maxDate },
-                    commandTimeout: 60))).ToList();
-        }
-
-        // Only for the rare 1% where DateEnd is empty/invalid: fetch NextRow.DateBegin for that single Hostname
         foreach (var row in results)
         {
             if (row.DateEnd < row.DateBegin || row.DateEnd.Year < 2000)
