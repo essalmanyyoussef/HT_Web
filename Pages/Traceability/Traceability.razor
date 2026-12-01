@@ -254,32 +254,33 @@
 
         <MudCardContent Class="pt-2 pb-3">
             <MudGrid Spacing="2" AlignItems="Center">
-                <!-- Compact Site Selector -->
-                <MudItem xs="12" sm="3" md="2">
-                    <MudSelect T="string"
-                               @bind-Value="SelectedSite"
-                               Label="Site"
-                               Placeholder="Select Site..."
-                               Variant="Variant.Outlined"
-                               Margin="Margin.Dense"
-                               Dense="true"
-                               Adornment="Adornment.Start"
-                               AdornmentIcon="@Icons.Material.Rounded.LocationOn"
-                               Disabled="@(AvailableSites.Count == 0)">
-                        @foreach (var site in AvailableSites)
-                        {
-                            <MudSelectItem T="string" Value="@site">@site</MudSelectItem>
-                        }
-                    </MudSelect>
-                </MudItem>
+                @if (AvailableSites.Count > 1)
+                {
+                    <MudItem xs="12" sm="3" md="2">
+                        <MudSelect T="string"
+                                   @bind-Value="SelectedSite"
+                                   Label="Site"
+                                   Placeholder="Select Site..."
+                                   Variant="Variant.Outlined"
+                                   Margin="Margin.Dense"
+                                   Dense="true"
+                                   Adornment="Adornment.Start"
+                                   AdornmentIcon="@Icons.Material.Rounded.LocationOn"
+                                   Disabled="@(AvailableSites.Count == 0)">
+                            @foreach (var site in AvailableSites)
+                            {
+                                <MudSelectItem T="string" Value="@site">@site</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudItem>
+                }
 
-                <!-- Serial Number Barcode Input -->
-                <MudItem xs="12" sm="9" md="6">
+                <MudItem xs="12" sm="@(AvailableSites.Count > 1 ? 9 : 8)" md="@(AvailableSites.Count > 1 ? 6 : 8)">
                     <MudTextField T="string"
                                   @bind-Value="SearchValue"
                                   @ref="_searchInput"
                                   Label="@(IsFinalLabel ? "Harness Final Label" : "Travel Ticket")"
-                                  Placeholder="@(IsFinalLabel ? "Scan or enter Harness Label..." : "Scan or enter Travel Ticket...")"
+                                  Placeholder="@(IsFinalLabel ? "Scan or enter Harness Final Label..." : "Scan or enter Travel Ticket...")"
                                   Variant="Variant.Outlined"
                                   Margin="Margin.Dense"
                                   Adornment="Adornment.Start"
@@ -290,8 +291,7 @@
                                   Class="font-weight-bold text-uppercase" />
                 </MudItem>
 
-                <!-- Aligned Radio & Filter Controls -->
-                <MudItem xs="12" md="4" Class="d-flex flex-column justify-center pl-md-3">
+                <MudItem xs="12" sm="4" md="4" Class="d-flex align-center pl-md-2">
                     <MudRadioGroup T="bool" @bind-Value="IsFinalLabel" Class="d-flex align-center gap-3 ma-0 pa-0">
                         <MudRadio T="bool" Value="@true" Color="Color.Primary" Dense="true" Size="Size.Small">Final Label</MudRadio>
                         <MudRadio T="bool" Value="@false" Color="Color.Secondary" Dense="true" Size="Size.Small">Travel Ticket</MudRadio>
@@ -332,7 +332,34 @@
     </MudCard>
 
     <!-- 2. RESULTS SECTION -->
-    @if (!IsLoading && _hasSearched)
+    @if (!IsLoading && _hasSearched && ProcessHistory.Count == 0)
+    {
+        <MudPaper Elevation="0" Class="pa-8 rounded-xl d-flex flex-column align-center text-center"
+                  Style="border: 1px solid rgba(245, 158, 11, 0.45); background: linear-gradient(135deg, rgba(245,158,11,0.06) 0%, var(--mud-palette-surface) 100%);">
+            <MudAvatar Size="Size.Large" Color="Color.Warning" Variant="Variant.Outlined" Class="mb-3">
+                <MudIcon Icon="@Icons.Material.Rounded.SearchOff" Size="Size.Large" />
+            </MudAvatar>
+            <MudText Typo="Typo.h6" Class="font-weight-bold">
+                Harness Not Found
+            </MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mt-1" Style="max-width: 560px;">
+                No traceability record matched <strong>@SearchValue.Trim().ToUpper()</strong> as a
+                <strong>@(IsFinalLabel ? "Final Label" : "Travel Ticket")</strong> on site <strong>@SelectedSite</strong>.
+            </MudText>
+            <MudPaper Elevation="0" Class="pa-4 mt-4 rounded-lg text-left" Style="background: rgba(15,23,42,0.04); border: 1px solid var(--mud-palette-divider); max-width: 520px; width: 100%;">
+                <MudText Typo="Typo.caption" Class="font-weight-bold d-block mb-1" Color="Color.Primary">Please verify:</MudText>
+                <ul style="margin: 0; padding-left: 18px; font-size: 0.82rem; line-height: 1.7;">
+                    <li>The Harness S/N or barcode was entered/scanned correctly.</li>
+                    <li>The selected type (<strong>Final Label</strong> vs. <strong>Travel Ticket</strong>) matches your label.</li>
+                    @if (AvailableSites.Count > 1)
+                    {
+                        <li>The selected <strong>Site (@SelectedSite)</strong> is the correct plant for this harness.</li>
+                    }
+                </ul>
+            </MudPaper>
+        </MudPaper>
+    }
+    else if (!IsLoading && _hasSearched)
     {
         <!-- Slim Harness Info Bar -->
         <MudPaper Elevation="0" Class="px-4 py-3 rounded-xl d-flex flex-wrap justify-space-between align-center gap-2"
@@ -420,18 +447,18 @@
                                              Variant="Variant.Filled"
                                              Size="Size.Small"
                                              Class="font-weight-bold ma-0">
-                                        @(test.IsOk ? "OK (0)" : $"NOK ({test.State})")
+                                        @(test.IsOk ? "Test OK" : "Test NOK")
                                     </MudChip>
                                 </div>
 
                                 <div class="d-flex flex-column gap-1" style="font-size: 0.76rem;">
                                     <div class="d-flex justify-space-between">
                                         <span style="opacity: 0.7;">Start:</span>
-                                        <strong class="font-monospace">@test.DateBegin.ToString("dd/MM/yyyy HH:mm:ss")</strong>
+                                        <strong class="font-monospace">@test.DateBegin.ToString("dd/MM/yy HH:mm:ss")</strong>
                                     </div>
                                     <div class="d-flex justify-space-between">
                                         <span style="opacity: 0.7;">End:</span>
-                                        <strong class="font-monospace">@test.DateEnd.ToString("dd/MM/yyyy HH:mm:ss")</strong>
+                                        <strong class="font-monospace">@test.DateEnd.ToString("dd/MM/yy HH:mm:ss")</strong>
                                     </div>
                                     <div class="d-flex justify-space-between pt-1" style="border-top: 1px dashed var(--mud-palette-divider);">
                                         <span style="opacity: 0.7;">Duration:</span>
@@ -549,7 +576,7 @@
                                      Groupable="true"
                                      SortMode="SortMode.Multiple"
                                      QuickFilter="@_processQuickFilter"
-                                     HorizontalScrollbar="true"
+                                     HorizontalScrollbar="true" RowsPerPage="10000"
                                      Class="compact-grid"
                                      Elevation="0">
                             <ToolBarContent>
@@ -557,7 +584,7 @@
                                     Use column menus to filter, sort, or group
                                 </MudText>
                                 <MudSpacer />
-                                <MudTextField @bind-Value="_processSearchString"
+                                <MudTextField @bind-Value="_processSearchString" Class="ml-auto"
                                               Placeholder="Search process history..."
                                               Adornment="Adornment.Start"
                                               Immediate="true"
@@ -604,7 +631,9 @@
                                 </PropertyColumn>
                                 <PropertyColumn Property="x => x.ReworkId" Title="Rework ID" />
                                 <PropertyColumn Property="x => x.Hostname" Title="Hostname" />
-                                <TemplateColumn T="TraceabilityRecord" Title="Vision Report" Sortable="false" Filterable="false">
+                                @if (ShowVisionColumn)
+                                {
+                                    <TemplateColumn T="TraceabilityRecord" Title="Vision Report" Sortable="false" Filterable="false">
                                     <CellTemplate>
                                         @if (IsVisionStation(context.Item.Station))
                                         {
@@ -618,10 +647,8 @@
                                         }
                                     </CellTemplate>
                                 </TemplateColumn>
+                                }
                             </Columns>
-                            <PagerContent>
-                                <MudDataGridPager T="TraceabilityRecord" />
-                            </PagerContent>
                         </MudDataGrid>
                     }
                 </ChildContent>
@@ -667,7 +694,7 @@
                                      Groupable="true"
                                      SortMode="SortMode.Multiple"
                                      QuickFilter="@_errorQuickFilter"
-                                     HorizontalScrollbar="true"
+                                     HorizontalScrollbar="true" RowsPerPage="10000"
                                      Class="compact-grid"
                                      Elevation="0">
                             <ToolBarContent>
@@ -675,7 +702,7 @@
                                     Use column menus to filter, sort, or group
                                 </MudText>
                                 <MudSpacer />
-                                <MudTextField @bind-Value="_errorSearchString"
+                                <MudTextField @bind-Value="_errorSearchString" Class="ml-auto"
                                               Placeholder="Search error details..."
                                               Adornment="Adornment.Start"
                                               Immediate="true"
@@ -708,13 +735,16 @@
                                 <PropertyColumn Property="x => x.TimeU" Title="Time U" />
                                 <PropertyColumn Property="x => x.CPV1" Title="CPV1" />
                                 <PropertyColumn Property="x => x.CPV2" Title="CPV2" />
-                                <PropertyColumn Property="x => x.CPV3" Title="CPV3" />
-                                <PropertyColumn Property="x => x.CPV4" Title="CPV4" />
+                                @if (ShowCpv3)
+                                {
+                                    <PropertyColumn Property="x => x.CPV3" Title="CPV3" />
+                                }
+                                @if (ShowCpv4)
+                                {
+                                    <PropertyColumn Property="x => x.CPV4" Title="CPV4" />
+                                }
                                 <PropertyColumn Property="x => x.Hostname" Title="Hostname" />
                             </Columns>
-                            <PagerContent>
-                                <MudDataGridPager T="SolvedErrorRecord" />
-                            </PagerContent>
                         </MudDataGrid>
                     }
                 </ChildContent>
@@ -762,6 +792,9 @@
 
     private bool ShowThirdTravelTicket => ProcessHistory.Any(x => !string.IsNullOrWhiteSpace(x.ThirdTravelTicketLabel));
     private bool ShowFourthTravelTicket => ProcessHistory.Any(x => !string.IsNullOrWhiteSpace(x.FourthTravelTicketLabel));
+    private bool ShowVisionColumn => ProcessHistory.Any(x => IsVisionStation(x.Station));
+    private bool ShowCpv3 => Errors.Any(x => !string.IsNullOrWhiteSpace(x.CPV3));
+    private bool ShowCpv4 => Errors.Any(x => !string.IsNullOrWhiteSpace(x.CPV4));
 
     private Func<TraceabilityRecord, bool> _processQuickFilter => x =>
     {
@@ -814,6 +847,7 @@
             if (_selectedSite == value) return;
             _selectedSite = value;
             AppState.SetSelectedSite(value);
+            SaveTraceabilityState();
             Snackbar.Add($"Selected site: {value}", Severity.Info);
         }
     }
@@ -935,6 +969,16 @@
             _etTests = (historyResult.EtTestWindows ?? new()).OrderBy(x => x.DateBegin).ToList();
             _hasSearched = true;
             IsLoading = false;
+
+            if (ProcessHistory.Count == 0)
+            {
+                _isLoadingErrors = false;
+                SaveTraceabilityState();
+                await InvokeAsync(StateHasChanged);
+                Snackbar.Add($"Harness '{trimmedInput}' was not found on site {SelectedSite}.", Severity.Warning);
+                return;
+            }
+
             _isLoadingErrors = true;
             SaveTraceabilityState();
             await InvokeAsync(StateHasChanged);

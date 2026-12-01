@@ -264,7 +264,7 @@ AND (
                 Hostname
             FROM dbo.solvederrors WITH (NOLOCK)
             WHERE DateBegin BETWEEN @DateBegin AND @DateEnd
-              AND Hostname + '' = @Hostname
+              AND Hostname = @Hostname
             ORDER BY DateBegin ASC
             OPTION (RECOMPILE)";
 

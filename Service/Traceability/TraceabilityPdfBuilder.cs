@@ -163,7 +163,12 @@ public static class TraceabilityPdfBuilder
         }
         else
         {
-            sb.AppendLine("<table><thead><tr><th>Reference</th><th>Batch</th><th>Travel Ticket</th><th>Worker ID</th><th>Error Type</th><th>TMP 01</th><th>TMP 02</th><th>Object</th><th>Wire 1</th><th>Wire 2</th><th>Way</th><th>Start Date</th><th>End Date</th><th>Time U</th><th>CPV1</th><th>CPV2</th><th>CPV3</th><th>CPV4</th><th>Hostname</th></tr></thead><tbody>");
+            var showCpv3 = errors.Any(x => !string.IsNullOrWhiteSpace(x.CPV3));
+            var showCpv4 = errors.Any(x => !string.IsNullOrWhiteSpace(x.CPV4));
+            sb.AppendLine("<table><thead><tr><th>Reference</th><th>Batch</th><th>Travel Ticket</th><th>Worker ID</th><th>Error Type</th><th>TMP 01</th><th>TMP 02</th><th>Object</th><th>Wire 1</th><th>Wire 2</th><th>Way</th><th>Start Date</th><th>End Date</th><th>Time U</th><th>CPV1</th><th>CPV2</th>"
+                + (showCpv3 ? "<th>CPV3</th>" : "")
+                + (showCpv4 ? "<th>CPV4</th>" : "")
+                + "<th>Hostname</th></tr></thead><tbody>");
             foreach (var e in errors)
             {
                 sb.AppendLine("<tr>");
@@ -183,8 +188,8 @@ public static class TraceabilityPdfBuilder
                 sb.AppendLine($"<td>{e.TimeU}</td>");
                 sb.AppendLine($"<td>{E(e.CPV1)}</td>");
                 sb.AppendLine($"<td>{E(e.CPV2)}</td>");
-                sb.AppendLine($"<td>{E(e.CPV3)}</td>");
-                sb.AppendLine($"<td>{E(e.CPV4)}</td>");
+                if (showCpv3) sb.AppendLine($"<td>{E(e.CPV3)}</td>");
+                if (showCpv4) sb.AppendLine($"<td>{E(e.CPV4)}</td>");
                 sb.AppendLine($"<td>{E(e.Hostname)}</td>");
                 sb.AppendLine("</tr>");
             }

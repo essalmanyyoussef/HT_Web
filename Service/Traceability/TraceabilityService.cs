@@ -96,16 +96,11 @@ public class TraceabilityService : ITraceabilityService
         // Run HarnessInformation, ET test windows, and Part/Batch dbo.tests (including NOK) IN PARALLEL
         var familyTask = ResolveHarnessInformationAsync(request.Site, request.SearchValue, distinctEtTargets);
         var etWindowsTask = FetchEtTestWindowsAsync(request.Site, distinctEtTargets);
-        var keyTestsTask = _repository.GetTestsByKeysAsync(request.Site, searchKeys, minTestDate, maxTestDate);
 
-        await Task.WhenAll(familyTask, etWindowsTask, keyTestsTask);
+        await Task.WhenAll(familyTask, etWindowsTask);
 
         result.HarnessInformation = await familyTask;
-
-        // Combine dbo.tests rows from Part/Batch (includes NOK) + ET station windows
-        var allRawTests = new List<EtTestOverview>();
-        allRawTests.AddRange(await keyTestsTask);
-        allRawTests.AddRange(await etWindowsTask);
+        var allRawTests = await etWindowsTask;
 
         // Resolve ProcessName (Bank _XX -> ProcessHistory Station fallback) and merge duplicate rows except Hostname
         result.EtTestWindows = await ResolveAndGroupTestsAsync(request.Site, allRawTests, result.ProcessHistory);

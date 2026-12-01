@@ -255,28 +255,6 @@
         <MudIcon Icon="@(IsCollapsed ? Icons.Material.Rounded.ChevronRight : Icons.Material.Rounded.ChevronLeft)" Size="Size.Small" />
     </button>
 
-    <!-- Brand Header -->
-    <div class="glass-brand @(IsCollapsed ? "justify-center" : "")">
-        <div class="glass-icon-tile" style="background: linear-gradient(135deg, #0A2540, #0066CC);">
-            <img src="images/sews-e-logo.png" alt="SEWS-E" style="width: 24px; height: 24px; object-fit: contain;" />
-        </div>
-        @if (!IsCollapsed)
-        {
-            <div style="min-width: 0; flex: 1;">
-                <div class="d-flex align-center justify-space-between">
-                    <MudText Typo="Typo.subtitle2" Class="font-weight-bold text-truncate">HT_Web</MudText>
-                    @if (!string.IsNullOrWhiteSpace(AppState.CurrentUser?.SelectedSite))
-                    {
-                        <span class="glass-badge">@AppState.CurrentUser.SelectedSite</span>
-                    }
-                </div>
-                <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block text-truncate" Style="font-size: 0.70rem;">
-                    Central Electrical Test Team
-                </MudText>
-            </div>
-        }
-    </div>
-
     <!-- Operations Section -->
     @if (!IsCollapsed)
     {
@@ -366,44 +344,7 @@
         <span class="glass-tooltip">Administration</span>
     </a>
 
-    <!-- Footer: Dark Mode Switch + User Card -->
-    <div class="glass-footer">
-        <div class="glass-nav-item" @onclick="OnToggleDarkMode" title="Toggle Dark Mode">
-            <div class="glass-icon-tile" style="background: linear-gradient(135deg, #38BDF8, #0284C7);">
-                <MudIcon Icon="@(IsDarkMode ? Icons.Material.Rounded.LightMode : Icons.Material.Rounded.DarkMode)" Size="Size.Small" />
-            </div>
-            @if (!IsCollapsed)
-            {
-                <span class="glass-nav-label">Night Mode</span>
-                <MudSwitch T="bool" Value="@IsDarkMode" ValueChanged="@(_ => OnToggleDarkMode.InvokeAsync())" Color="Color.Info" Size="Size.Small" Class="ma-0 pa-0" />
-            }
-            <span class="glass-tooltip">@(IsDarkMode ? "Light Mode" : "Night Mode")</span>
-        </div>
-
-        @if (AppState.CurrentUser != null)
-        {
-            <div class="glass-user-card" title="@AppState.CurrentUser.DisplayName">
-                <div class="user-avatar-wrap">
-                    <MudAvatar Color="Color.Primary" Size="Size.Small" Style="width: 34px; height: 34px; font-weight: 700;">
-                        @(AppState.CurrentUser.DisplayName?.FirstOrDefault().ToString().ToUpper() ?? "U")
-                    </MudAvatar>
-                    <span class="online-dot"></span>
-                </div>
-                @if (!IsCollapsed)
-                {
-                    <div style="min-width: 0; flex: 1;">
-                        <MudText Typo="Typo.caption" Class="font-weight-bold d-block text-truncate">
-                            @AppState.CurrentUser.DisplayName
-                        </MudText>
-                        <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block text-truncate" Style="font-size: 0.70rem;">
-                            @(AppState.CurrentUser.AccessibleSites?.Count ?? 0) Authorized Site(s)
-                        </MudText>
-                    </div>
-                }
-            </div>
-        }
     </div>
-</div>
 
 @code {
     [Parameter] public bool IsCollapsed { get; set; }
