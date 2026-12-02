@@ -74,3 +74,53 @@ h1:focus {
     text-align: center;
     border-radius: 20px;
 }
+/* === ht-global-2026 === */
+.compact-grid .mud-table-cell {
+    padding: 5px 7px !important;
+    font-size: 0.76rem !important;
+    line-height: 1.25 !important;
+    white-space: nowrap;
+}
+.compact-grid .mud-table-head .mud-table-row {
+    background: linear-gradient(180deg, rgba(10, 37, 64, 0.06) 0%, rgba(10, 37, 64, 0.02) 100%);
+    border-bottom: 2px solid var(--mud-palette-primary);
+}
+.compact-grid .mud-table-head .mud-table-cell {
+    padding: 7px 6px !important;
+    vertical-align: top !important;
+}
+.compact-grid .mud-table-head .column-header {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 2px;
+}
+.compact-grid .mud-table-head .column-header .mud-table-sort-label {
+    font-size: 0.70rem !important;
+    font-weight: 700 !important;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--mud-palette-text-primary);
+    white-space: nowrap;
+}
+.compact-grid .mud-table-head .column-header .column-options {
+    margin-left: 0 !important;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 2px;
+}
+.compact-grid .mud-table-head .column-header .column-options > * {
+    display: inline-flex !important;
+    width: auto !important;
+}
+.compact-grid .mud-table-head .mud-icon-button {
+    padding: 2px !important;
+}
+.compact-grid .mud-table-head .mud-svg-icon {
+    font-size: 0.92rem !important;
+}
+.hide-chart-legend .mud-chart-legend {
+    display: none !important;
+}

@@ -81,7 +81,7 @@
                     </CardHeaderContent>
                 </MudCardHeader>
                 <MudCardContent>
-                    <MudChart T="double"
+                    <MudChart T="double" ChartOptions="@_chartOptions"
                               ChartType="ChartType.Bar"
                               ChartSeries="@_hourlySeries"
                               ChartLabels="@_hourLabels"
@@ -100,7 +100,7 @@
                     </CardHeaderContent>
                 </MudCardHeader>
                 <MudCardContent Class="d-flex justify-center">
-                    <MudChart T="double"
+                    <MudChart T="double" ChartOptions="@_chartOptions"
                               ChartType="ChartType.Donut"
                               ChartSeries="@_defectData.AsChartDataSet()"
                               ChartLabels="@_defectLabels"
@@ -113,6 +113,7 @@
 </MudStack>
 
 @code {
+    private readonly ChartOptions _chartOptions = new() { ChartPalette = new[] { "#0066CC", "#10B981", "#F59E0B", "#8B5CF6", "#06B6D4", "#EF4444" } };
     private readonly string[] _hourLabels = { "06:00", "08:00", "10:00", "12:00", "14:00", "16:00" };
     private readonly List<ChartSeries<double>> _hourlySeries = new()
     {

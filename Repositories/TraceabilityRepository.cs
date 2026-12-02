@@ -435,7 +435,8 @@ WITH LatestRows AS (
 )
 SELECT [Date], [Hour], [Hostname], [Bank], [Ref], [TotalQty]
 FROM LatestRows
-WHERE rn = 1;";
+WHERE rn = 1
+OPTION (RECOMPILE);";
 
         using var connection = _connectionFactory.CreateConnection(site);
         await connection.OpenAsync();
@@ -529,10 +530,11 @@ SELECT
     Rework_ID       AS ReworkId,
     Hostname
 FROM correlations_trial WITH (NOLOCK)
-WHERE Hostname LIKE @Hostname
+WHERE Hostname = @Hostname
   AND [DateEnd] >= @StartDate
   AND [DateEnd] < @EndDate
-ORDER BY DateEnd DESC;";
+ORDER BY DateEnd DESC
+OPTION (RECOMPILE);";
 
         using var connection = _connectionFactory.CreateConnection(site);
         await connection.OpenAsync();
@@ -586,7 +588,7 @@ SELECT DISTINCT
     Hostname,
     Bank
 FROM dbo.AggregatedCorrelations WITH (NOLOCK)
-WHERE [Date] >= DATEADD(DAY, -90, CAST(GETDATE() AS DATE))
+WHERE [Date] >= DATEADD(DAY, -14, CAST(GETDATE() AS DATE))
   AND [Bank] IS NOT NULL
   AND [Bank] LIKE '%[_]%'
 ORDER BY Hostname ASC;";

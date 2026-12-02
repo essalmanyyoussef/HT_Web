@@ -513,7 +513,7 @@
                             </MudAvatar>
                         </div>
                         <MudText Typo="Typo.caption" Style="color: rgba(255,255,255,0.85);" Class="mt-2 d-block">
-                            @(_isLoadingErrors ? "Querying electrical test defects..." : (Errors.Count > 0 ? "Defect detected during testing process." : "No defects recorded"))
+                            @(_isLoadingErrors ? "Collecting test defect details..." : (Errors.Count > 0 ? "Defect detected during testing process." : "No defects recorded"))
                         </MudText>
                     </MudPaper>
                 </MudItem>
@@ -577,7 +577,7 @@
                                      SortMode="SortMode.Multiple"
                                      QuickFilter="@_processQuickFilter"
                                      HorizontalScrollbar="true" RowsPerPage="10000"
-                                     Class="compact-grid"
+                                     Class="compact-grid" 
                                      Elevation="0">
                             <ToolBarContent>
                                 <MudText Typo="Typo.caption" Color="Color.Secondary">
@@ -695,7 +695,7 @@
                                      SortMode="SortMode.Multiple"
                                      QuickFilter="@_errorQuickFilter"
                                      HorizontalScrollbar="true" RowsPerPage="10000"
-                                     Class="compact-grid"
+                                     Class="compact-grid" 
                                      Elevation="0">
                             <ToolBarContent>
                                 <MudText Typo="Typo.caption" Color="Color.Secondary">
@@ -1018,7 +1018,7 @@
             await Task.Delay(600, token);
             _loadingStep = 2;
             _loadingTitle = "Collecting Process History...";
-            _loadingSubtitle = $"Querying {labelType}: {value}";
+            _loadingSubtitle = $"Loading {labelType}: {value}";
             await InvokeAsync(StateHasChanged);
 
             await Task.Delay(800, token);
