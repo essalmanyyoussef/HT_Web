@@ -427,7 +427,7 @@
             <MudDataGrid T="StationDefectRecord" Items="@_defects" Dense="true" Hover="true" Striped="true"
                          Filterable="true" FilterMode="DataGridFilterMode.ColumnFilterMenu" Groupable="true"
                          SortMode="SortMode.Multiple" QuickFilter="@_defectQuickFilter" HorizontalScrollbar="true"
-                         Class="compact-grid" RowsPerPage="10000" Elevation="0">
+                         Class="compact-grid" Virtualize="true" FixedHeader="true" Height="500px" Elevation="0">
                 <ToolBarContent>
                     <div>
                         <MudText Typo="Typo.subtitle1" Class="font-weight-bold">Defect Details with Final Label</MudText>

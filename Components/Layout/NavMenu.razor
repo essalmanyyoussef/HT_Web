@@ -186,7 +186,7 @@
         <div class="mes-section-label">Operations</div>
     }
 
-    <a href="/" class="mes-nav-item @(IsActive("/", true) ? "active" : "")">
+    <a href="/" @onclick="@(() => NavigateTo("/"))" @onclick:preventDefault="true" class="mes-nav-item @(IsActive("/", true) ? "active" : "")">
         <div class="mes-icon-tile">
             <MudIcon Icon="@Icons.Material.Rounded.QrCodeScanner" Size="Size.Small" />
         </div>
@@ -196,7 +196,7 @@
 
     @if (AppState.CurrentUser?.CanViewDashboard == true)
     {
-        <a href="/dashboard" class="mes-nav-item @(IsActive("/dashboard") ? "active" : "")">
+        <a href="/dashboard" @onclick="@(() => NavigateTo("/dashboard"))" @onclick:preventDefault="true" class="mes-nav-item @(IsActive("/dashboard") ? "active" : "")">
             <div class="mes-icon-tile">
                 <MudIcon Icon="@Icons.Material.Rounded.SpaceDashboard" Size="Size.Small" />
             </div>
@@ -212,7 +212,7 @@
 
     @if (AppState.CurrentUser?.CanViewProduction == true)
     {
-        <a href="/production" class="mes-nav-item @(IsActive("/production") ? "active" : "")">
+        <a href="/production" @onclick="@(() => NavigateTo("/production"))" @onclick:preventDefault="true" class="mes-nav-item @(IsActive("/production") ? "active" : "")">
             <div class="mes-icon-tile">
                 <MudIcon Icon="@Icons.Material.Rounded.PrecisionManufacturing" Size="Size.Small" />
             </div>
@@ -223,7 +223,7 @@
 
     @if (AppState.CurrentUser?.CanViewStationHistory == true)
     {
-        <a href="/station-history" class="mes-nav-item @(IsActive("/station-history") ? "active" : "")">
+        <a href="/station-history" @onclick="@(() => NavigateTo("/station-history"))" @onclick:preventDefault="true" class="mes-nav-item @(IsActive("/station-history") ? "active" : "")">
             <div class="mes-icon-tile">
                 <MudIcon Icon="@Icons.Material.Rounded.ManageHistory" Size="Size.Small" />
             </div>
@@ -234,7 +234,7 @@
 
     @if (AppState.CurrentUser?.CanViewStationDefects == true)
     {
-        <a href="/station-defects" class="mes-nav-item @(IsActive("/station-defects") ? "active" : "")">
+        <a href="/station-defects" @onclick="@(() => NavigateTo("/station-defects"))" @onclick:preventDefault="true" class="mes-nav-item @(IsActive("/station-defects") ? "active" : "")">
             <div class="mes-icon-tile">
                 <MudIcon Icon="@Icons.Material.Rounded.ReportProblem" Size="Size.Small" />
             </div>
@@ -252,7 +252,7 @@
 
         @if (AppState.CurrentUser?.CanViewReports == true)
         {
-            <a href="/reports" class="mes-nav-item @(IsActive("/reports") ? "active" : "")">
+            <a href="/reports" @onclick="@(() => NavigateTo("/reports"))" @onclick:preventDefault="true" class="mes-nav-item @(IsActive("/reports") ? "active" : "")">
                 <div class="mes-icon-tile">
                     <MudIcon Icon="@Icons.Material.Rounded.Analytics" Size="Size.Small" />
                 </div>
@@ -263,7 +263,7 @@
 
         @if (AppState.CurrentUser?.IsAdmin == true)
         {
-            <a href="/admin" class="mes-nav-item @(IsActive("/admin") ? "active" : "")">
+            <a href="/admin" @onclick="@(() => NavigateTo("/admin"))" @onclick:preventDefault="true" class="mes-nav-item @(IsActive("/admin") ? "active" : "")">
                 <div class="mes-icon-tile">
                     <MudIcon Icon="@Icons.Material.Rounded.AdminPanelSettings" Size="Size.Small" />
                 </div>
@@ -291,6 +291,8 @@
 
     private void HandleStateChanged()
         => InvokeAsync(StateHasChanged);
+
+    private void NavigateTo(string url) => NavigationManager.NavigateTo(url);
 
     private bool IsActive(string href, bool exact = false)
     {

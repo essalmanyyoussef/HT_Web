@@ -372,7 +372,7 @@
                 <ChildContent>
                     <MudDataGrid T="StationReferenceSummary" Items="@_refSummaries" Dense="true" Hover="true" Striped="true"
                                  Filterable="true" FilterMode="DataGridFilterMode.ColumnFilterMenu" SortMode="SortMode.Multiple"
-                                 Class="compact-grid" RowsPerPage="10000" Elevation="0">
+                                 Class="compact-grid" Virtualize="true" FixedHeader="true" Height="500px" Elevation="0">
                         <ToolBarContent>
                             <MudSpacer />
                             <MudButton Variant="Variant.Outlined" Color="Color.Success" Size="Size.Small"
@@ -410,7 +410,7 @@
                     <MudDataGrid T="TraceabilityRecord" Items="@_records" Dense="true" Hover="true" Striped="true"
                                  Filterable="true" FilterMode="DataGridFilterMode.ColumnFilterMenu" Groupable="true"
                                  SortMode="SortMode.Multiple" QuickFilter="@_historyQuickFilter" HorizontalScrollbar="true"
-                                 Class="compact-grid" RowsPerPage="10000" Elevation="0">
+                                 Class="compact-grid" Virtualize="true" FixedHeader="true" Height="500px" Elevation="0">
                         <ToolBarContent>
                             <MudTextField @bind-Value="_historySearch" Placeholder="Search reference, label, ticket..."
                                           Adornment="Adornment.Start" Immediate="true" AdornmentIcon="@Icons.Material.Rounded.Search"
