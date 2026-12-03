@@ -13,7 +13,7 @@ public class TrainingRepository
     {
         _acc = acc;
         _cs = config.GetConnectionString("TrainingDb")
-              ?? throw new InvalidOperationException("ConnectionStrings:TrainingDb is missing in appsettings.json");
+        ?? throw new InvalidOperationException("ConnectionStrings:TrainingDb is missing in appsettings.json");
     }
 
     private SqlConnection Open() => new SqlConnection(_cs);
@@ -117,10 +117,10 @@ public class TrainingRepository
         if (!_acc.HasAccess) return new();
         using var c = Open();
         return (await c.QueryAsync<Course>(
-            @"SELECT co.ID_Course, co.CourseName, co.Id_Category, ca.CategoryName
-              FROM dbo.tbl_courses co
-              JOIN dbo.tbl_category ca ON ca.Id_Category = co.Id_Category
-              ORDER BY co.CourseName")).ToList();
+        @"SELECT co.ID_Course, co.CourseName, co.Id_Category, ca.CategoryName
+FROM dbo.tbl_courses co
+JOIN dbo.tbl_category ca ON ca.Id_Category = co.Id_Category
+ORDER BY co.CourseName")).ToList();
     }
     public async Task SaveCourse(Course x)
     {
@@ -145,12 +145,12 @@ public class TrainingRepository
         if (!_acc.HasAccess) return new();
         using var c = Open();
         var list = (await c.QueryAsync<Employee>(
-            @"SELECT e.ID_employe, e.[Name], e.Id_site, e.EmailAddress, e.Username, e.Id_Function,
-                     e.Date_emp, e.Date_Leave, e.IsActive, s.SiteName, f.FunctionName
-              FROM dbo.tbl_employe e
-              JOIN dbo.tbl_Site s ON s.Id_site = e.Id_site
-              JOIN dbo.tbl_function f ON f.Id_Function = e.Id_Function
-              ORDER BY e.[Name]")).ToList();
+        @"SELECT e.ID_employe, e.[Name], e.Id_site, e.EmailAddress, e.Username, e.Id_Function,
+e.Date_emp, e.Date_Leave, e.IsActive, s.SiteName, f.FunctionName
+FROM dbo.tbl_employe e
+JOIN dbo.tbl_Site s ON s.Id_site = e.Id_site
+JOIN dbo.tbl_function f ON f.Id_Function = e.Id_Function
+ORDER BY e.[Name]")).ToList();
         return _acc.IsSuper ? list : list.Where(e => _acc.CanRead(e.Id_site, e.ID_employe)).ToList();
     }
     public async Task SaveEmployee(Employee x)
@@ -161,13 +161,13 @@ public class TrainingRepository
         using var c = Open();
         if (x.ID_employe == 0)
             await c.ExecuteAsync(
-                @"INSERT INTO dbo.tbl_employe ([Name], Id_site, EmailAddress, Username, Id_Function, Date_emp, Date_Leave, IsActive)
-                  VALUES (@Name, @Id_site, @EmailAddress, @Username, @Id_Function, @Date_emp, @Date_Leave, @IsActive)", x);
+            @"INSERT INTO dbo.tbl_employe ([Name], Id_site, EmailAddress, Username, Id_Function, Date_emp, Date_Leave, IsActive)
+VALUES (@Name, @Id_site, @EmailAddress, @Username, @Id_Function, @Date_emp, @Date_Leave, @IsActive)", x);
         else
             await c.ExecuteAsync(
-                @"UPDATE dbo.tbl_employe SET [Name]=@Name, Id_site=@Id_site, EmailAddress=@EmailAddress, Username=@Username,
-                         Id_Function=@Id_Function, Date_emp=@Date_emp, Date_Leave=@Date_Leave, IsActive=@IsActive
-                  WHERE ID_employe=@ID_employe", x);
+            @"UPDATE dbo.tbl_employe SET [Name]=@Name, Id_site=@Id_site, EmailAddress=@EmailAddress, Username=@Username,
+Id_Function=@Id_Function, Date_emp=@Date_emp, Date_Leave=@Date_Leave, IsActive=@IsActive
+WHERE ID_employe=@ID_employe", x);
     }
     public async Task DeleteEmployee(int id)
     {
@@ -197,6 +197,20 @@ public class TrainingRepository
         tx.Commit();
     }
 
+    // ---------- Dashboard ----------
+    /// <summary>All course-assignment links the visitor may see (used by the dashboard charts).</summary>
+    public async Task<List<EmployeeCourseLink>> GetCourseLinks()
+    {
+        await _acc.EnsureLoaded();
+        if (!_acc.HasAccess) return new();
+        using var c = Open();
+        var rows = (await c.QueryAsync<EmployeeCourseLink>(
+        @"SELECT ec.ID_employe, ec.ID_Course, e.Id_site
+FROM dbo.tbl_employe_course ec
+JOIN dbo.tbl_employe e ON e.ID_employe = ec.ID_employe")).ToList();
+        return _acc.IsSuper ? rows : rows.Where(r => _acc.CanRead(r.Id_site, r.ID_employe)).ToList();
+    }
+
     /// <summary>Turns SQL errors into a short readable message.</summary>
     public static string Explain(Exception ex)
     {
@@ -212,4 +226,12 @@ public class TrainingRepository
         }
         return ex.Message;
     }
+}
+
+/// <summary>One row of dbo.tbl_employe_course with the employee's site, for the dashboard.</summary>
+public class EmployeeCourseLink
+{
+    public int ID_employe { get; set; }
+    public int ID_Course { get; set; }
+    public int? Id_site { get; set; }
 }

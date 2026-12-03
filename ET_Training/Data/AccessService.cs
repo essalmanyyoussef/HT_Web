@@ -198,19 +198,35 @@ ID_employe=@ID_employe, IsActive=@IsActive WHERE Id_access=@Id_access", x);
         catch { }
     }
 
+    // Cross-domain: the visitor can be SEWS\user (NTLM) or user@sews.domain (Kerberos) while the
+    // app runs in the TDD domain. Look the display name up in the VISITOR'S domain first, then in
+    // the app's own domain. If no domain trust exists the lookup fails and the raw login is kept;
+    // in that case put "SEWS\user" as DisplayName in tbl_access and the match still works.
     private static string ResolveDisplayName(string login)
     {
-        var sam = login.Contains('\\') ? login[(login.LastIndexOf('\\') + 1)..] : login;
-        try
+        var sam = login;
+        string? dom = null;
+        var bs = login.LastIndexOf('\\');
+        var at = login.IndexOf('@');
+        if (bs >= 0) { dom = login[..bs]; sam = login[(bs + 1)..]; }
+        else if (at >= 0) { sam = login[..at]; dom = login[(at + 1)..]; }
+
+        var domains = dom != null ? new[] { dom, null } : new string?[] { null };
+        foreach (var d in domains)
         {
-            if (OperatingSystem.IsWindows())
+            try
             {
-                using var ctx = new PrincipalContext(ContextType.Domain);
-                using var u = UserPrincipal.FindByIdentity(ctx, IdentityType.SamAccountName, sam);
-                if (!string.IsNullOrWhiteSpace(u?.DisplayName)) return u!.DisplayName!;
+                if (OperatingSystem.IsWindows())
+                {
+                    using var ctx = d == null
+                    ? new PrincipalContext(ContextType.Domain)
+                    : new PrincipalContext(ContextType.Domain, d);
+                    using var u = UserPrincipal.FindByIdentity(ctx, IdentityType.SamAccountName, sam);
+                    if (!string.IsNullOrWhiteSpace(u?.DisplayName)) return u!.DisplayName!;
+                }
             }
+            catch { }
         }
-        catch { }
         return login;
     }
 }
