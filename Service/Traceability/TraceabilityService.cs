@@ -24,7 +24,7 @@ public class TraceabilityService : ITraceabilityService
         return result;
     }
 
-    public async Task<TraceabilitySearchResult> SearchProcessHistoryAsync(TraceabilitySearchRequest request)
+    public async Task<TraceabilitySearchResult> SearchProcessHistoryAsync(TraceabilitySearchRequest request, Action<int>? onStage = null)
     {
         var result = new TraceabilitySearchResult();
         var searchKeys = new List<string>();
@@ -37,6 +37,7 @@ public class TraceabilityService : ITraceabilityService
 
             if (initial.Count > 0)
             {
+                onStage?.Invoke(2);
                 var first = initial[0];
 
                 if (!string.IsNullOrWhiteSpace(first.TravelTicketLabel))
@@ -67,6 +68,7 @@ public class TraceabilityService : ITraceabilityService
         }
         else
         {
+            onStage?.Invoke(2);
             result.ProcessHistory = await _repository.GetTraceabilityByTravelTicketAsync(
                 request.Site,
                 request.SearchValue);
@@ -94,6 +96,7 @@ public class TraceabilityService : ITraceabilityService
             : null;
 
         // Run HarnessInformation, ET test windows, and Part/Batch dbo.tests (including NOK) IN PARALLEL
+        onStage?.Invoke(3);
         var familyTask = ResolveHarnessInformationAsync(request.Site, request.SearchValue, distinctEtTargets);
         var etWindowsTask = FetchEtTestWindowsAsync(request.Site, distinctEtTargets);
 

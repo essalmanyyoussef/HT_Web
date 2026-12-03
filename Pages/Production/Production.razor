@@ -450,11 +450,11 @@
                         <div class="d-flex justify-center my-1">
                             @if (_breakdownChartType == ChartType.Bar)
                             {
-                                <MudChart T="double" ChartOptions="@_chartOptions" ChartType="ChartType.Bar" ChartSeries="@_breakdownBarSeries" ChartLabels="@_breakdownShortLabels" Width="100%" Height="230px" />
+                                <MudChart T="double" ChartOptions="@HT_Web.Components.Shared.ChartTheme.ValueBars" ChartType="ChartType.Bar" ChartSeries="@_breakdownBarSeries" ChartLabels="@_breakdownShortLabels" Width="100%" Height="230px" />
                             }
                             else
                             {
-                                <MudChart T="double" ChartOptions="@_chartOptions" ChartType="@_breakdownChartType" ChartSeries="@_breakdownValues.AsChartDataSet()" ChartLabels="@_breakdownChartLabels" Width="220px" Height="220px" />
+                                <HT_Web.Components.Shared.DonutChart Labels="@_breakdownShortLabels" Values="@_breakdownValues" Donut="@(_breakdownChartType == ChartType.Donut)" />
                             }
                         </div>
                         <div class="data-pill-strip">
@@ -520,7 +520,7 @@
                             }
                         </MudGrid>
 
-                        <MudChart T="double" ChartOptions="@_chartOptions" ChartType="ChartType.Bar" ChartSeries="@_compareBarSeries" ChartLabels="@_compareLabels" Width="100%" Height="210px" />
+                        <MudChart T="double" ChartOptions="@HT_Web.Components.Shared.ChartTheme.ValueBars" ChartType="ChartType.Bar" ChartSeries="@_compareBarSeries" ChartLabels="@_compareLabels" Width="100%" Height="210px" />
                     }
                     else
                     {
@@ -633,11 +633,7 @@
 </MudStack>
 
 @code {
-    private static readonly string[] Palette =
-    {
-        "#0066CC", "#10B981", "#F59E0B", "#8B5CF6", "#06B6D4",
-        "#EF4444", "#EC4899", "#14B8A6", "#6366F1", "#64748B"
-    };
+    private static readonly string[] Palette = HT_Web.Components.Shared.ChartTheme.Palette;
 
     private static string GetPaletteColor(int index) => Palette[index % Palette.Length];
 
@@ -698,7 +694,7 @@
     private int _topRefCount = 10;
     private List<ProductionBucketItem> _paretoItems = new();
 
-    private readonly ChartOptions _chartOptions = new() { ChartPalette = new[] { "#0066CC", "#10B981", "#F59E0B", "#8B5CF6", "#06B6D4", "#EF4444", "#EC4899", "#14B8A6", "#6366F1", "#64748B" } };
+    private readonly ChartOptions _chartOptions = new() { ChartPalette = HT_Web.Components.Shared.ChartTheme.Palette };
     private List<string> AvailableSites => AppState.CurrentUser?.AccessibleSites ?? new List<string>();
 
     private List<string> AvailableCustomers => _rawRows

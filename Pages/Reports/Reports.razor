@@ -305,7 +305,7 @@
                         {
                             @if (_siteChartType == ChartType.Bar)
                             {
-                                <MudChart T="double" ChartOptions="@_chartOptions"
+                                <MudChart T="double" ChartOptions="@HT_Web.Components.Shared.ChartTheme.ValueBars"
                                           ChartType="ChartType.Bar"
                                           ChartSeries="@_siteBarSeries"
                                           ChartLabels="@_siteLabels"
@@ -314,12 +314,7 @@
                             }
                             else
                             {
-                                <MudChart T="double" ChartOptions="@_chartOptions"
-                                          ChartType="@_siteChartType"
-                                          ChartSeries="@_siteValues.AsChartDataSet()"
-                                          ChartLabels="@_siteLabels"
-                                          Width="240px"
-                                          Height="240px" />
+                                <HT_Web.Components.Shared.DonutChart Labels="@_siteLabels" Values="@_siteValues" Donut="@(_siteChartType == ChartType.Donut)" />
                             }
                         }                    </div>
                     @if (_stats.SiteStats.Count > 0)
@@ -438,7 +433,7 @@
     private string[] _siteLabels = Array.Empty<string>();
     private List<ChartSeries<double>> _siteBarSeries = new();
 
-    private readonly ChartOptions _chartOptions = new() { ChartPalette = new[] { "#0066CC", "#10B981", "#F59E0B", "#8B5CF6", "#06B6D4", "#EF4444", "#EC4899", "#14B8A6", "#6366F1", "#64748B" } };
+    private readonly ChartOptions _chartOptions = new() { ChartPalette = HT_Web.Components.Shared.ChartTheme.Palette };
     private List<string> AvailableSites => AppState.CurrentUser?.AccessibleSites ?? new List<string>();
 
     private DailyTrackingStat? PeakDay => _stats.DailyStats

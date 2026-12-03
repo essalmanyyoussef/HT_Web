@@ -7,13 +7,7 @@ namespace HT_Web.Services.Traceability;
 
 public static class TraceabilityPdfBuilder
 {
-    private static readonly string[] ChartPalette =
-    {
-        "#DC2626", "#F59E0B", "#2563EB", "#7C3AED", "#10B981",
-        "#0891B2", "#DB2777", "#4F46E5", "#0D9488", "#475569"
-    };
-
-    public static string BuildCertificateHtml(
+public static string BuildCertificateHtml(
         string site,
         string searchValue,
         bool isFinalLabel,
@@ -116,7 +110,7 @@ public static class TraceabilityPdfBuilder
         sb.AppendLine($"<div class='kpi-pill'><strong>Last Station:</strong> {E(lastTest)}</div>");
         if (errors.Count > 0)
         {
-            sb.AppendLine($"<div class='kpi-pill'><strong>Total Resolution Time:</strong> {totalFixTime}s</div>");
+            sb.AppendLine($"<div class='kpi-pill'><strong>Total Resolution Time:</strong> {HT_Web.Components.Shared.DisplayFormat.Duration(totalFixTime)}</div>");
         }
         sb.AppendLine("</div>");
 
@@ -185,7 +179,7 @@ public static class TraceabilityPdfBuilder
                 sb.AppendLine($"<td>{E(e.Way)}</td>");
                 sb.AppendLine($"<td>{e.StartDate:dd-MM-yyyy HH:mm:ss}</td>");
                 sb.AppendLine($"<td>{e.EndDate:dd-MM-yyyy HH:mm:ss}</td>");
-                sb.AppendLine($"<td>{e.TimeU}</td>");
+                sb.AppendLine($"<td>{HT_Web.Components.Shared.DisplayFormat.Duration(e.TimeU)}</td>");
                 sb.AppendLine($"<td>{E(e.CPV1)}</td>");
                 sb.AppendLine($"<td>{E(e.CPV2)}</td>");
                 if (showCpv3) sb.AppendLine($"<td>{E(e.CPV3)}</td>");
@@ -248,7 +242,7 @@ public static class TraceabilityPdfBuilder
 
         if (groups.Count == 1)
         {
-            var col = ChartPalette[0];
+            var col = HT_Web.Components.Shared.ErrorTypes.Hex(groups[0].ErrorType);
             svg.AppendLine($"<circle cx='110' cy='110' r='78' fill='none' stroke='{col}' stroke-width='36' />");
         }
         else
@@ -265,7 +259,7 @@ public static class TraceabilityPdfBuilder
                 var x2 = cx + r * Math.Cos(nextAngle);
                 var y2 = cy + r * Math.Sin(nextAngle);
                 var largeArc = sweep > Math.PI ? 1 : 0;
-                var col = ChartPalette[i % ChartPalette.Length];
+                var col = HT_Web.Components.Shared.ErrorTypes.Hex(g.ErrorType);
 
                 svg.AppendLine(
                     $"<path d='M {x1.ToString("F2", inv)} {y1.ToString("F2", inv)} A {r.ToString("F0", inv)} {r.ToString("F0", inv)} 0 {largeArc} 1 {x2.ToString("F2", inv)} {y2.ToString("F2", inv)}' fill='none' stroke='{col}' stroke-width='36' />");
@@ -287,7 +281,7 @@ public static class TraceabilityPdfBuilder
         for (int i = 0; i < groups.Count; i++)
         {
             var g = groups[i];
-            var col = ChartPalette[i % ChartPalette.Length];
+            var col = HT_Web.Components.Shared.ErrorTypes.Hex(g.ErrorType);
             var pctStr = g.Percent.ToString("0.0", inv);
             card.AppendLine($@"<div class='legend-item'>
                 <div class='legend-top'>
@@ -335,28 +329,7 @@ public static class TraceabilityPdfBuilder
         return s == "Y" || s == "YES" || s == "TRUE" || s == "1" || s == "OUI";
     }
 
-    private static string GetErrorHex(int t) => t switch
-    {
-        0 or 2 or 4 or 6 or 9 or 11 => "#DC2626",
-        1 or 3 or 5 or 7 or 8 => "#D97706",
-        10 => "#2563EB",
-        _ => "#475569"
-    };
+    private static string GetErrorHex(int t) => HT_Web.Components.Shared.ErrorTypes.Hex(t);
 
-    private static string GetErrorLabel(int t) => t switch
-    {
-        0 => "Missing Detection (0)",
-        1 => "Extra Detection (1)",
-        2 => "Missing Connector (2)",
-        3 => "Extra Connector (3)",
-        4 => "Short Through Diode (4)",
-        5 => "Open In Diode (5)",
-        6 => "Diode Inverted (6)",
-        7 => "Inversion (7)",
-        8 => "Possible Inversion (8)",
-        9 => "Short-circuit (9)",
-        10 => "No Continuity (10)",
-        11 => "Bad End (11)",
-        _ => $"Type {t}"
-    };
+    private static string GetErrorLabel(int t) => HT_Web.Components.Shared.ErrorTypes.Name(t);
 }

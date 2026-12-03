@@ -1,0 +1,28 @@
+@implements IDisposable
+@((int)_v)<small>%</small>
+@code {
+    [Parameter] public int Step { get; set; } = 1;
+    [Parameter] public int Cap { get; set; } = 0;
+    private double _v;
+    private readonly CancellationTokenSource _cts = new();
+
+    protected override void OnInitialized() => _ = RunAsync();
+
+    private async Task RunAsync()
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(100));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(_cts.Token))
+            {
+                double target = Cap > 0 ? Cap : Step <= 1 ? 30 : Step == 2 ? 62 : 99;
+                double k = Cap > 0 ? 0.05 : Step >= 3 ? 0.012 : 0.06;
+                _v = Math.Min(target, _v + Math.Max(0.03, (target - _v) * k));
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    public void Dispose() => _cts.Cancel();
+}

@@ -331,11 +331,11 @@
                         <div class="d-flex justify-center my-1 hide-chart-legend">
                             @if (_refChartType == ChartType.Bar)
                             {
-                                <MudChart T="double" ChartOptions="@_chartOptions" ChartType="ChartType.Bar" ChartSeries="@_refBarSeries" ChartLabels="@_refShortLabels" Width="100%" Height="230px" />
+                                <MudChart T="double" ChartOptions="@HT_Web.Components.Shared.ChartTheme.ValueBars" ChartType="ChartType.Bar" ChartSeries="@_refBarSeries" ChartLabels="@_refShortLabels" Width="100%" Height="230px" />
                             }
                             else
                             {
-                                <MudChart T="double" ChartOptions="@_chartOptions" ChartType="@_refChartType" ChartSeries="@_refValues.AsChartDataSet()" ChartLabels="@_refChartLabels" Width="220px" Height="220px" />
+                                <HT_Web.Components.Shared.DonutChart Labels="@_refShortLabels" Values="@_refValues" Donut="@(_refChartType == ChartType.Donut)" />
                             }
                         </div>
                         <div class="data-pill-strip">
@@ -653,11 +653,7 @@
         { "TNMO", "Monastir" }
     };
 
-    private static readonly string[] Palette =
-    {
-        "#0066CC", "#10B981", "#F59E0B", "#8B5CF6", "#06B6D4",
-        "#EF4444", "#EC4899", "#14B8A6", "#6366F1", "#64748B"
-    };
+    private static readonly string[] Palette = HT_Web.Components.Shared.ChartTheme.Palette;
     private static string GetPaletteColor(int i) => Palette[i % Palette.Length];
 
     private string _hostname = string.Empty;
@@ -703,7 +699,7 @@
     private List<HostnameLookupItem> _bankHostRows = new();
     private string _fStation = "ALL", _fCustomer = "ALL", _fProject = "ALL", _fFamily = "ALL", _fLine = "ALL";
 
-    private readonly ChartOptions _chartOptions = new() { ChartPalette = new[] { "#0066CC", "#10B981", "#F59E0B", "#8B5CF6", "#06B6D4", "#EF4444", "#EC4899", "#14B8A6", "#6366F1", "#64748B" } };
+    private readonly ChartOptions _chartOptions = new() { ChartPalette = HT_Web.Components.Shared.ChartTheme.Palette };
     private List<string> AvailableSites => AppState.CurrentUser?.AccessibleSites ?? new List<string>();
     private bool ShowThirdTicket => _records.Any(x => !string.IsNullOrWhiteSpace(x.ThirdTravelTicketLabel));
     private bool ShowFourthTicket => _records.Any(x => !string.IsNullOrWhiteSpace(x.FourthTravelTicketLabel));

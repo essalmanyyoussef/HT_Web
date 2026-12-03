@@ -100,12 +100,7 @@
                     </CardHeaderContent>
                 </MudCardHeader>
                 <MudCardContent Class="d-flex justify-center">
-                    <MudChart T="double" ChartOptions="@_chartOptions"
-                              ChartType="ChartType.Donut"
-                              ChartSeries="@_defectData.AsChartDataSet()"
-                              ChartLabels="@_defectLabels"
-                              Width="240px"
-                              Height="240px" />
+                    <HT_Web.Components.Shared.DonutChart Labels="@_defectLabels" Values="@_defectData" Colors="@_defectColors" Donut="true" />
                 </MudCardContent>
             </MudCard>
         </MudItem>
@@ -113,7 +108,7 @@
 </MudStack>
 
 @code {
-    private readonly ChartOptions _chartOptions = new() { ChartPalette = new[] { "#0066CC", "#10B981", "#F59E0B", "#8B5CF6", "#06B6D4", "#EF4444" } };
+    private readonly ChartOptions _chartOptions = new() { ChartPalette = HT_Web.Components.Shared.ChartTheme.Palette };
     private readonly string[] _hourLabels = { "06:00", "08:00", "10:00", "12:00", "14:00", "16:00" };
     private readonly List<ChartSeries<double>> _hourlySeries = new()
     {
@@ -122,5 +117,11 @@
     };
 
     private readonly double[] _defectData = { 45, 30, 25 };
-    private readonly string[] _defectLabels = { "Missing (0)", "Extra (1)", "No Continuity (10)" };
+    private readonly string[] _defectLabels = { "Missing Detection", "Extra Detection", "No Continuity" };
+    private readonly string[] _defectColors =
+    {
+        HT_Web.Components.Shared.ErrorTypes.Hex(0),
+        HT_Web.Components.Shared.ErrorTypes.Hex(1),
+        HT_Web.Components.Shared.ErrorTypes.Hex(10)
+    };
 }

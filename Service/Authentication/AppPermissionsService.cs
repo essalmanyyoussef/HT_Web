@@ -139,23 +139,38 @@ public class AppPermissionsService
 
     private async Task<List<UserFeaturePermission>> ReadUnsafeAsync()
     {
-        if (!File.Exists(_filePath))
-            return new List<UserFeaturePermission>();
+        var main = await TryReadFileAsync(_filePath);
+        if (main is not null)
+            return main;
+        // Main file missing or corrupt: fall back to the last good copy kept by File.Replace.
+        var backup = await TryReadFileAsync(_filePath + ".bak");
+        return backup ?? new List<UserFeaturePermission>();
+    }
 
+    private static async Task<List<UserFeaturePermission>?> TryReadFileAsync(string path)
+    {
+        if (!File.Exists(path))
+            return null;
         try
         {
-            var json = await File.ReadAllTextAsync(_filePath);
-            return JsonSerializer.Deserialize<List<UserFeaturePermission>>(json) ?? new List<UserFeaturePermission>();
+            var json = await File.ReadAllTextAsync(path);
+            return JsonSerializer.Deserialize<List<UserFeaturePermission>>(json)
+                ?? new List<UserFeaturePermission>();
         }
-        catch
-        {
-            return new List<UserFeaturePermission>();
-        }
+        catch (JsonException) { return null; }
+        catch (IOException) { return null; }
     }
 
     private async Task WriteUnsafeAsync(List<UserFeaturePermission> list)
     {
-        var json = JsonSerializer.Serialize(list.OrderBy(x => x.DisplayName).ToList(), new JsonSerializerOptions { WriteIndented = true });
-        await File.WriteAllTextAsync(_filePath, json);
+        // Atomic write: temp file, then swap. A crash mid-write leaves no half-written file.
+        var opts = new JsonSerializerOptions { WriteIndented = true };
+        var json = JsonSerializer.Serialize(list.OrderBy(x => x.DisplayName).ToList(), opts);
+        var tempPath = _filePath + ".tmp";
+        await File.WriteAllTextAsync(tempPath, json);
+        if (File.Exists(_filePath))
+            File.Replace(tempPath, _filePath, _filePath + ".bak", ignoreMetadataErrors: true);
+        else
+            File.Move(tempPath, _filePath);
     }
 }

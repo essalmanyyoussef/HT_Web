@@ -168,7 +168,7 @@ ORDER BY DateBegin ASC
 SELECT
     Hostname,
     DateEnd AS TestDate
-FROM correlations_trial
+FROM correlations_trial WITH (NOLOCK)
 WHERE BC = @TravelTicket
 AND (
     Test LIKE '%ET%'
@@ -315,6 +315,7 @@ AND (
         string? siteFilter,
         List<string> allowedSites)
     {
+        QueryLimits.EnsureMaxRange(startDate, endDate);
         var result = new TrackingStatisticsResult();
         if (allowedSites.Count == 0)
             return result;
@@ -415,6 +416,7 @@ ORDER BY [Hour] ASC;";
         DateTime startDate,
         DateTime endDate)
     {
+        QueryLimits.EnsureMaxRange(startDate, endDate);
         const string sql = @"
 WITH LatestRows AS (
     SELECT
@@ -516,6 +518,7 @@ OPTION (RECOMPILE);";
         DateTime startDate,
         DateTime endDate)
     {
+        QueryLimits.EnsureMaxRange(startDate, endDate, 12); // UI allows up to 365 days
         const string sql = @"
 SELECT
     Ref             AS Reference,
@@ -733,6 +736,7 @@ OPTION (RECOMPILE);";
         DateTime startDate,
         DateTime endDate)
     {
+        QueryLimits.EnsureMaxRange(startDate, endDate);
         const string sql = @"
 WITH Err AS (
     SELECT
