@@ -3,6 +3,7 @@
 @using System.DirectoryServices.AccountManagement
 @using System.Security.Principal
 @inject TrainingRepository Repo
+@inject AccessService Access
 
 <PageTitle>Dashboard - ET Training</PageTitle>
 
@@ -160,7 +161,8 @@
         {
             try
             {
-                _login = WindowsIdentity.GetCurrent().Name; // DOMAIN\\username
+                await Access.EnsureLoaded();
+                _login = Access.Login; // DOMAIN\\username of the visitor
                 _username = _login.Contains('\\') ? _login[(_login.LastIndexOf('\\') + 1)..] : _login;
                 using var ctx = new PrincipalContext(ContextType.Domain);
                 using var user = UserPrincipal.FindByIdentity(ctx, IdentityType.SamAccountName, _username);
@@ -184,4 +186,3 @@
 
     private static string Show(int? v) => v?.ToString() ?? "-";
 }
-

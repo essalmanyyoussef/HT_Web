@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ApplicationManifest ApplicationTypeName="ET_TrainingType"
+ApplicationTypeVersion="1.0.0"
+xmlns="http://schemas.microsoft.com/2011/01/fabric"
+xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+<Parameters>
+<!-- Keep 1: Blazor Server keeps per-user circuits in memory, so no load balancing across instances. -->
+<Parameter Name="ET_Training_InstanceCount" DefaultValue="1" />
+</Parameters>
+
+<ServiceManifestImport>
+<ServiceManifestRef ServiceManifestName="ET_TrainingPkg" ServiceManifestVersion="1.0.0" />
+</ServiceManifestImport>
+
+<!--
+OPTIONAL: run the app as a domain user so the "Connected user (Active Directory)" card
+shows a real account instead of NETWORK SERVICE. Needs the account password in the cluster.
+Uncomment, then add RunAsPolicy inside ServiceManifestImport.
+<Principals>
+<Users>
+<User Name="EtUser" AccountType="DomainUser" AccountName="DOMAIN\someuser" Password="..." PasswordEncrypted="false" />
+</Users>
+</Principals>
+-->
+
+<DefaultServices>
+<Service Name="ET_Training">
+<StatelessService ServiceTypeName="ET_TrainingType" InstanceCount="[ET_Training_InstanceCount]">
+<SingletonPartition />
+</StatelessService>
+</Service>
+</DefaultServices>
+</ApplicationManifest>
