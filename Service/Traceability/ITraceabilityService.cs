@@ -8,7 +8,7 @@ public interface ITraceabilityService
         TraceabilitySearchRequest request);
 
     Task<TraceabilitySearchResult> SearchProcessHistoryAsync(
-        TraceabilitySearchRequest request);
+        TraceabilitySearchRequest request, Action<int>? onStage = null);
 
     Task<List<SolvedErrorRecord>> SearchErrorsAsync(
         TraceabilitySearchRequest request,

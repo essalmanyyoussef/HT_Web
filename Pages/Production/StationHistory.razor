@@ -171,8 +171,8 @@
     {
         <MudPaper Elevation="0" Class="pa-8 bento-card text-center">
             <MudProgressCircular Color="Color.Primary" Indeterminate="true" Size="Size.Medium" Class="mb-3" />
-            <MudText Typo="Typo.subtitle1" Class="font-weight-bold">Querying Station History for @_hostname.Trim().ToUpper()...</MudText>
-            <MudText Typo="Typo.caption" Color="Color.Secondary">Collecting records from correlations_trial and calculating reference totals</MudText>
+            <MudText Typo="Typo.subtitle1" Class="font-weight-bold">Loading station production history for @_hostname.Trim().ToUpper()...</MudText>
+            <MudText Typo="Typo.caption" Color="Color.Secondary">Collecting station records and calculating reference totals</MudText>
         </MudPaper>
     }
     else if (!_hasSearched)
@@ -291,7 +291,7 @@
                     </div>
                     @if (_trendSeries.Count > 0 && _trendLabels.Length > 0)
                     {
-                        <MudChart T="double" ChartType="@_trendChartType" ChartSeries="@_trendSeries" ChartLabels="@_trendLabels" Width="100%" Height="260px" />
+                        <MudChart T="double" ChartOptions="@_chartOptions" ChartType="@_trendChartType" ChartSeries="@_trendSeries" ChartLabels="@_trendLabels" Width="100%" Height="260px" />
                         <div class="data-pill-strip">
                             @foreach (var item in _trendItems)
                             {
@@ -328,14 +328,14 @@
                     </div>
                     @if (_refChartItems.Count > 0)
                     {
-                        <div class="d-flex justify-center my-1">
+                        <div class="d-flex justify-center my-1 hide-chart-legend">
                             @if (_refChartType == ChartType.Bar)
                             {
-                                <MudChart T="double" ChartType="ChartType.Bar" ChartSeries="@_refBarSeries" ChartLabels="@_refShortLabels" Width="100%" Height="230px" />
+                                <MudChart T="double" ChartOptions="@HT_Web.Components.Shared.ChartTheme.ValueBars" ChartType="ChartType.Bar" ChartSeries="@_refBarSeries" ChartLabels="@_refShortLabels" Width="100%" Height="230px" />
                             }
                             else
                             {
-                                <MudChart T="double" ChartType="@_refChartType" ChartSeries="@_refValues.AsChartDataSet()" ChartLabels="@_refChartLabels" Width="220px" Height="220px" />
+                                <HT_Web.Components.Shared.DonutChart Labels="@_refShortLabels" Values="@_refValues" Donut="@(_refChartType == ChartType.Donut)" />
                             }
                         </div>
                         <div class="data-pill-strip">
@@ -372,7 +372,7 @@
                 <ChildContent>
                     <MudDataGrid T="StationReferenceSummary" Items="@_refSummaries" Dense="true" Hover="true" Striped="true"
                                  Filterable="true" FilterMode="DataGridFilterMode.ColumnFilterMenu" SortMode="SortMode.Multiple"
-                                 Class="compact-grid" Elevation="0">
+                                 Class="compact-grid" Virtualize="true" FixedHeader="true" Height="500px" Elevation="0">
                         <ToolBarContent>
                             <MudSpacer />
                             <MudButton Variant="Variant.Outlined" Color="Color.Success" Size="Size.Small"
@@ -394,9 +394,6 @@
                                 </CellTemplate>
                             </PropertyColumn>
                         </Columns>
-                        <PagerContent>
-                            <MudDataGridPager T="StationReferenceSummary" />
-                        </PagerContent>
                     </MudDataGrid>
                 </ChildContent>
             </MudExpansionPanel>
@@ -413,7 +410,7 @@
                     <MudDataGrid T="TraceabilityRecord" Items="@_records" Dense="true" Hover="true" Striped="true"
                                  Filterable="true" FilterMode="DataGridFilterMode.ColumnFilterMenu" Groupable="true"
                                  SortMode="SortMode.Multiple" QuickFilter="@_historyQuickFilter" HorizontalScrollbar="true"
-                                 Class="compact-grid" Elevation="0">
+                                 Class="compact-grid" Virtualize="true" FixedHeader="true" Height="500px" Elevation="0">
                         <ToolBarContent>
                             <MudTextField @bind-Value="_historySearch" Placeholder="Search reference, label, ticket..."
                                           Adornment="Adornment.Start" Immediate="true" AdornmentIcon="@Icons.Material.Rounded.Search"
@@ -455,9 +452,6 @@
                             <PropertyColumn Property="x => x.ReworkId" Title="Rework ID" />
                             <PropertyColumn Property="x => x.Hostname" Title="Hostname" />
                         </Columns>
-                        <PagerContent>
-                            <MudDataGridPager T="TraceabilityRecord" />
-                        </PagerContent>
                     </MudDataGrid>
                 </ChildContent>
             </MudExpansionPanel>
@@ -465,185 +459,177 @@
     }
 </MudStack>
 
-<!-- DUAL-MODE HOSTNAME FINDER MODAL -->
+<!-- MODERN DUAL-MODE HOSTNAME FINDER MODAL -->
 <MudDialog @bind-Visible="_showHostnameFinder" Options="@(new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true, CloseButton = true })">
     <TitleContent>
-        <div class="d-flex align-center gap-2">
-            <MudIcon Icon="@Icons.Material.Rounded.FindInPage" Color="Color.Primary" />
-            <MudText Typo="Typo.h6" Class="font-weight-bold">Find Machine Hostname</MudText>
+        <div class="d-flex align-center gap-3">
+            <MudAvatar Color="Color.Primary" Variant="Variant.Filled" Rounded="true" Size="Size.Small">
+                <MudIcon Icon="@Icons.Material.Rounded.FindInPage" Size="Size.Small" />
+            </MudAvatar>
+            <div>
+                <MudText Typo="Typo.subtitle1" Class="font-weight-bold" Style="line-height: 1.1;">Find Machine Hostname</MudText>
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Choose how you want to locate the station</MudText>
+            </div>
         </div>
     </TitleContent>
     <DialogContent>
-        <MudTabs Elevation="0" Rounded="true" ApplyEffectsToContainer="true" Color="Color.Primary" PanelClass="pt-4">
-            <!-- TAB 1: By Harness S/N, Travel Ticket, or Reference (frmHostname) -->
-            <MudTabPanel Text="By Barcode / Ref" Icon="@Icons.Material.Rounded.QrCodeScanner">
-                <MudGrid Spacing="2" AlignItems="Center">
+        <!-- Prominent 2-Option Mode Switcher -->
+        <MudGrid Spacing="2" Class="mb-4">
+            <MudItem xs="12" sm="6">
+                <MudPaper Elevation="0" Class="pa-3 rounded-xl d-flex align-center gap-3"
+                          Style="@($"cursor: pointer; border: {(_finderActiveTab == 0 ? "2px solid var(--mud-palette-primary)" : "1px solid var(--mud-palette-divider)")}; background: {(_finderActiveTab == 0 ? "rgba(0,102,204,0.08)" : "var(--mud-palette-surface)")};")"
+                          @onclick="@(() => _finderActiveTab = 0)">
+                    <MudAvatar Color="@(_finderActiveTab == 0 ? Color.Primary : Color.Default)" Variant="Variant.Filled" Rounded="true" Size="Size.Medium">
+                        <MudIcon Icon="@Icons.Material.Rounded.QrCodeScanner" />
+                    </MudAvatar>
+                    <div>
+                        <MudText Typo="Typo.subtitle2" Class="font-weight-bold">1. By Barcode / Reference</MudText>
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">Harness S/N, Travel Ticket, or Ref</MudText>
+                    </div>
+                </MudPaper>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudPaper Elevation="0" Class="pa-3 rounded-xl d-flex align-center gap-3"
+                          Style="@($"cursor: pointer; border: {(_finderActiveTab == 1 ? "2px solid var(--mud-palette-primary)" : "1px solid var(--mud-palette-divider)")}; background: {(_finderActiveTab == 1 ? "rgba(0,102,204,0.08)" : "var(--mud-palette-surface)")};")"
+                          @onclick="@(() => _finderActiveTab = 1)">
+                    <MudAvatar Color="@(_finderActiveTab == 1 ? Color.Primary : Color.Default)" Variant="Variant.Filled" Rounded="true" Size="Size.Medium">
+                        <MudIcon Icon="@Icons.Material.Rounded.AccountTree" />
+                    </MudAvatar>
+                    <div>
+                        <MudText Typo="Typo.subtitle2" Class="font-weight-bold">2. By Site Hierarchy</MudText>
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">Site → Customer → Project → Family → Line</MudText>
+                    </div>
+                </MudPaper>
+            </MudItem>
+        </MudGrid>
+
+        @if (_finderActiveTab == 0)
+        {
+            <MudGrid Spacing="2" AlignItems="Center">
+                @if (AvailableSites.Count > 1)
+                {
                     <MudItem xs="12" sm="4">
                         <MudSelect T="string" @bind-Value="_finderSite" Label="Site" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
-                            @foreach (var s in AvailableSites)
-                            {
-                                <MudSelectItem T="string" Value="@s">@s</MudSelectItem>
-                            }
+                            @foreach (var s in AvailableSites) { <MudSelectItem T="string" Value="@s">@s</MudSelectItem> }
                         </MudSelect>
                     </MudItem>
-                    <MudItem xs="12" sm="8">
-                        <MudRadioGroup T="string" @bind-Value="_finderBarcodeMode" Class="d-flex gap-2">
-                            <MudRadio T="string" Value="@("SN")" Color="Color.Primary" Dense="true">Harness S/N</MudRadio>
-                            <MudRadio T="string" Value="@("TT")" Color="Color.Secondary" Dense="true">Travel Ticket</MudRadio>
-                            <MudRadio T="string" Value="@("REF")" Color="Color.Info" Dense="true">Reference</MudRadio>
-                        </MudRadioGroup>
-                    </MudItem>
-                    <MudItem xs="12" sm="9">
-                        <MudTextField T="string" @bind-Value="_finderBarcodeValue" Label="Enter Barcode or Reference"
-                                      Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" />
-                    </MudItem>
-                    <MudItem xs="12" sm="3">
-                        <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true"
-                                   OnClick="SearchHostnamesByBarcodeAsync"
-                                   Disabled="@(_finderLoading || string.IsNullOrWhiteSpace(_finderSite) || string.IsNullOrWhiteSpace(_finderBarcodeValue))">
-                            Search
-                        </MudButton>
-                    </MudItem>
-                </MudGrid>
-
-                @if (_finderLoading)
-                {
-                    <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="my-3" />
                 }
-                else if (_barcodeHostResults.Count > 0)
-                {
-                    <MudSimpleTable Dense="true" Hover="true" Striped="true" Class="mt-3">
-                        <thead>
+                <MudItem xs="12" sm="@(AvailableSites.Count > 1 ? 8 : 12)">
+                    <MudRadioGroup T="string" @bind-Value="_finderBarcodeMode" Class="d-flex gap-3">
+                        <MudRadio T="string" Value="@("SN")" Color="Color.Primary" Dense="true">Harness S/N</MudRadio>
+                        <MudRadio T="string" Value="@("TT")" Color="Color.Secondary" Dense="true">Travel Ticket</MudRadio>
+                        <MudRadio T="string" Value="@("REF")" Color="Color.Info" Dense="true">Reference</MudRadio>
+                    </MudRadioGroup>
+                </MudItem>
+                <MudItem xs="12" sm="9">
+                    <MudTextField T="string" @bind-Value="_finderBarcodeValue" Label="Enter Barcode or Reference"
+                                  Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" />
+                </MudItem>
+                <MudItem xs="12" sm="3">
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true"
+                               OnClick="SearchHostnamesByBarcodeAsync"
+                               Disabled="@(_finderLoading || string.IsNullOrWhiteSpace(_finderSite) || string.IsNullOrWhiteSpace(_finderBarcodeValue))">
+                        Search
+                    </MudButton>
+                </MudItem>
+            </MudGrid>
+
+            @if (_finderLoading)
+            {
+                <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="my-3" />
+            }
+            else if (_barcodeHostResults.Count > 0)
+            {
+                <MudSimpleTable Dense="true" Hover="true" Striped="true" Class="mt-3">
+                    <thead><tr><th>Hostname</th><th>Station</th><th style="width: 100px;">Action</th></tr></thead>
+                    <tbody>
+                        @foreach (var item in _barcodeHostResults)
+                        {
                             <tr>
-                                <th>Hostname</th>
-                                <th>Station</th>
-                                <th style="width: 110px;">Action</th>
+                                <td><strong>@item.Hostname</strong></td>
+                                <td>@item.Station</td>
+                                <td><MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" OnClick="@(() => SelectFoundHostname(item.Hostname))">Select</MudButton></td>
                             </tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+            }
+        }
+        else
+        {
+            <!-- Exact Hierarchy: Site > Customer > Project > Family > Line -->
+            <MudGrid Spacing="2" AlignItems="Center">
+                <MudItem xs="12" sm="4">
+                    <MudSelect T="string" Value="_bankFinderSite" ValueChanged="OnBankFinderSiteChangedAsync"
+                               Label="1. Site" Placeholder="Select Site..." Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
+                        @foreach (var s in AvailableSites) { <MudSelectItem T="string" Value="@s">@s</MudSelectItem> }
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="12" sm="4">
+                    <MudSelect T="string" Value="_fCustomer" ValueChanged="@(v => { _fCustomer = v; _fProject = "ALL"; _fFamily = "ALL"; _fLine = "ALL"; })"
+                               Label="2. Customer" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Disabled="@(_bankHostRows.Count == 0)">
+                        <MudSelectItem T="string" Value="@("ALL")">All Customers</MudSelectItem>
+                        @foreach (var c in FinderCustomers) { <MudSelectItem T="string" Value="@c">@c</MudSelectItem> }
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="12" sm="4">
+                    <MudSelect T="string" Value="_fProject" ValueChanged="@(v => { _fProject = v; _fFamily = "ALL"; _fLine = "ALL"; })"
+                               Label="3. Project" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Disabled="@(_bankHostRows.Count == 0)">
+                        <MudSelectItem T="string" Value="@("ALL")">All Projects</MudSelectItem>
+                        @foreach (var p in FinderProjects) { <MudSelectItem T="string" Value="@p">@p</MudSelectItem> }
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="12" sm="4">
+                    <MudSelect T="string" Value="_fFamily" ValueChanged="@(v => { _fFamily = v; _fLine = "ALL"; })"
+                               Label="4. Family" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Disabled="@(_bankHostRows.Count == 0)">
+                        <MudSelectItem T="string" Value="@("ALL")">All Families</MudSelectItem>
+                        @foreach (var f in FinderFamilies) { <MudSelectItem T="string" Value="@f">@f</MudSelectItem> }
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="12" sm="4">
+                    <MudSelect T="string" @bind-Value="_fLine"
+                               Label="5. Line" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Disabled="@(_bankHostRows.Count == 0)">
+                        <MudSelectItem T="string" Value="@("ALL")">All Lines</MudSelectItem>
+                        @foreach (var l in FinderLines) { <MudSelectItem T="string" Value="@l">@l</MudSelectItem> }
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="12" sm="4">
+                    <MudSelect T="string" @bind-Value="_fStation"
+                               Label="Station Type (Optional)" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Disabled="@(_bankHostRows.Count == 0)">
+                        <MudSelectItem T="string" Value="@("ALL")">All Stations</MudSelectItem>
+                        @foreach (var st in FinderStations) { <MudSelectItem T="string" Value="@st">@st</MudSelectItem> }
+                    </MudSelect>
+                </MudItem>
+            </MudGrid>
+
+            @if (_bankFinderLoading)
+            {
+                <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="my-3" />
+            }
+            else if (FilteredBankHostnames.Count > 0)
+            {
+                <div style="max-height: 260px; overflow-y: auto;" class="mt-3">
+                    <MudSimpleTable Dense="true" Hover="true" Striped="true">
+                        <thead>
+                            <tr><th>Hostname</th><th>Customer / Project</th><th>Family</th><th>Line</th><th>Station</th><th style="width: 90px;">Action</th></tr>
                         </thead>
                         <tbody>
-                            @foreach (var item in _barcodeHostResults)
+                            @foreach (var item in FilteredBankHostnames)
                             {
                                 <tr>
                                     <td><strong>@item.Hostname</strong></td>
-                                    <td>@item.Station</td>
-                                    <td>
-                                        <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary"
-                                                   OnClick="@(() => SelectFoundHostname(item.Hostname))">Use</MudButton>
-                                    </td>
+                                    <td>@item.Customer / @item.Project</td>
+                                    <td>@item.Family</td>
+                                    <td><MudChip T="string" Size="Size.Small" Variant="Variant.Outlined">@item.Line</MudChip></td>
+                                    <td><MudChip T="string" Size="Size.Small" Color="Color.Info" Variant="Variant.Outlined">@item.Station</MudChip></td>
+                                    <td><MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" OnClick="@(() => SelectFoundHostname(item.Hostname))">Select</MudButton></td>
                                 </tr>
                             }
                         </tbody>
                     </MudSimpleTable>
-                }
-            </MudTabPanel>
-
-            <!-- TAB 2: By Customer / Project / Family / Line (NEW!) -->
-            <MudTabPanel Text="By Customer / Project / Family / Line" Icon="@Icons.Material.Rounded.AccountTree">
-                <MudGrid Spacing="2" AlignItems="Center">
-                    <MudItem xs="12" sm="4">
-                        <MudSelect T="string" Value="_bankFinderSite" ValueChanged="OnBankFinderSiteChangedAsync"
-                                   Label="Site" Placeholder="Select Site..." Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
-                            @foreach (var s in AvailableSites)
-                            {
-                                <MudSelectItem T="string" Value="@s">@s</MudSelectItem>
-                            }
-                        </MudSelect>
-                    </MudItem>
-                    <MudItem xs="12" sm="4">
-                        <MudSelect T="string" Value="_fStation" ValueChanged="@(v => { _fStation = v; _fStation = "ALL"; _fCustomer = "ALL"; _fProject = "ALL"; _fFamily = "ALL"; _fLine = "ALL"; })"
-                                   Label="Station Type" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Disabled="@(_bankHostRows.Count == 0)">
-                            <MudSelectItem T="string" Value="@("ALL")">All Stations</MudSelectItem>
-                            @foreach (var st in FinderStations)
-                            {
-                                <MudSelectItem T="string" Value="@st">@st</MudSelectItem>
-                            }
-                        </MudSelect>
-                    </MudItem>
-                    <MudItem xs="12" sm="4">
-                        <MudSelect T="string" Value="_fCustomer" ValueChanged="@(v => { _fCustomer = v; _fProject = "ALL"; _fFamily = "ALL"; _fLine = "ALL"; })"
-                                   Label="Customer" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Disabled="@(_bankHostRows.Count == 0)">
-                            <MudSelectItem T="string" Value="@("ALL")">All Customers</MudSelectItem>
-                            @foreach (var c in FinderCustomers)
-                            {
-                                <MudSelectItem T="string" Value="@c">@c</MudSelectItem>
-                            }
-                        </MudSelect>
-                    </MudItem>
-                    <MudItem xs="12" sm="4">
-                        <MudSelect T="string" Value="_fProject" ValueChanged="@(v => { _fProject = v; _fFamily = "ALL"; _fLine = "ALL"; })"
-                                   Label="Project" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Disabled="@(_bankHostRows.Count == 0)">
-                            <MudSelectItem T="string" Value="@("ALL")">All Projects</MudSelectItem>
-                            @foreach (var p in FinderProjects)
-                            {
-                                <MudSelectItem T="string" Value="@p">@p</MudSelectItem>
-                            }
-                        </MudSelect>
-                    </MudItem>
-                    <MudItem xs="12" sm="4">
-                        <MudSelect T="string" Value="_fFamily" ValueChanged="@(v => { _fFamily = v; _fLine = "ALL"; })"
-                                   Label="Family" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Disabled="@(_bankHostRows.Count == 0)">
-                            <MudSelectItem T="string" Value="@("ALL")">All Families</MudSelectItem>
-                            @foreach (var f in FinderFamilies)
-                            {
-                                <MudSelectItem T="string" Value="@f">@f</MudSelectItem>
-                            }
-                        </MudSelect>
-                    </MudItem>
-                    <MudItem xs="12" sm="4">
-                        <MudSelect T="string" @bind-Value="_fLine"
-                                   Label="Line" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Disabled="@(_bankHostRows.Count == 0)">
-                            <MudSelectItem T="string" Value="@("ALL")">All Lines</MudSelectItem>
-                            @foreach (var l in FinderLines)
-                            {
-                                <MudSelectItem T="string" Value="@l">@l</MudSelectItem>
-                            }
-                        </MudSelect>
-                    </MudItem>
-                </MudGrid>
-
-                @if (_bankFinderLoading)
-                {
-                    <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="my-3" />
-                }
-                else if (FilteredBankHostnames.Count > 0)
-                {
-                    <div style="max-height: 280px; overflow-y: auto;" class="mt-3">
-                        <MudSimpleTable Dense="true" Hover="true" Striped="true">
-                            <thead>
-                                <tr>
-                                    <th>Hostname</th>
-                                    <th>Customer / Project</th>
-                                    <th>Family</th>
-                                    <th>Line</th>
-                                    <th style="width: 90px;">Action</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var item in FilteredBankHostnames)
-                                {
-                                    <tr>
-                                        <td><strong>@item.Hostname</strong></td>
-                                        <td>@item.Customer / @item.Project</td>
-                                        <td>@item.Family</td>
-                                        <td><MudChip T="string" Size="Size.Small" Variant="Variant.Outlined">@item.Line</MudChip></td>
-                                        <td>
-                                            <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary"
-                                                       OnClick="@(() => SelectFoundHostname(item.Hostname))">Use</MudButton>
-                                        </td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </MudSimpleTable>
-                    </div>
-                }
-                else if (!string.IsNullOrWhiteSpace(_bankFinderSite))
-                {
-                    <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-3 d-block text-center">
-                        No station hostnames matched the selected filters.
-                    </MudText>
-                }
-            </MudTabPanel>
-        </MudTabs>
+                </div>
+            }
+        }
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="@(() => _showHostnameFinder = false)">Close</MudButton>
@@ -651,6 +637,7 @@
 </MudDialog>
 
 @code {
+    private int _finderActiveTab = 0;
     private static readonly Dictionary<string, string> HostPrefixToSite = new(StringComparer.OrdinalIgnoreCase)
     {
         { "MOKE", "K1" },
@@ -666,11 +653,7 @@
         { "TNMO", "Monastir" }
     };
 
-    private static readonly string[] Palette =
-    {
-        "#0066CC", "#10B981", "#F59E0B", "#8B5CF6", "#06B6D4",
-        "#EF4444", "#EC4899", "#14B8A6", "#6366F1", "#64748B"
-    };
+    private static readonly string[] Palette = HT_Web.Components.Shared.ChartTheme.Palette;
     private static string GetPaletteColor(int i) => Palette[i % Palette.Length];
 
     private string _hostname = string.Empty;
@@ -716,6 +699,7 @@
     private List<HostnameLookupItem> _bankHostRows = new();
     private string _fStation = "ALL", _fCustomer = "ALL", _fProject = "ALL", _fFamily = "ALL", _fLine = "ALL";
 
+    private readonly ChartOptions _chartOptions = new() { ChartPalette = HT_Web.Components.Shared.ChartTheme.Palette };
     private List<string> AvailableSites => AppState.CurrentUser?.AccessibleSites ?? new List<string>();
     private bool ShowThirdTicket => _records.Any(x => !string.IsNullOrWhiteSpace(x.ThirdTravelTicketLabel));
     private bool ShowFourthTicket => _records.Any(x => !string.IsNullOrWhiteSpace(x.FourthTravelTicketLabel));

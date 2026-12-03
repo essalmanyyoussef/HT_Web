@@ -15,31 +15,48 @@
 <MudDialogProvider CloseButton="true" CloseOnEscapeKey="true" MaxWidth="MaxWidth.Medium" />
 <MudSnackbarProvider AnchorOrigin="SnackbarOrigin.BottomRight" />
 
-<!-- Initial Access & Site Verification Overlay -->
-<MudOverlay Visible="@AppState.IsCheckingAccess" DarkBackground="true" Absolute="false" ZIndex="9999"
-            Style="backdrop-filter: blur(8px);">
-    <MudPaper Elevation="0" Class="pa-7 rounded-xl"
-              Style="min-width: 360px; max-width: 440px; background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(56, 189, 248, 0.3); color: #F8FAFC;">
-        <div class="d-flex align-center gap-4 mb-4">
-            <div class="d-flex align-center justify-center rounded-lg"
-                 style="width: 48px; height: 48px; background: linear-gradient(135deg, #0066CC, #38BDF8);">
-                <MudProgressCircular Color="Color.Inherit" Indeterminate="true" Size="Size.Small" Style="color: white;" />
-            </div>
-            <div>
-                <MudText Typo="Typo.overline" Style="color: #38BDF8; letter-spacing: 0.08em;">
-                    SEWS MES TRACEABILITY
-                </MudText>
-                <MudText Typo="Typo.h6" Class="font-weight-bold" Style="color: #FFFFFF; line-height: 1.2;">
-                    Verifying User Access
-                </MudText>
-            </div>
+<!-- Initial Access & Site Verification Overlay (loader v2) -->
+<MudOverlay Visible="@AppState.IsCheckingAccess" DarkBackground="false" Absolute="false" ZIndex="9999">
+    <div class="ld-b-v2">
+        <div class="ld-b-wrap">
+            <div class="ld-b-eye"><i></i>SEWS-E HARNESS TRACEABILITY SYSTEM</div>
+            <div class="ld-b-pct"><HT_Web.Components.Shared.LoaderPct Cap="90" /></div>
+            <div class="ld-b-title">Verifying user access</div>
+            <div class="ld-b-sub">@AppState.AccessStatusMessage</div>
+            <div class="ld-b-ind"><span></span></div>
+            <div class="ld-b-hint">You will be signed in automatically with your Windows account</div>
         </div>
-        <MudText Typo="Typo.body2" Style="color: #CBD5E1;" Class="mb-3">
-            @AppState.AccessStatusMessage
-        </MudText>
-        <MudProgressLinear Color="Color.Info" Indeterminate="true" Rounded="true" Size="Size.Small" />
-    </MudPaper>
+    </div>
 </MudOverlay>
+<style>
+ .ld-b-v2{position:fixed;inset:0;display:grid;place-items:center;color:#e2e8f0;
+   background:radial-gradient(700px 420px at 50% 45%,#0b122a99,#0b122a55 70%);
+   backdrop-filter:blur(12px) saturate(1.1);-webkit-backdrop-filter:blur(12px) saturate(1.1)}
+ .ld-b-wrap{position:relative;text-align:center;width:480px;max-width:92vw;padding:30px 26px;
+   border-radius:26px;background:#0a1020c8;box-shadow:0 30px 80px -20px #000a,0 0 60px -20px #22d3ee55}
+ .ld-b-wrap::before{content:"";position:absolute;inset:0;padding:1.5px;border-radius:inherit;
+   background:linear-gradient(135deg,#22d3ee,#6366f1);pointer-events:none;
+   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+   -webkit-mask-composite:xor;mask-composite:exclude}
+ .ld-b-eye{font-size:10px;letter-spacing:.26em;color:#38bdf8;display:flex;gap:9px;
+   justify-content:center;align-items:center}
+ .ld-b-eye i{width:6px;height:6px;border-radius:50%;background:#22d3ee;
+   box-shadow:0 0 10px #22d3ee;animation:ldbl2 1.2s infinite}
+ .ld-b-pct{font-size:68px;font-weight:200;line-height:1.1;margin-top:6px;color:transparent;
+   font-variant-numeric:tabular-nums;filter:drop-shadow(0 0 22px #38bdf855);
+   background:linear-gradient(180deg,#fff,#7dd3fc 60%,#6366f1);
+   -webkit-background-clip:text;background-clip:text}
+ .ld-b-pct small{font-size:24px;opacity:.6}
+ .ld-b-title{font-size:16px;font-weight:600;color:#fff;margin-top:2px}
+ .ld-b-sub{font-size:11.5px;color:#8b9ab5;margin-top:3px;font-family:ui-monospace,Consolas,monospace}
+ .ld-b-ind{height:3px;border-radius:99px;background:#1e293b;margin-top:22px;overflow:hidden}
+ .ld-b-ind span{display:block;height:100%;width:38%;border-radius:99px;
+   background:linear-gradient(90deg,#22d3ee,#6366f1);box-shadow:0 0 12px #22d3eeaa;
+   animation:ldslide 1.6s ease-in-out infinite}
+ .ld-b-hint{font-size:10px;color:#475569;margin-top:14px;letter-spacing:.04em}
+ @@keyframes ldbl2{50%{opacity:.3}}
+ @@keyframes ldslide{0%{transform:translateX(-110%)}100%{transform:translateX(290%)}}
+</style>
 
 <MudLayout>
     <MudAppBar Elevation="1" Dense="false" Class="px-4">

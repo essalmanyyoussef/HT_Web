@@ -24,7 +24,7 @@ public class TraceabilityService : ITraceabilityService
         return result;
     }
 
-    public async Task<TraceabilitySearchResult> SearchProcessHistoryAsync(TraceabilitySearchRequest request)
+    public async Task<TraceabilitySearchResult> SearchProcessHistoryAsync(TraceabilitySearchRequest request, Action<int>? onStage = null)
     {
         var result = new TraceabilitySearchResult();
         var searchKeys = new List<string>();
@@ -37,6 +37,7 @@ public class TraceabilityService : ITraceabilityService
 
             if (initial.Count > 0)
             {
+                onStage?.Invoke(2);
                 var first = initial[0];
 
                 if (!string.IsNullOrWhiteSpace(first.TravelTicketLabel))
@@ -67,6 +68,7 @@ public class TraceabilityService : ITraceabilityService
         }
         else
         {
+            onStage?.Invoke(2);
             result.ProcessHistory = await _repository.GetTraceabilityByTravelTicketAsync(
                 request.Site,
                 request.SearchValue);
@@ -87,25 +89,21 @@ public class TraceabilityService : ITraceabilityService
 
         // Date window for fast indexed dbo.tests Part/Batch lookup (30 days before earliest test to +1 day)
         DateTime? minTestDate = result.ProcessHistory.Count > 0
-            ? result.ProcessHistory.Min(x => x.TestDate).AddDays(-30)
+            ? result.ProcessHistory.Min(x => x.TestDate).AddDays(-7)
             : null;
         DateTime? maxTestDate = result.ProcessHistory.Count > 0
             ? result.ProcessHistory.Max(x => x.TestDate).AddDays(1)
             : null;
 
         // Run HarnessInformation, ET test windows, and Part/Batch dbo.tests (including NOK) IN PARALLEL
+        onStage?.Invoke(3);
         var familyTask = ResolveHarnessInformationAsync(request.Site, request.SearchValue, distinctEtTargets);
         var etWindowsTask = FetchEtTestWindowsAsync(request.Site, distinctEtTargets);
-        var keyTestsTask = _repository.GetTestsByKeysAsync(request.Site, searchKeys, minTestDate, maxTestDate);
 
-        await Task.WhenAll(familyTask, etWindowsTask, keyTestsTask);
+        await Task.WhenAll(familyTask, etWindowsTask);
 
         result.HarnessInformation = await familyTask;
-
-        // Combine dbo.tests rows from Part/Batch (includes NOK) + ET station windows
-        var allRawTests = new List<EtTestOverview>();
-        allRawTests.AddRange(await keyTestsTask);
-        allRawTests.AddRange(await etWindowsTask);
+        var allRawTests = await etWindowsTask;
 
         // Resolve ProcessName (Bank _XX -> ProcessHistory Station fallback) and merge duplicate rows except Hostname
         result.EtTestWindows = await ResolveAndGroupTestsAsync(request.Site, allRawTests, result.ProcessHistory);
@@ -170,24 +168,27 @@ public class TraceabilityService : ITraceabilityService
             .OrderBy(x => x.StartDate)
             .ToList();
 
-        try
+        _ = Task.Run(async () =>
         {
-            var searchType = request.IsFinalLabel ? "Final Label" : "Travel Ticket";
-            var user = string.IsNullOrWhiteSpace(request.Username) ? "Unknown" : request.Username;
-            var info = $"Steps: {processHistory.Count}, Errors: {groupedErrors.Count} - HT_Web";
+            try
+            {
+                var searchType = request.IsFinalLabel ? "Final Label" : "Travel Ticket";
+                var user = string.IsNullOrWhiteSpace(request.Username) ? "Unknown" : request.Username;
+                var info = $"Steps: {processHistory.Count}, Errors: {groupedErrors.Count} - HT_Web";
 
-            await _repository.LogTrackingAsync(
-                request.SearchValue,
-                request.Site,
-                user,
-                DateTime.Now,
-                info,
-                searchType);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Failed to write tracking log for {SearchValue}", request.SearchValue);
-        }
+                await _repository.LogTrackingAsync(
+                    request.SearchValue,
+                    request.Site,
+                    user,
+                    DateTime.Now,
+                    info,
+                    searchType);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Failed to write tracking log for {SearchValue}", request.SearchValue);
+            }
+        });
 
         return groupedErrors;
     }

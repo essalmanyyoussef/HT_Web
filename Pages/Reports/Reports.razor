@@ -259,7 +259,7 @@
 
                     @if (_dailySeries.Count > 0 && _dailyLabels.Length > 0)
                     {
-                        <MudChart T="double"
+                        <MudChart T="double" ChartOptions="@_chartOptions"
                                   ChartType="@_dailyChartType"
                                   ChartSeries="@_dailySeries"
                                   ChartLabels="@_dailyLabels"
@@ -300,12 +300,12 @@
                         </div>
                     </div>
 
-                    <div class="d-flex justify-center my-2">
+                    <div class="d-flex justify-center my-2 hide-chart-legend">
                         @if (_siteValues.Length > 0)
                         {
                             @if (_siteChartType == ChartType.Bar)
                             {
-                                <MudChart T="double"
+                                <MudChart T="double" ChartOptions="@HT_Web.Components.Shared.ChartTheme.ValueBars"
                                           ChartType="ChartType.Bar"
                                           ChartSeries="@_siteBarSeries"
                                           ChartLabels="@_siteLabels"
@@ -314,12 +314,7 @@
                             }
                             else
                             {
-                                <MudChart T="double"
-                                          ChartType="@_siteChartType"
-                                          ChartSeries="@_siteValues.AsChartDataSet()"
-                                          ChartLabels="@_siteLabels"
-                                          Width="240px"
-                                          Height="240px" />
+                                <HT_Web.Components.Shared.DonutChart Labels="@_siteLabels" Values="@_siteValues" Donut="@(_siteChartType == ChartType.Donut)" />
                             }
                         }                    </div>
                     @if (_stats.SiteStats.Count > 0)
@@ -364,7 +359,7 @@
 
                     @if (_hourlySeries.Count > 0 && _hourlyLabels.Length > 0)
                     {
-                        <MudChart T="double"
+                        <MudChart T="double" ChartOptions="@_chartOptions"
                                   ChartType="@_hourlyChartType"
                                   ChartSeries="@_hourlySeries"
                                   ChartLabels="@_hourlyLabels"
@@ -390,7 +385,7 @@
                                  Hover="true"
                                  Striped="true"
                                  SortMode="SortMode.Multiple"
-                                 Class="compact-grid"
+                                 Class="compact-grid" Virtualize="true" FixedHeader="true" Height="500px"
                                  Elevation="0">
                         <Columns>
                             <PropertyColumn Property="x => x.Site" Title="Site">
@@ -438,6 +433,7 @@
     private string[] _siteLabels = Array.Empty<string>();
     private List<ChartSeries<double>> _siteBarSeries = new();
 
+    private readonly ChartOptions _chartOptions = new() { ChartPalette = HT_Web.Components.Shared.ChartTheme.Palette };
     private List<string> AvailableSites => AppState.CurrentUser?.AccessibleSites ?? new List<string>();
 
     private DailyTrackingStat? PeakDay => _stats.DailyStats

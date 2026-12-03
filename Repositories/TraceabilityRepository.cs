@@ -168,7 +168,7 @@ ORDER BY DateBegin ASC
 SELECT
     Hostname,
     DateEnd AS TestDate
-FROM correlations_trial
+FROM correlations_trial WITH (NOLOCK)
 WHERE BC = @TravelTicket
 AND (
     Test LIKE '%ET%'
@@ -263,8 +263,8 @@ AND (
                 CPV4,
                 Hostname
             FROM dbo.solvederrors WITH (NOLOCK)
-            WHERE Hostname = @Hostname
-              AND DateBegin BETWEEN @DateBegin AND @DateEnd
+            WHERE DateBegin BETWEEN @DateBegin AND @DateEnd
+              AND Hostname = @Hostname
             ORDER BY DateBegin ASC
             OPTION (RECOMPILE)";
 
@@ -315,6 +315,7 @@ AND (
         string? siteFilter,
         List<string> allowedSites)
     {
+        QueryLimits.EnsureMaxRange(startDate, endDate);
         var result = new TrackingStatisticsResult();
         if (allowedSites.Count == 0)
             return result;
@@ -415,6 +416,7 @@ ORDER BY [Hour] ASC;";
         DateTime startDate,
         DateTime endDate)
     {
+        QueryLimits.EnsureMaxRange(startDate, endDate);
         const string sql = @"
 WITH LatestRows AS (
     SELECT
@@ -435,7 +437,8 @@ WITH LatestRows AS (
 )
 SELECT [Date], [Hour], [Hostname], [Bank], [Ref], [TotalQty]
 FROM LatestRows
-WHERE rn = 1;";
+WHERE rn = 1
+OPTION (RECOMPILE);";
 
         using var connection = _connectionFactory.CreateConnection(site);
         await connection.OpenAsync();
@@ -515,6 +518,7 @@ WHERE rn = 1;";
         DateTime startDate,
         DateTime endDate)
     {
+        QueryLimits.EnsureMaxRange(startDate, endDate, 12); // UI allows up to 365 days
         const string sql = @"
 SELECT
     Ref             AS Reference,
@@ -529,10 +533,11 @@ SELECT
     Rework_ID       AS ReworkId,
     Hostname
 FROM correlations_trial WITH (NOLOCK)
-WHERE Hostname LIKE @Hostname
+WHERE Hostname = @Hostname
   AND [DateEnd] >= @StartDate
   AND [DateEnd] < @EndDate
-ORDER BY DateEnd DESC;";
+ORDER BY DateEnd DESC
+OPTION (RECOMPILE);";
 
         using var connection = _connectionFactory.CreateConnection(site);
         await connection.OpenAsync();
@@ -586,7 +591,7 @@ SELECT DISTINCT
     Hostname,
     Bank
 FROM dbo.AggregatedCorrelations WITH (NOLOCK)
-WHERE [Date] >= DATEADD(DAY, -90, CAST(GETDATE() AS DATE))
+WHERE [Date] >= DATEADD(DAY, -14, CAST(GETDATE() AS DATE))
   AND [Bank] IS NOT NULL
   AND [Bank] LIKE '%[_]%'
 ORDER BY Hostname ASC;";
@@ -731,6 +736,7 @@ OPTION (RECOMPILE);";
         DateTime startDate,
         DateTime endDate)
     {
+        QueryLimits.EnsureMaxRange(startDate, endDate);
         const string sql = @"
 WITH Err AS (
     SELECT
@@ -854,13 +860,13 @@ ORDER BY DateEnd DESC;";
 
         var ansiKeys = cleanKeys.Select(Ansi).ToList();
         var dateClause = (minDate.HasValue && maxDate.HasValue)
-            ? "AND DateBegin BETWEEN @MinDate AND @MaxDate"
+            ? "DateBegin BETWEEN @MinDate AND @MaxDate AND"
             : string.Empty;
 
         using var connection = _connectionFactory.CreateConnection(site);
         await connection.OpenAsync();
 
-        var partSql = $@"
+        var sql = $@"
 SELECT
     DateBegin,
     DateEnd,
@@ -868,40 +874,17 @@ SELECT
     Hostname,
     Bank
 FROM dbo.tests WITH (NOLOCK)
-WHERE Part IN @Keys
-  {dateClause}
+WHERE {dateClause}
+  (Part IN @Keys OR Batch IN @Keys)
 ORDER BY DateBegin ASC
 OPTION (RECOMPILE);";
 
         var results = (await connection.QueryAsync<EtTestOverview>(
             new CommandDefinition(
-                partSql,
+                sql,
                 new { Keys = ansiKeys, MinDate = minDate, MaxDate = maxDate },
                 commandTimeout: 60))).ToList();
 
-        if (results.Count == 0)
-        {
-            var batchSql = $@"
-SELECT
-    DateBegin,
-    DateEnd,
-    ISNULL(State, 0) AS State,
-    Hostname,
-    Bank
-FROM dbo.tests WITH (NOLOCK)
-WHERE Batch IN @Keys
-  {dateClause}
-ORDER BY DateBegin ASC
-OPTION (RECOMPILE);";
-
-            results = (await connection.QueryAsync<EtTestOverview>(
-                new CommandDefinition(
-                    batchSql,
-                    new { Keys = ansiKeys, MinDate = minDate, MaxDate = maxDate },
-                    commandTimeout: 60))).ToList();
-        }
-
-        // Only for the rare 1% where DateEnd is empty/invalid: fetch NextRow.DateBegin for that single Hostname
         foreach (var row in results)
         {
             if (row.DateEnd < row.DateBegin || row.DateEnd.Year < 2000)

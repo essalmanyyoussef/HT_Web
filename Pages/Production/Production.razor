@@ -172,7 +172,7 @@
         <MudCollapse Expanded="@_showShiftConfig">
             <MudDivider Class="my-3" />
             <MudText Typo="Typo.caption" Color="Color.Secondary" Class="font-weight-bold d-block mb-2">
-                Customize Shift Time Windows (Hours 0–23) @(string.IsNullOrWhiteSpace(_selectedSite) ? "" : $"for {_selectedSite}")
+                Configure Shift Time Windows (Hours 0–23) @(string.IsNullOrWhiteSpace(_selectedSite) ? "" : $"for {_selectedSite}")
             </MudText>
             <MudGrid Spacing="2" AlignItems="Center">
                 <MudItem xs="6" sm="2">
@@ -264,7 +264,7 @@
         <MudPaper Elevation="0" Class="pa-8 bento-card text-center">
             <MudProgressCircular Color="Color.Primary" Indeterminate="true" Size="Size.Medium" Class="mb-3" />
             <MudText Typo="Typo.subtitle1" Class="font-weight-bold">Loading ET Production Data for @_selectedSite...</MudText>
-            <MudText Typo="Typo.caption" Color="Color.Secondary">Querying AggregatedCorrelations and building Bank hierarchy</MudText>
+            <MudText Typo="Typo.caption" Color="Color.Secondary">Collecting hourly machine output and product hierarchy</MudText>
         </MudPaper>
     }
     else if (string.IsNullOrWhiteSpace(_selectedSite))
@@ -398,7 +398,7 @@
 
                     @if (_trendSeries.Count > 0 && _trendLabels.Length > 0)
                     {
-                        <MudChart T="double" ChartType="@_trendChartType" ChartSeries="@_trendSeries" ChartLabels="@_trendLabels" Width="100%" Height="270px" />
+                        <MudChart T="double" ChartOptions="@_chartOptions" ChartType="@_trendChartType" ChartSeries="@_trendSeries" ChartLabels="@_trendLabels" Width="100%" Height="270px" />
                         <div class="data-pill-strip">
                             @foreach (var item in _trendItems)
                             {
@@ -450,11 +450,11 @@
                         <div class="d-flex justify-center my-1">
                             @if (_breakdownChartType == ChartType.Bar)
                             {
-                                <MudChart T="double" ChartType="ChartType.Bar" ChartSeries="@_breakdownBarSeries" ChartLabels="@_breakdownShortLabels" Width="100%" Height="230px" />
+                                <MudChart T="double" ChartOptions="@HT_Web.Components.Shared.ChartTheme.ValueBars" ChartType="ChartType.Bar" ChartSeries="@_breakdownBarSeries" ChartLabels="@_breakdownShortLabels" Width="100%" Height="230px" />
                             }
                             else
                             {
-                                <MudChart T="double" ChartType="@_breakdownChartType" ChartSeries="@_breakdownValues.AsChartDataSet()" ChartLabels="@_breakdownChartLabels" Width="220px" Height="220px" />
+                                <HT_Web.Components.Shared.DonutChart Labels="@_breakdownShortLabels" Values="@_breakdownValues" Donut="@(_breakdownChartType == ChartType.Donut)" />
                             }
                         </div>
                         <div class="data-pill-strip">
@@ -520,7 +520,7 @@
                             }
                         </MudGrid>
 
-                        <MudChart T="double" ChartType="ChartType.Bar" ChartSeries="@_compareBarSeries" ChartLabels="@_compareLabels" Width="100%" Height="210px" />
+                        <MudChart T="double" ChartOptions="@HT_Web.Components.Shared.ChartTheme.ValueBars" ChartType="ChartType.Bar" ChartSeries="@_compareBarSeries" ChartLabels="@_compareLabels" Width="100%" Height="210px" />
                     }
                     else
                     {
@@ -595,7 +595,7 @@
                          Groupable="true"
                          SortMode="SortMode.Multiple"
                          QuickFilter="@_refQuickFilter"
-                         Class="compact-grid"
+                         Class="compact-grid" Virtualize="true" FixedHeader="true" Height="500px"
                          Elevation="0">
                 <ToolBarContent>
                     <div>
@@ -627,20 +627,13 @@
                         </CellTemplate>
                     </PropertyColumn>
                 </Columns>
-                <PagerContent>
-                    <MudDataGridPager T="ProductionReferenceSummary" />
-                </PagerContent>
             </MudDataGrid>
         </MudPaper>
     }
 </MudStack>
 
 @code {
-    private static readonly string[] Palette =
-    {
-        "#0066CC", "#10B981", "#F59E0B", "#8B5CF6", "#06B6D4",
-        "#EF4444", "#EC4899", "#14B8A6", "#6366F1", "#64748B"
-    };
+    private static readonly string[] Palette = HT_Web.Components.Shared.ChartTheme.Palette;
 
     private static string GetPaletteColor(int index) => Palette[index % Palette.Length];
 
@@ -701,6 +694,7 @@
     private int _topRefCount = 10;
     private List<ProductionBucketItem> _paretoItems = new();
 
+    private readonly ChartOptions _chartOptions = new() { ChartPalette = HT_Web.Components.Shared.ChartTheme.Palette };
     private List<string> AvailableSites => AppState.CurrentUser?.AccessibleSites ?? new List<string>();
 
     private List<string> AvailableCustomers => _rawRows
@@ -821,6 +815,11 @@
 
     private async Task LoadProductionAsync()
     {
+        if (_startDate.HasValue && _endDate.HasValue && _endDate.Value.Date > _startDate.Value.Date.AddMonths(3))
+        {
+            _errorMessage = "Selected period cannot exceed 3 months (production safety limit).";
+            return;
+        }
         if (string.IsNullOrWhiteSpace(_selectedSite) || !AvailableSites.Contains(_selectedSite, StringComparer.OrdinalIgnoreCase))
             return;
 
@@ -1128,14 +1127,15 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender && !string.IsNullOrWhiteSpace(_selectedSite))
+        if (firstRender)
         {
-            await LoadShiftSettingsAsync(_selectedSite);
+            var key = !string.IsNullOrWhiteSpace(_selectedSite) ? _selectedSite : "default";
+            await LoadShiftSettingsAsync(key);
             if (_hasLoaded)
             {
                 RecomputeDashboard();
-                StateHasChanged();
             }
+            StateHasChanged();
         }
     }
 
@@ -1160,7 +1160,7 @@
         if (string.IsNullOrWhiteSpace(site)) return;
         try
         {
-            var json = await JS.InvokeAsync<string?>("localStorage.getItem", $"ht_shifts_{site}");
+            var json = await JS.InvokeAsync<string?>("localStorage.getItem", $"ht_shifts_{site}") ?? await JS.InvokeAsync<string?>("localStorage.getItem", "ht_shifts_default");
             if (!string.IsNullOrWhiteSpace(json))
             {
                 var cfg = JsonSerializer.Deserialize<SiteShiftSettings>(json);
@@ -1175,9 +1175,8 @@
         catch { }
     }
 
-    private async Task SaveShiftSettingsAsync()
+    private async Task SaveShiftSettingsAsync(bool showNotification = false)
     {
-        if (string.IsNullOrWhiteSpace(_selectedSite)) return;
         try
         {
             var cfg = new SiteShiftSettings
@@ -1186,7 +1185,16 @@
                 S2Start = _s2Start, S2End = _s2End,
                 S3Start = _s3Start, S3End = _s3End
             };
-            await JS.InvokeVoidAsync("localStorage.setItem", $"ht_shifts_{_selectedSite}", JsonSerializer.Serialize(cfg));
+            var json = JsonSerializer.Serialize(cfg);
+            await JS.InvokeVoidAsync("localStorage.setItem", "ht_shifts_default", json);
+            if (!string.IsNullOrWhiteSpace(_selectedSite))
+            {
+                await JS.InvokeVoidAsync("localStorage.setItem", $"ht_shifts_{_selectedSite}", json);
+            }
+            if (showNotification)
+            {
+                Snackbar.Add("Shift times saved!", Severity.Success);
+            }
         }
         catch { }
     }

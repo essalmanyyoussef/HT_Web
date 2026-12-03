@@ -1,5 +1,215 @@
-﻿<h3>Administration</h3>
+@page "/admin"
+@implements IDisposable
+
+@using MudBlazor
+@using HT_Web.Models.Authentication
+@using HT_Web.Services.Authentication
+@using HT_Web.Services.State
+
+@inject AppPermissionsService PermissionsService
+@inject ApplicationState AppState
+@inject ISnackbar Snackbar
+
+<PageTitle>Administration - SEWS-E Harness Traceability System</PageTitle>
+
+<style>
+    .admin-hero {
+        background: linear-gradient(135deg, #0A2540 0%, #312E81 55%, #6D28D9 100%);
+        border-radius: 16px;
+        color: #FFFFFF;
+    }
+    .bento-card {
+        border-radius: 16px;
+        border: 1px solid var(--mud-palette-divider);
+        background: var(--mud-palette-surface);
+    }
+</style>
+
+@if (AppState.IsCheckingAccess)
+{
+    <MudPaper Elevation="0" Class="pa-8 bento-card text-center">
+        <MudProgressCircular Color="Color.Primary" Indeterminate="true" Size="Size.Medium" Class="mb-3" />
+        <MudText Typo="Typo.subtitle1" Class="font-weight-bold">Verifying Administrator Access...</MudText>
+    </MudPaper>
+}
+else if (AppState.CurrentUser is null || !AppState.CurrentUser.IsAdmin)
+{
+    <MudAlert Severity="Severity.Error" Variant="Variant.Filled" Class="rounded-xl pa-4">
+        <MudText Typo="Typo.h6" Class="font-weight-bold">Access Restricted — Super Admin Only</MudText>
+        <MudText Typo="Typo.body2" Class="mt-1">
+            You do not have administrator permissions to view this page.
+        </MudText>
+    </MudAlert>
+}
+else
+{
+    <MudStack Spacing="4">
+        <MudPaper Elevation="2" Class="pa-5 admin-hero">
+            <div class="d-flex flex-wrap justify-space-between align-center gap-3">
+                <div>
+                    <div class="d-flex align-center gap-2 mb-1">
+                        <MudIcon Icon="@Icons.Material.Rounded.AdminPanelSettings" Style="color: #C4B5FD;" />
+                        <MudText Typo="Typo.overline" Style="color: #C4B5FD; letter-spacing: 0.08em;">
+                            SUPER ADMIN CONTROL PANEL
+                        </MudText>
+                    </div>
+                    <MudText Typo="Typo.h5" Class="font-weight-bold" Style="color: #FFFFFF;">
+                        User Feature & Dashboard Access Management
+                    </MudText>
+                    <MudText Typo="Typo.body2" Style="color: #E2E8F0;">
+                        Manage access to Control Tower (Dashboard), Production, Station History, Station Defects, Usage Stats, and Admin
+                    </MudText>
+                </div>
+                <MudChip T="string" Color="Color.Success" Variant="Variant.Filled" Icon="@Icons.Material.Rounded.VerifiedUser">
+                    @(AppState.CurrentUser.IsSuperAdmin ? "Super Admin" : "Admin"): @AppState.CurrentUser.DisplayName
+                </MudChip>
+            </div>
+        </MudPaper>
+
+        <!-- ADD / UPDATE USER RULE -->
+        <MudPaper Elevation="0" Class="pa-4 bento-card">
+            <MudText Typo="Typo.subtitle1" Class="font-weight-bold mb-1">Grant or Customize User Access</MudText>
+            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mb-3 d-block">
+                Enter the user's exact Active Directory full name (e.g. <strong>Belmekki, Omar (MFZ)</strong>). Site permissions remain managed centrally.
+            </MudText>
+
+            <MudGrid Spacing="2" AlignItems="Center">
+                <MudItem xs="12" md="3">
+                    <MudTextField T="string" @bind-Value="_newRule.DisplayName" Label="User Full Name"
+                                  Placeholder="e.g. Belmekki, Omar (MFZ)" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" />
+                </MudItem>
+                <MudItem xs="6" sm="4" md="1">
+                    <MudCheckBox T="bool" @bind-Value="_newRule.CanViewDashboard" Label="Dashboard" Color="Color.Primary" Dense="true" Size="Size.Small" />
+                </MudItem>
+                <MudItem xs="6" sm="4" md="2">
+                    <MudCheckBox T="bool" @bind-Value="_newRule.CanViewProduction" Label="Production" Color="Color.Primary" Dense="true" Size="Size.Small" />
+                </MudItem>
+                <MudItem xs="6" sm="4" md="2">
+                    <MudCheckBox T="bool" @bind-Value="_newRule.CanViewStationHistory" Label="Station History" Color="Color.Primary" Dense="true" Size="Size.Small" />
+                </MudItem>
+                <MudItem xs="6" sm="4" md="2">
+                    <MudCheckBox T="bool" @bind-Value="_newRule.CanViewStationDefects" Label="Station Defects" Color="Color.Primary" Dense="true" Size="Size.Small" />
+                </MudItem>
+                <MudItem xs="6" sm="4" md="1">
+                    <MudCheckBox T="bool" @bind-Value="_newRule.CanViewReports" Label="Reports" Color="Color.Primary" Dense="true" Size="Size.Small" />
+                </MudItem>
+                <MudItem xs="6" sm="4" md="1">
+                    <MudCheckBox T="bool" @bind-Value="_newRule.IsAdmin" Label="Admin" Color="Color.Error" Dense="true" Size="Size.Small" />
+                </MudItem>
+                <MudItem xs="12" class="d-flex justify-end mt-1">
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary"
+                               StartIcon="@Icons.Material.Rounded.PersonAdd" OnClick="SaveNewRuleAsync"
+                               Disabled="@string.IsNullOrWhiteSpace(_newRule.DisplayName)">
+                        Save User Access
+                    </MudButton>
+                </MudItem>
+            </MudGrid>
+        </MudPaper>
+
+        <!-- CONFIGURED USERS TABLE -->
+        <MudPaper Elevation="0" Class="pa-4 bento-card">
+            <div class="d-flex flex-wrap justify-space-between align-center gap-2 mb-3">
+                <div>
+                    <MudText Typo="Typo.subtitle1" Class="font-weight-bold">Configured Users (@FilteredRules.Count)</MudText>
+                    <MudText Typo="Typo.caption" Color="Color.Secondary">
+                        Changes take effect immediately on the user's next login
+                    </MudText>
+                </div>
+                <MudTextField @bind-Value="_userSearch" Placeholder="Search user..."
+                              Adornment="Adornment.Start" Immediate="true" AdornmentIcon="@Icons.Material.Rounded.Search"
+                              Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 260px;" />
+            </div>
+
+            @if (FilteredRules.Count == 0)
+            {
+                <div class="pa-8 text-center text-muted">
+                    <MudText Typo="Typo.body2">No matching user rules found.</MudText>
+                </div>
+            }
+            else
+            {
+                <MudSimpleTable Dense="true" Hover="true" Striped="true" Elevation="0" Style="overflow-x: auto;">
+                    <thead>
+                        <tr>
+                            <th>User Full Name</th>
+                            <th>Dashboard</th>
+                            <th>Production</th>
+                            <th>Station History</th>
+                            <th>Station Defects</th>
+                            <th>Usage Stats</th>
+                            <th>Admin</th>
+                            <th>Updated</th>
+                            <th style="width: 70px;">Remove</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in FilteredRules)
+                        {
+                            <tr>
+                                <td><strong>@r.DisplayName</strong></td>
+                                <td><MudSwitch T="bool" Value="@r.CanViewDashboard" ValueChanged="@(async v => { r.CanViewDashboard = v; await UpdateRuleAsync(r); })" Color="Color.Primary" Size="Size.Small" /></td>
+                                <td><MudSwitch T="bool" Value="@r.CanViewProduction" ValueChanged="@(async v => { r.CanViewProduction = v; await UpdateRuleAsync(r); })" Color="Color.Primary" Size="Size.Small" /></td>
+                                <td><MudSwitch T="bool" Value="@r.CanViewStationHistory" ValueChanged="@(async v => { r.CanViewStationHistory = v; await UpdateRuleAsync(r); })" Color="Color.Primary" Size="Size.Small" /></td>
+                                <td><MudSwitch T="bool" Value="@r.CanViewStationDefects" ValueChanged="@(async v => { r.CanViewStationDefects = v; await UpdateRuleAsync(r); })" Color="Color.Primary" Size="Size.Small" /></td>
+                                <td><MudSwitch T="bool" Value="@r.CanViewReports" ValueChanged="@(async v => { r.CanViewReports = v; await UpdateRuleAsync(r); })" Color="Color.Primary" Size="Size.Small" /></td>
+                                <td><MudSwitch T="bool" Value="@r.IsAdmin" ValueChanged="@(async v => { r.IsAdmin = v; await UpdateRuleAsync(r); })" Color="Color.Error" Size="Size.Small" /></td>
+                                <td><MudText Typo="Typo.caption">@r.UpdatedAt.ToString("dd/MM/yyyy HH:mm")</MudText></td>
+                                <td>
+                                    <MudIconButton Icon="@Icons.Material.Rounded.Delete" Color="Color.Error" Size="Size.Small"
+                                                   OnClick="@(() => DeleteRuleAsync(r.DisplayName))" />
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+            }
+        </MudPaper>
+    </MudStack>
+}
 
 @code {
+    private List<UserFeaturePermission> _rules = new();
+    private UserFeaturePermission _newRule = new() { CanViewDashboard = true };
+    private string _userSearch = string.Empty;
 
+    private List<UserFeaturePermission> FilteredRules => string.IsNullOrWhiteSpace(_userSearch)
+        ? _rules
+        : _rules.Where(r => r.DisplayName.Contains(_userSearch, StringComparison.OrdinalIgnoreCase)).ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        AppState.OnChange += HandleStateChanged;
+        await LoadRulesAsync();
+    }
+
+    private void HandleStateChanged() => InvokeAsync(StateHasChanged);
+
+    private async Task LoadRulesAsync()
+    {
+        _rules = await PermissionsService.GetAllAsync();
+    }
+
+    private async Task SaveNewRuleAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_newRule.DisplayName)) return;
+        await PermissionsService.SaveRuleAsync(_newRule);
+        Snackbar.Add($"Saved permissions for {_newRule.DisplayName}", Severity.Success);
+        _newRule = new UserFeaturePermission { CanViewDashboard = true };
+        await LoadRulesAsync();
+    }
+
+    private async Task UpdateRuleAsync(UserFeaturePermission rule)
+    {
+        await PermissionsService.SaveRuleAsync(rule);
+        Snackbar.Add($"Updated {rule.DisplayName}", Severity.Info);
+    }
+
+    private async Task DeleteRuleAsync(string displayName)
+    {
+        await PermissionsService.DeleteRuleAsync(displayName);
+        Snackbar.Add($"Removed custom rule for {displayName}", Severity.Warning);
+        await LoadRulesAsync();
+    }
+
+    public void Dispose() => AppState.OnChange -= HandleStateChanged;
 }

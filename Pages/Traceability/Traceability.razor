@@ -19,6 +19,10 @@
 <PageTitle>SEWS-E Harness Traceability System</PageTitle>
 
 <style>
+    .process-panel .mud-table-container {
+        height: auto !important; max-height: 500px;
+    }
+
     .compact-grid .mud-table-cell {
         padding: 5px 6px !important;
         font-size: 0.76rem !important;
@@ -131,87 +135,86 @@
         border: 2px solid #38BDF8 !important;
         box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
     }
+
+    .status-banner { color: #FFFFFF; border: none !important; }
+    .status-banner.defect { background: linear-gradient(135deg, #DC2626, #B91C1C); box-shadow: 0 10px 24px -12px #DC2626aa; }
+    .status-banner.pass { background: linear-gradient(135deg, #10B981, #059669); box-shadow: 0 10px 24px -12px #10B981aa; }
+    .status-banner.checking { background: linear-gradient(135deg, #1E3A8A, #0066CC); box-shadow: 0 10px 24px -12px #1E3A8Aaa; }
+    .export-pdf-btn { background: linear-gradient(135deg, #4F46E5, #06B6D4) !important; color: #FFFFFF !important;
+        font-weight: 600; box-shadow: 0 6px 16px -6px #4F46E5aa; }
+    .export-pdf-btn:disabled { background: var(--mud-palette-action-disabled) !important;
+        color: var(--mud-palette-action-disabled-text) !important; box-shadow: none; }
+    .defect-row { display: grid; grid-template-columns: 12px 1fr auto auto; gap: 4px 10px; align-items: center;
+        padding: 7px 10px; border-radius: 10px; cursor: pointer; border: 1.5px solid transparent; }
+    .defect-row:hover { background: var(--mud-palette-action-default-hover); }
+    .defect-row.selected { border-color: var(--mud-palette-primary); background: var(--mud-palette-action-default-hover); }
+    .defect-dot { width: 10px; height: 10px; border-radius: 50%; }
+    .defect-name { font-size: 0.82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .defect-pct { font-size: 0.78rem; font-weight: 600; }
+    .defect-bar { grid-column: 1 / -1; height: 5px; border-radius: 99px; background: var(--mud-palette-divider); overflow: hidden; }
+    .defect-bar u { display: block; height: 100%; }
 </style>
 
 
 
-<!-- Modern 2026 Step-Tracker Loading Overlay -->
-<MudOverlay Visible="@IsLoading" DarkBackground="true" Absolute="false" ZIndex="9999"
-            Style="backdrop-filter: blur(6px);">
-    <MudPaper Elevation="0" Class="pa-7 rounded-xl glass-loader" Style="min-width: 380px; max-width: 460px;">
-        <div class="d-flex align-center gap-4 mb-5">
-            <div class="d-flex align-center justify-center rounded-lg"
-                 style="width: 52px; height: 52px; background: linear-gradient(135deg, #0066CC, #38BDF8);">
-                <MudProgressCircular Color="Color.Inherit" Indeterminate="true" Size="Size.Small" Style="color: white;" />
-            </div>
-            <div>
-                <MudText Typo="Typo.overline" Style="color: #38BDF8; letter-spacing: 0.08em;">
-                    SEWS MES TRACEABILITY
-                </MudText>
-                <MudText Typo="Typo.h6" Class="font-weight-bold" Style="color: #FFFFFF; line-height: 1.2;">
-                    @_loadingTitle
-                </MudText>
-                <MudText Typo="Typo.caption" Style="color: #94A3B8;">
-                    @_loadingSubtitle
-                </MudText>
+<!-- Loading overlay: dark cinematic v2 (ld-a-v2) -->
+<MudOverlay Visible="@IsLoading" DarkBackground="false" Absolute="false" ZIndex="9999">
+    @{ var ldNames = new[] { "Validate", "Process history", "Defect records" }; }
+    <div class="ld-a-v2">
+        <div class="ld-a-wrap">
+            <div class="ld-a-eye"><i></i>SEWS-E HARNESS TRACEABILITY SYSTEM</div>
+            <div class="ld-a-pct"><HT_Web.Components.Shared.LoaderPct Step="@_loadingStep" /></div>
+            <div class="ld-a-title">@_loadingTitle</div>
+            <div class="ld-a-sub">@_loadingSubtitle</div>
+            <div class="ld-a-pipe">
+                @for (var k = 1; k <= 3; k++)
+                {
+                    var st = _loadingStep > k ? "done" : _loadingStep == k ? "now" : "";
+                    <div class="ld-n @st">
+                        <b>@(_loadingStep > k ? "✓" : k.ToString())</b><span>@ldNames[k - 1]</span>
+                    </div>
+                    @if (k < 3) { <div class="@("ld-ln " + (_loadingStep > k ? "on" : ""))"></div> }
+                }
             </div>
         </div>
-
-        <MudStack Spacing="2" Class="mb-4">
-            <div class="d-flex align-center gap-2 loader-step">
-                @if (_loadingStep > 1)
-                {
-                    <MudIcon Icon="@Icons.Material.Rounded.CheckCircle" Size="Size.Small" Style="color: #34D399;" />
-                }
-                else
-                {
-                    <MudProgressCircular Indeterminate="true" Size="Size.Small" Style="width: 18px; height: 18px; color: #38BDF8;" />
-                }
-                <MudText Typo="Typo.body2" Style="@($"color: {(_loadingStep >= 1 ? "#F8FAFC" : "#64748B")};")">
-                    Validating @(IsFinalLabel ? "Harness Final Label" : "Travel Ticket") on @SelectedSite
-                </MudText>
-            </div>
-
-            <div class="d-flex align-center gap-2 loader-step">
-                @if (_loadingStep > 2)
-                {
-                    <MudIcon Icon="@Icons.Material.Rounded.CheckCircle" Size="Size.Small" Style="color: #34D399;" />
-                }
-                else if (_loadingStep == 2)
-                {
-                    <MudProgressCircular Indeterminate="true" Size="Size.Small" Style="width: 18px; height: 18px; color: #38BDF8;" />
-                }
-                else
-                {
-                    <MudIcon Icon="@Icons.Material.Rounded.RadioButtonUnchecked" Size="Size.Small" Style="color: #475569;" />
-                }
-                <MudText Typo="Typo.body2" Style="@($"color: {(_loadingStep >= 2 ? "#F8FAFC" : "#64748B")};")">
-                    Collecting station & process history
-                </MudText>
-            </div>
-
-            <div class="d-flex align-center gap-2 loader-step">
-                @if (_loadingStep > 3)
-                {
-                    <MudIcon Icon="@Icons.Material.Rounded.CheckCircle" Size="Size.Small" Style="color: #34D399;" />
-                }
-                else if (_loadingStep == 3)
-                {
-                    <MudProgressCircular Indeterminate="true" Size="Size.Small" Style="width: 18px; height: 18px; color: #38BDF8;" />
-                }
-                else
-                {
-                    <MudIcon Icon="@Icons.Material.Rounded.RadioButtonUnchecked" Size="Size.Small" Style="color: #475569;" />
-                }
-                <MudText Typo="Typo.body2" Style="@($"color: {(_loadingStep >= 3 ? "#F8FAFC" : "#64748B")};")">
-                    Collecting electrical test & defect records
-                </MudText>
-            </div>
-        </MudStack>
-
-        <MudProgressLinear Color="Color.Info" Value="@(_loadingStep * 33)" Rounded="true" Size="Size.Small" />
-    </MudPaper>
+    </div>
 </MudOverlay>
+<style>
+ .ld-a-v2{position:fixed;inset:0;display:grid;place-items:center;color:#e2e8f0;
+   background:radial-gradient(700px 420px at 50% 45%,#0b122a99,#0b122a55 70%);
+   backdrop-filter:blur(12px) saturate(1.1);-webkit-backdrop-filter:blur(12px) saturate(1.1)}
+ .ld-a-wrap{position:relative;text-align:center;width:480px;max-width:92vw;padding:30px 26px;
+   border-radius:26px;background:#0a1020c8;box-shadow:0 30px 80px -20px #000a,0 0 60px -20px #22d3ee55}
+ .ld-a-wrap::before{content:"";position:absolute;inset:0;padding:1.5px;border-radius:inherit;
+   background:linear-gradient(135deg,#22d3ee,#6366f1);pointer-events:none;
+   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+   -webkit-mask-composite:xor;mask-composite:exclude}
+ .ld-a-eye{font-size:10px;letter-spacing:.26em;color:#38bdf8;display:flex;gap:9px;
+   justify-content:center;align-items:center}
+ .ld-a-eye i{width:6px;height:6px;border-radius:50%;background:#22d3ee;
+   box-shadow:0 0 10px #22d3ee;animation:ldbl 1.2s infinite}
+ .ld-a-pct{font-size:68px;font-weight:200;line-height:1.1;margin-top:6px;color:transparent;
+   font-variant-numeric:tabular-nums;filter:drop-shadow(0 0 22px #38bdf855);
+   background:linear-gradient(180deg,#fff,#7dd3fc 60%,#6366f1);
+   -webkit-background-clip:text;background-clip:text}
+ .ld-a-pct small{font-size:24px;opacity:.6}
+ .ld-a-title{font-size:16px;font-weight:600;color:#fff;margin-top:2px}
+ .ld-a-sub{font-size:11.5px;color:#8b9ab5;margin-top:3px;font-family:ui-monospace,Consolas,monospace}
+ .ld-a-pipe{display:flex;align-items:center;justify-content:center;margin-top:24px}
+ .ld-n{display:flex;flex-direction:column;align-items:center;gap:7px;width:92px;
+   font-size:10.5px;color:#64748b}
+ .ld-n b{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;
+   border:1.5px solid #475569;font-size:12px}
+ .ld-n.now{color:#e0f2fe}
+ .ld-n.now b{border-color:#22d3ee;color:#22d3ee;box-shadow:0 0 20px #22d3ee88;
+   animation:ldgl 1.4s infinite}
+ .ld-n.done{color:#94a3b8}
+ .ld-n.done b{background:linear-gradient(135deg,#22d3ee,#6366f1);border-color:transparent;color:#fff}
+ .ld-ln{height:2px;width:60px;background:#334155;margin-bottom:20px}
+ .ld-ln.on{background:linear-gradient(90deg,#22d3ee,#6366f1);box-shadow:0 0 8px #22d3ee}
+ @@keyframes ldbl{50%{opacity:.3}}
+ @@keyframes ldgl{50%{box-shadow:0 0 0 8px #22d3ee00,0 0 28px #22d3eecc}}
+</style>
 
 <MudStack Spacing="4">
     @if (AppState.CurrentUser is not null && AvailableSites.Count == 0)
@@ -254,32 +257,33 @@
 
         <MudCardContent Class="pt-2 pb-3">
             <MudGrid Spacing="2" AlignItems="Center">
-                <!-- Compact Site Selector -->
-                <MudItem xs="12" sm="3" md="2">
-                    <MudSelect T="string"
-                               @bind-Value="SelectedSite"
-                               Label="Site"
-                               Placeholder="Select Site..."
-                               Variant="Variant.Outlined"
-                               Margin="Margin.Dense"
-                               Dense="true"
-                               Adornment="Adornment.Start"
-                               AdornmentIcon="@Icons.Material.Rounded.LocationOn"
-                               Disabled="@(AvailableSites.Count == 0)">
-                        @foreach (var site in AvailableSites)
-                        {
-                            <MudSelectItem T="string" Value="@site">@site</MudSelectItem>
-                        }
-                    </MudSelect>
-                </MudItem>
+                @if (AvailableSites.Count > 1)
+                {
+                    <MudItem xs="12" sm="3" md="2">
+                        <MudSelect T="string"
+                                   @bind-Value="SelectedSite"
+                                   Label="Site"
+                                   Placeholder="Select Site..."
+                                   Variant="Variant.Outlined"
+                                   Margin="Margin.Dense"
+                                   Dense="true"
+                                   Adornment="Adornment.Start"
+                                   AdornmentIcon="@Icons.Material.Rounded.LocationOn"
+                                   Disabled="@(AvailableSites.Count == 0)">
+                            @foreach (var site in AvailableSites)
+                            {
+                                <MudSelectItem T="string" Value="@site">@site</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudItem>
+                }
 
-                <!-- Serial Number Barcode Input -->
-                <MudItem xs="12" sm="9" md="6">
+                <MudItem xs="12" sm="@(AvailableSites.Count > 1 ? 9 : 8)" md="@(AvailableSites.Count > 1 ? 6 : 8)">
                     <MudTextField T="string"
                                   @bind-Value="SearchValue"
                                   @ref="_searchInput"
                                   Label="@(IsFinalLabel ? "Harness Final Label" : "Travel Ticket")"
-                                  Placeholder="@(IsFinalLabel ? "Scan or enter Harness Label..." : "Scan or enter Travel Ticket...")"
+                                  Placeholder="@(IsFinalLabel ? "Scan or enter Harness Final Label..." : "Scan or enter Travel Ticket...")"
                                   Variant="Variant.Outlined"
                                   Margin="Margin.Dense"
                                   Adornment="Adornment.Start"
@@ -290,8 +294,7 @@
                                   Class="font-weight-bold text-uppercase" />
                 </MudItem>
 
-                <!-- Aligned Radio & Filter Controls -->
-                <MudItem xs="12" md="4" Class="d-flex flex-column justify-center pl-md-3">
+                <MudItem xs="12" sm="4" md="4" Class="d-flex align-center pl-md-2">
                     <MudRadioGroup T="bool" @bind-Value="IsFinalLabel" Class="d-flex align-center gap-3 ma-0 pa-0">
                         <MudRadio T="bool" Value="@true" Color="Color.Primary" Dense="true" Size="Size.Small">Final Label</MudRadio>
                         <MudRadio T="bool" Value="@false" Color="Color.Secondary" Dense="true" Size="Size.Small">Travel Ticket</MudRadio>
@@ -320,59 +323,80 @@
 
             @if (_hasSearched && ProcessHistory.Count > 0)
             {
-                <MudButton Variant="Variant.Outlined"
-                           Color="Color.Secondary"
-                           StartIcon="@Icons.Material.Rounded.PictureAsPdf"
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           Class="export-pdf-btn"
                            OnClick="ExportPdf"
                            Disabled="@(IsLoading || _isLoadingErrors)">
-                    @(_isLoadingErrors ? "Waiting for defects..." : "Export PDF")
+                    @if (_isLoadingErrors)
+                    {
+                        <MudProgressCircular Indeterminate="true" Size="Size.Small" Style="color: #FFFFFF;" Class="mr-2" />
+                        @("Checking defects...")
+                    }
+                    else
+                    {
+                        <MudIcon Icon="@Icons.Material.Rounded.PictureAsPdf" Class="mr-2" />
+                        @("Export report (PDF)")
+                    }
                 </MudButton>
             }
         </MudCardActions>
     </MudCard>
 
     <!-- 2. RESULTS SECTION -->
-    @if (!IsLoading && _hasSearched)
+    @if (!IsLoading && _hasSearched && ProcessHistory.Count == 0)
     {
-        <!-- Slim Harness Info Bar -->
-        <MudPaper Elevation="0" Class="px-4 py-3 rounded-xl d-flex flex-wrap justify-space-between align-center gap-2"
-                  Style="border: 1px solid var(--mud-palette-divider); background: var(--mud-palette-surface);">
-            <div class="d-flex flex-wrap align-center gap-2">
-                @if (_isLoadingErrors)
-                {
-                    <MudChip T="string" Color="Color.Info" Variant="Variant.Filled" Size="Size.Small" Class="font-weight-bold">
-                        CHECKING DEFECTS...
-                    </MudChip>
-                }
-                else if (Errors.Count == 0)
-                {
-                    <MudChip T="string" Color="Color.Success" Variant="Variant.Filled" Size="Size.Small" Icon="@Icons.Material.Rounded.CheckCircle" Class="font-weight-bold">
-                        CONFORMANT (PASS)
-                    </MudChip>
-                }
-                else
-                {
-                    <MudChip T="string" Color="Color.Error" Variant="Variant.Filled" Size="Size.Small" Icon="@Icons.Material.Rounded.Warning" Class="font-weight-bold">
-                        DEFECT DETECTED (@Errors.Count)
-                    </MudChip>
-                }
-
-                @if (_harnessInfo is not null)
-                {
-                    <MudText Typo="Typo.body2" Class="ml-2">
-                        <strong>Customer:</strong> @_harnessInfo.Customer &nbsp;|&nbsp;
-                        <strong>Project:</strong> @_harnessInfo.Project &nbsp;|&nbsp;
-                        <strong>Family:</strong> @_harnessInfo.Family &nbsp;|&nbsp;
-                        <strong>Line:</strong> @_harnessInfo.Line
+        <MudPaper Elevation="0" Class="pa-8 rounded-xl d-flex flex-column align-center text-center"
+                  Style="border: 1px solid rgba(245, 158, 11, 0.45); background: linear-gradient(135deg, rgba(245,158,11,0.06) 0%, var(--mud-palette-surface) 100%);">
+            <MudAvatar Size="Size.Large" Color="Color.Warning" Variant="Variant.Outlined" Class="mb-3">
+                <MudIcon Icon="@Icons.Material.Rounded.SearchOff" Size="Size.Large" />
+            </MudAvatar>
+            <MudText Typo="Typo.h6" Class="font-weight-bold">
+                Harness Not Found
+            </MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mt-1" Style="max-width: 560px;">
+                No traceability record matched <strong>@SearchValue.Trim().ToUpper()</strong> as a
+                <strong>@(IsFinalLabel ? "Final Label" : "Travel Ticket")</strong> on site <strong>@SelectedSite</strong>.
+            </MudText>
+            <MudPaper Elevation="0" Class="pa-4 mt-4 rounded-lg text-left" Style="background: rgba(15,23,42,0.04); border: 1px solid var(--mud-palette-divider); max-width: 520px; width: 100%;">
+                <MudText Typo="Typo.caption" Class="font-weight-bold d-block mb-1" Color="Color.Primary">Please verify:</MudText>
+                <ul style="margin: 0; padding-left: 18px; font-size: 0.82rem; line-height: 1.7;">
+                    <li>The Harness S/N or barcode was entered/scanned correctly.</li>
+                    <li>The selected type (<strong>Final Label</strong> vs. <strong>Travel Ticket</strong>) matches your label.</li>
+                    @if (AvailableSites.Count > 1)
+                    {
+                        <li>The selected <strong>Site (@SelectedSite)</strong> is the correct plant for this harness.</li>
+                    }
+                </ul>
+            </MudPaper>
+        </MudPaper>
+    }
+    else if (!IsLoading && _hasSearched)
+    {
+        <!-- Status Banner -->
+        var reworkedCount = ProcessHistory.Count(x => IsReworked(x.Reworked));
+        <MudPaper Elevation="0" Class="@($"pa-4 rounded-xl d-flex flex-wrap justify-space-between align-center gap-3 status-banner {(_isLoadingErrors ? "checking" : (Errors.Count > 0 ? "defect" : "pass"))}")">
+            <div class="d-flex align-center gap-3">
+                <MudAvatar Size="Size.Large" Rounded="true" Style="background: rgba(255,255,255,0.18); color: #FFFFFF;">
+                    <MudIcon Size="Size.Large" Icon="@(_isLoadingErrors ? Icons.Material.Rounded.HourglassTop : (Errors.Count > 0 ? Icons.Material.Rounded.Warning : Icons.Material.Rounded.CheckCircle))" />
+                </MudAvatar>
+                <div>
+                    <MudText Typo="Typo.h6" Class="font-weight-bold" Style="color: #FFFFFF; line-height: 1.2;">
+                        @(_isLoadingErrors ? "CHECKING DEFECTS..." : (Errors.Count > 0 ? "DEFECTS DETECTED" : "CONFORMANT (PASS)"))
                     </MudText>
-                }
+                    <MudText Typo="Typo.caption" Style="color: rgba(255,255,255,0.85);">
+                        @(_isLoadingErrors ? "Collecting electrical test defect records..." : (Errors.Count > 0 ? $"{Errors.Count} errors on {ProcessHistory.Count} process steps{(reworkedCount > 0 ? $" · {reworkedCount} reworked" : "")}" : "This harness passed all quality checks"))
+                    </MudText>
+                </div>
             </div>
-            @if (_selectedErrorTypeFilter.HasValue)
+            @if (_harnessInfo is not null)
             {
-                <MudChip T="string" Color="Color.Info" Variant="Variant.Outlined" Size="Size.Small"
-                         OnClose="@(() => _selectedErrorTypeFilter = null)">
-                    Filtered: @GetErrorLabel(_selectedErrorTypeFilter.Value)
-                </MudChip>
+                <MudText Typo="Typo.body2" Style="color: #FFFFFF;">
+                    Customer: <strong>@_harnessInfo.Customer</strong> &nbsp;|&nbsp;
+                    Project: <strong>@_harnessInfo.Project</strong> &nbsp;|&nbsp;
+                    Family: <strong>@_harnessInfo.Family</strong> &nbsp;|&nbsp;
+                    Line: <strong>@_harnessInfo.Line</strong>
+                </MudText>
             }
         </MudPaper>
 
@@ -420,7 +444,7 @@
                                              Variant="Variant.Filled"
                                              Size="Size.Small"
                                              Class="font-weight-bold ma-0">
-                                        @(test.IsOk ? "OK (0)" : $"NOK ({test.State})")
+                                        @(test.IsOk ? "Test OK" : "Test NOK")
                                     </MudChip>
                                 </div>
 
@@ -457,10 +481,10 @@
         <!-- ROW 2: DEFECTS OVERVIEW & CLICK-TO-FILTER BREAKDOWN -->
         <div>
             <MudText Typo="Typo.overline" Class="font-weight-bold mb-2 d-block" Color="Color.Secondary">
-                Defects Overview & Breakdown @(Errors.Count > 0 ? "(Click a type card to filter table)" : "")
+                Defects Overview & Breakdown @(Errors.Count > 0 ? "(Click a row to filter the table)" : "")
             </MudText>
             <MudGrid Spacing="2">
-                <!-- Anchor Card: Total Errors (Never shows 0 while still loading!) -->
+                <!-- Anchor Card: Total Errors -->
                 <MudItem xs="12" sm="6" md="3">
                     <MudPaper Elevation="0"
                               Class="@($"pa-4 {(_isLoadingErrors ? "anchor-card-loading" : (Errors.Count > 0 ? "anchor-card-error" : "anchor-card-success"))}")"
@@ -486,34 +510,42 @@
                             </MudAvatar>
                         </div>
                         <MudText Typo="Typo.caption" Style="color: rgba(255,255,255,0.85);" Class="mt-2 d-block">
-                            @(_isLoadingErrors ? "Querying electrical test defects..." : (Errors.Count > 0 ? "Defect detected during testing process." : "No defects recorded"))
+                            @(_isLoadingErrors ? "Collecting test defect details..." : (Errors.Count > 0 ? $"Resolution time {HT_Web.Components.Shared.DisplayFormat.Duration(Errors.Sum(e => e.TimeU))}" : "No defects recorded"))
                         </MudText>
                     </MudPaper>
                 </MudItem>
 
-                <!-- Compact Clickable Cards per Error Type (Only shown after loading completes) -->
+                <!-- Donut + clickable breakdown rows -->
                 @if (!_isLoadingErrors && Errors.Count > 0)
                 {
-                    @foreach (var group in Errors.GroupBy(e => e.ErrorType).OrderBy(g => g.Key))
-                    {
-                        var hex = GetErrorHexColor(group.Key);
-                        var pct = Math.Round(group.Count() * 100.0 / Errors.Count, 1);
-                        var isSelected = _selectedErrorTypeFilter == group.Key;
-                        <MudItem xs="6" sm="4" md="2">
-                            <MudPaper Elevation="0"
-                                      Class="@($"pa-3 clickable-defect-card {(isSelected ? "selected" : "")}")"
-                                      @onclick="@(() => ToggleErrorTypeFilter(group.Key))">
-                                <div class="d-flex justify-space-between align-center">
-                                    <MudText Typo="Typo.overline" Color="Color.Secondary" Style="line-height: 1.1;">Type @group.Key</MudText>
-                                    <MudText Typo="Typo.caption" Class="font-weight-bold" Style="@($"color: {hex};")">@($"{pct:0.0}%")</MudText>
-                                </div>
-                                <MudText Typo="Typo.h5" Class="font-weight-bold mt-1" Style="@($"color: {hex};")">@group.Count()</MudText>
-                                <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-1 d-block text-truncate" Title="@GetErrorLabel(group.Key)">
-                                    @GetErrorLabel(group.Key)
-                                </MudText>
-                            </MudPaper>
-                        </MudItem>
-                    }
+                    var brk = Errors.GroupBy(e => e.ErrorType).Select(g => (Code: g.Key, Qty: g.Count())).OrderByDescending(x => x.Qty).ToList();
+                    <MudItem xs="12" sm="6" md="9">
+                        <MudPaper Elevation="0" Class="pa-4 detail-card d-flex flex-wrap align-center gap-4" Style="height: 100%;">
+                            <div style="flex: 1 1 300px; min-width: 280px; max-width: 430px;">
+                                <HT_Web.Components.Shared.DonutChart
+                                    Labels="@(brk.Select(x => HT_Web.Components.Shared.ErrorTypes.Name(x.Code)).ToArray())"
+                                    Values="@(brk.Select(x => (double)x.Qty).ToArray())"
+                                    Colors="@(brk.Select(x => HT_Web.Components.Shared.ErrorTypes.Hex(x.Code)).ToArray())"
+                                    Donut="true" Bare="true" />
+                            </div>
+                            <div class="d-flex flex-column gap-1" style="flex: 1 1 260px; min-width: 240px;">
+                                @foreach (var g in brk)
+                                {
+                                    var hex = HT_Web.Components.Shared.ErrorTypes.Hex(g.Code);
+                                    var pct = Math.Round(g.Qty * 100.0 / Errors.Count, 1);
+                                    var pctCss = pct.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+                                    var sel = _selectedErrorTypeFilter == g.Code;
+                                    <div class="@($"defect-row {(sel ? "selected" : "")}")" @onclick="@(() => ToggleErrorTypeFilter(g.Code))">
+                                        <span class="defect-dot" style="@($"background: {hex};")"></span>
+                                        <span class="defect-name">@HT_Web.Components.Shared.ErrorTypes.Name(g.Code)</span>
+                                        <strong>@g.Qty</strong>
+                                        <span class="defect-pct" style="@($"color: {hex};")">@($"{pct:0.0}%")</span>
+                                        <span class="defect-bar"><u style="@($"width: {pctCss}%; background: {hex};")"></u></span>
+                                    </div>
+                                }
+                            </div>
+                        </MudPaper>
+                    </MudItem>
                 }
             </MudGrid>
         </div>
@@ -521,7 +553,7 @@
         <!-- 3. EXPANDABLE INTERACTIVE DATA GRIDS -->
         <MudExpansionPanels MultiExpansion="true" Elevation="1" Class="rounded-xl mt-2">
             <!-- PANEL 1: PROCESS HISTORY -->
-            <MudExpansionPanel Expanded="true">
+            <MudExpansionPanel Expanded="true" Class="process-panel">
                 <TitleContent>
                     <div class="d-flex align-center gap-2">
                         <MudIcon Icon="@Icons.Material.Rounded.History" Color="Color.Primary" />
@@ -549,15 +581,15 @@
                                      Groupable="true"
                                      SortMode="SortMode.Multiple"
                                      QuickFilter="@_processQuickFilter"
-                                     HorizontalScrollbar="true"
-                                     Class="compact-grid"
+                                     HorizontalScrollbar="true" Virtualize="true" FixedHeader="true" Height="500px"
+                                     Class="compact-grid" 
                                      Elevation="0">
                             <ToolBarContent>
                                 <MudText Typo="Typo.caption" Color="Color.Secondary">
                                     Use column menus to filter, sort, or group
                                 </MudText>
                                 <MudSpacer />
-                                <MudTextField @bind-Value="_processSearchString"
+                                <MudTextField @bind-Value="_processSearchString" Class="ml-auto"
                                               Placeholder="Search process history..."
                                               Adornment="Adornment.Start"
                                               Immediate="true"
@@ -575,7 +607,10 @@
                                         <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined">@context.Item.Station</MudChip>
                                     </CellTemplate>
                                 </PropertyColumn>
+                                @if (ShowSecondLabel)
+                                {
                                 <PropertyColumn Property="x => x.SecondLabel" Title="2nd Label" />
+                                }
                                 @if (ShowThirdTravelTicket)
                                 {
                                     <PropertyColumn Property="x => x.ThirdTravelTicketLabel" Title="3rd Travel Ticket" />
@@ -585,7 +620,7 @@
                                     <PropertyColumn Property="x => x.FourthTravelTicketLabel" Title="4th Travel Ticket" />
                                 }
                                 <PropertyColumn Property="x => x.FinalLabel" Title="Final Label" />
-                                <PropertyColumn Property="x => x.TestDate" Title="Test Date" Format="dd-MM-yyyy HH:mm:ss" />
+                                <PropertyColumn Property="x => x.TestDate" Title="Test Date" Format="dd/MM/yyyy HH:mm:ss" />
                                 <PropertyColumn Property="x => x.Reworked" Title="Reworked">
                                     <CellTemplate>
                                         @if (IsReworked(context.Item.Reworked))
@@ -602,9 +637,14 @@
                                         }
                                     </CellTemplate>
                                 </PropertyColumn>
+                                @if (ShowReworkId)
+                                {
                                 <PropertyColumn Property="x => x.ReworkId" Title="Rework ID" />
+                                }
                                 <PropertyColumn Property="x => x.Hostname" Title="Hostname" />
-                                <TemplateColumn T="TraceabilityRecord" Title="Vision Report" Sortable="false" Filterable="false">
+                                @if (ShowVisionColumn)
+                                {
+                                    <TemplateColumn T="TraceabilityRecord" Title="Vision Report" Sortable="false" Filterable="false">
                                     <CellTemplate>
                                         @if (IsVisionStation(context.Item.Station))
                                         {
@@ -618,10 +658,8 @@
                                         }
                                     </CellTemplate>
                                 </TemplateColumn>
+                                }
                             </Columns>
-                            <PagerContent>
-                                <MudDataGridPager T="TraceabilityRecord" />
-                            </PagerContent>
                         </MudDataGrid>
                     }
                 </ChildContent>
@@ -667,15 +705,27 @@
                                      Groupable="true"
                                      SortMode="SortMode.Multiple"
                                      QuickFilter="@_errorQuickFilter"
-                                     HorizontalScrollbar="true"
-                                     Class="compact-grid"
+                                     HorizontalScrollbar="true" Virtualize="true" FixedHeader="true" Height="500px"
+                                     Class="compact-grid" 
                                      Elevation="0">
                             <ToolBarContent>
-                                <MudText Typo="Typo.caption" Color="Color.Secondary">
-                                    Use column menus to filter, sort, or group
-                                </MudText>
+                                <div class="d-flex flex-wrap align-center gap-1">
+                                    <MudChip T="string" Size="Size.Small" Color="Color.Primary"
+                                             Variant="@(_selectedErrorTypeFilter is null ? Variant.Filled : Variant.Outlined)"
+                                             OnClick="@(() => _selectedErrorTypeFilter = null)">
+                                        All @Errors.Count
+                                    </MudChip>
+                                    @foreach (var g in Errors.GroupBy(e => e.ErrorType).Select(x => (Code: x.Key, Qty: x.Count())).OrderByDescending(x => x.Qty))
+                                    {
+                                        <MudChip T="string" Size="Size.Small" Variant="Variant.Filled"
+                                                 Style="@(HT_Web.Components.Shared.ErrorTypes.ChipStyle(g.Code) + (_selectedErrorTypeFilter == g.Code ? " font-weight: 700;" : " opacity: 0.45;"))"
+                                                 OnClick="@(() => ToggleErrorTypeFilter(g.Code))">
+                                            @(HT_Web.Components.Shared.ErrorTypes.Name(g.Code) + " " + g.Qty)
+                                        </MudChip>
+                                    }
+                                </div>
                                 <MudSpacer />
-                                <MudTextField @bind-Value="_errorSearchString"
+                                <MudTextField @bind-Value="_errorSearchString" Class="ml-auto"
                                               Placeholder="Search error details..."
                                               Adornment="Adornment.Start"
                                               Immediate="true"
@@ -692,29 +742,60 @@
                                 <PropertyColumn Property="x => x.WorkerId" Title="Worker ID" />
                                 <PropertyColumn Property="x => x.ErrorType" Title="Error Type">
                                     <CellTemplate>
-                                        <MudChip T="string" Color="@GetErrorColor(context.Item.ErrorType)" Size="Size.Small" Variant="Variant.Filled">
+                                        <MudChip T="string" Style="@HT_Web.Components.Shared.ErrorTypes.ChipStyle(context.Item.ErrorType)" Size="Size.Small" Variant="Variant.Filled">
                                             @GetErrorLabel(context.Item.ErrorType)
                                         </MudChip>
                                     </CellTemplate>
                                 </PropertyColumn>
+                                @if (ShowTmp01)
+                                {
                                 <PropertyColumn Property="x => x.Tmp01" Title="TMP 01" />
+                                }
+                                @if (ShowTmp02)
+                                {
                                 <PropertyColumn Property="x => x.Tmp02" Title="TMP 02" />
+                                }
+                                @if (ShowObject)
+                                {
                                 <PropertyColumn Property="x => x.Object" Title="Object" />
+                                }
+                                @if (ShowWire1)
+                                {
                                 <PropertyColumn Property="x => x.Wire1" Title="Wire 1" />
+                                }
+                                @if (ShowWire2)
+                                {
                                 <PropertyColumn Property="x => x.Wire2" Title="Wire 2" />
+                                }
+                                @if (ShowWay)
+                                {
                                 <PropertyColumn Property="x => x.Way" Title="Way" />
-                                <PropertyColumn Property="x => x.StartDate" Title="Start Date" Format="dd-MM-yyyy HH:mm:ss" />
-                                <PropertyColumn Property="x => x.EndDate" Title="End Date" Format="dd-MM-yyyy HH:mm:ss" />
-                                <PropertyColumn Property="x => x.TimeU" Title="Time U" />
+                                }
+                                <PropertyColumn Property="x => x.StartDate" Title="Start Date" Format="dd/MM/yyyy HH:mm:ss" />
+                                <PropertyColumn Property="x => x.EndDate" Title="End Date" Format="dd/MM/yyyy HH:mm:ss" />
+                                <PropertyColumn Property="x => x.TimeU" Title="Time U">
+                                    <CellTemplate>
+                                        @HT_Web.Components.Shared.DisplayFormat.Duration(context.Item.TimeU)
+                                    </CellTemplate>
+                                </PropertyColumn>
+                                @if (ShowCpv1)
+                                {
                                 <PropertyColumn Property="x => x.CPV1" Title="CPV1" />
+                                }
+                                @if (ShowCpv2)
+                                {
                                 <PropertyColumn Property="x => x.CPV2" Title="CPV2" />
-                                <PropertyColumn Property="x => x.CPV3" Title="CPV3" />
-                                <PropertyColumn Property="x => x.CPV4" Title="CPV4" />
+                                }
+                                @if (ShowCpv3)
+                                {
+                                    <PropertyColumn Property="x => x.CPV3" Title="CPV3" />
+                                }
+                                @if (ShowCpv4)
+                                {
+                                    <PropertyColumn Property="x => x.CPV4" Title="CPV4" />
+                                }
                                 <PropertyColumn Property="x => x.Hostname" Title="Hostname" />
                             </Columns>
-                            <PagerContent>
-                                <MudDataGridPager T="SolvedErrorRecord" />
-                            </PagerContent>
                         </MudDataGrid>
                     }
                 </ChildContent>
@@ -762,6 +843,19 @@
 
     private bool ShowThirdTravelTicket => ProcessHistory.Any(x => !string.IsNullOrWhiteSpace(x.ThirdTravelTicketLabel));
     private bool ShowFourthTravelTicket => ProcessHistory.Any(x => !string.IsNullOrWhiteSpace(x.FourthTravelTicketLabel));
+    private bool ShowVisionColumn => ProcessHistory.Any(x => IsVisionStation(x.Station));
+    private bool ShowCpv3 => Errors.Any(x => !string.IsNullOrWhiteSpace(x.CPV3));
+    private bool ShowCpv4 => Errors.Any(x => !string.IsNullOrWhiteSpace(x.CPV4));
+    private bool ShowSecondLabel => ProcessHistory.Any(x => !string.IsNullOrWhiteSpace(x.SecondLabel));
+    private bool ShowReworkId => ProcessHistory.Any(x => !string.IsNullOrWhiteSpace(x.ReworkId));
+    private bool ShowTmp01 => Errors.Any(x => !string.IsNullOrWhiteSpace(x.Tmp01));
+    private bool ShowTmp02 => Errors.Any(x => !string.IsNullOrWhiteSpace(x.Tmp02));
+    private bool ShowObject => Errors.Any(x => !string.IsNullOrWhiteSpace(x.Object));
+    private bool ShowWire1 => Errors.Any(x => !string.IsNullOrWhiteSpace(x.Wire1));
+    private bool ShowWire2 => Errors.Any(x => !string.IsNullOrWhiteSpace(x.Wire2));
+    private bool ShowWay => Errors.Any(x => !string.IsNullOrWhiteSpace(x.Way));
+    private bool ShowCpv1 => Errors.Any(x => !string.IsNullOrWhiteSpace(x.CPV1));
+    private bool ShowCpv2 => Errors.Any(x => !string.IsNullOrWhiteSpace(x.CPV2));
 
     private Func<TraceabilityRecord, bool> _processQuickFilter => x =>
     {
@@ -814,6 +908,7 @@
             if (_selectedSite == value) return;
             _selectedSite = value;
             AppState.SetSelectedSite(value);
+            SaveTraceabilityState();
             Snackbar.Add($"Selected site: {value}", Severity.Info);
         }
     }
@@ -908,7 +1003,7 @@
         _loadingStep = 1;
         IsLoading = true;
         _loadingTitle = $"Checking {labelType}...";
-        _loadingSubtitle = $"{trimmedInput} � Site {SelectedSite}";
+        _loadingSubtitle = $"{trimmedInput} · Site {SelectedSite}";
         await InvokeAsync(StateHasChanged);
 
         using var cts = new CancellationTokenSource();
@@ -935,11 +1030,21 @@
             _etTests = (historyResult.EtTestWindows ?? new()).OrderBy(x => x.DateBegin).ToList();
             _hasSearched = true;
             IsLoading = false;
+
+            if (ProcessHistory.Count == 0)
+            {
+                _isLoadingErrors = false;
+                SaveTraceabilityState();
+                await InvokeAsync(StateHasChanged);
+                Snackbar.Add($"Harness '{trimmedInput}' was not found on site {SelectedSite}.", Severity.Warning);
+                return;
+            }
+
             _isLoadingErrors = true;
             SaveTraceabilityState();
             await InvokeAsync(StateHasChanged);
 
-            Snackbar.Add($"Process history loaded in {sw.Elapsed.TotalSeconds:0.1}s — checking defects in background...", Severity.Info);
+            Snackbar.Add($"Process history loaded in {sw.Elapsed.TotalSeconds:0.0}s — checking defects in background...", Severity.Info);
 
             Errors = await TraceabilityService.SearchErrorsAsync(request, ProcessHistory, historyResult.ErrorSearchKeys, historyResult.EtTestWindows);
             _isLoadingErrors = false;
@@ -947,11 +1052,11 @@
 
             if (Errors.Count > 0)
             {
-                Snackbar.Add($"{Errors.Count} defect(s) detected ({sw.Elapsed.TotalSeconds:0.1}s total)", Severity.Warning);
+                Snackbar.Add($"{Errors.Count} defect(s) detected ({sw.Elapsed.TotalSeconds:0.0}s total)", Severity.Warning);
             }
             else
             {
-                Snackbar.Add($"Harness conformant ({ProcessHistory.Count} steps, {sw.Elapsed.TotalSeconds:0.1}s total)", Severity.Success);
+                Snackbar.Add($"Harness conformant ({ProcessHistory.Count} steps, {sw.Elapsed.TotalSeconds:0.0}s total)", Severity.Success);
             }
         }
         catch (Exception ex)
@@ -974,7 +1079,7 @@
             await Task.Delay(600, token);
             _loadingStep = 2;
             _loadingTitle = "Collecting Process History...";
-            _loadingSubtitle = $"Querying {labelType}: {value}";
+            _loadingSubtitle = $"Loading {labelType}: {value}";
             await InvokeAsync(StateHasChanged);
 
             await Task.Delay(800, token);
@@ -1034,38 +1139,9 @@
         return s == "Y" || s == "YES" || s == "TRUE" || s == "1" || s == "OUI";
     }
 
-    private static Color GetErrorColor(int errorType) => errorType switch
-    {
-        0 or 2 or 4 or 6 or 9 or 11 => Color.Error,
-        1 or 3 or 5 or 7 or 8 => Color.Warning,
-        10 => Color.Info,
-        _ => Color.Default
-    };
+    private static string GetErrorHexColor(int errorType) => HT_Web.Components.Shared.ErrorTypes.Hex(errorType);
 
-    private static string GetErrorHexColor(int errorType) => errorType switch
-    {
-        0 or 2 or 4 or 6 or 9 or 11 => "#EF4444",
-        1 or 3 or 5 or 7 or 8 => "#F59E0B",
-        10 => "#3B82F6",
-        _ => "#64748B"
-    };
-
-    private static string GetErrorLabel(int errorType) => errorType switch
-    {
-        0 => "Missing Detection (0)",
-        1 => "Extra Detection (1)",
-        2 => "Missing Connector (2)",
-        3 => "Extra Connector (3)",
-        4 => "Short Through Diode (4)",
-        5 => "Open In Diode (5)",
-        6 => "Diode Inverted (6)",
-        7 => "Inversion (7)",
-        8 => "Possible Inversion (8)",
-        9 => "Short-circuit (9)",
-        10 => "No Continuity (10)",
-        11 => "Bad End (11)",
-        _ => $"Type {errorType}"
-    };
+    private static string GetErrorLabel(int errorType) => HT_Web.Components.Shared.ErrorTypes.Name(errorType);
 
     private static bool IsVisionStation(string? station)
     {

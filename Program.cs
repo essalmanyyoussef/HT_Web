@@ -16,6 +16,8 @@ builder.Services.AddScoped<SqlConnectionFactory>();
 builder.Services.AddScoped<ApplicationState>();
 builder.Services.AddScoped<AuthenticationApiService>();
 builder.Services.AddScoped<IUserAccessService, UserAccessService>();
+// Singleton on purpose: its SemaphoreSlim must be shared by all users/circuits.
+builder.Services.AddSingleton<AppPermissionsService>();
 
 builder.Services.AddScoped<ITraceabilityRepository,
     TraceabilityRepository>();
