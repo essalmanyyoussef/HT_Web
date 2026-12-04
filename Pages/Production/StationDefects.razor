@@ -433,20 +433,12 @@
                             </div>
                         </div>
                     </div>
-                    @if (_trendSeries.Count > 0 && _trendLabels.Length > 0)
-                    {
-                        <MudChart T="double" ChartOptions="@_chartOptions" ChartType="@_trendChartType" ChartSeries="@_trendSeries" ChartLabels="@_trendLabels" Width="100%" Height="260px" />
-                        <div class="data-pill-strip">
-                            @foreach (var item in _trendItems)
-                            {
-                                <span class="data-pill">
-                                    <strong>@item.Label</strong>
-                                    <span>@item.Qty.ToString("N0")</span>
-                                    <span style="opacity: 0.65;">(@item.SharePercent.ToString("0.0")%)</span>
-                                </span>
-                            }
-                        </div>
-                    }
+                    @if (_trendItems.Count > 0)
+ {
+ <ValueBars Points="@TrendPoints" LineMode="@(_trendChartType == ChartType.Line)" ShowPercents="true"
+ TotalLabel="Total defects" AvgLabel="Average per period" PeakLabel="Peak" SlowLabel="Slowest"
+ ShareSuffix="of the period" LegendLabel="Defects" PeakLegendLabel="Peak" AvgLegendLabel="Average" />
+ }
                     else
                     {
                         <div class="pa-8 text-center text-muted">No defects found in selected range.</div>
@@ -475,25 +467,14 @@
                         <div class="d-flex justify-center my-1 hide-chart-legend">
                             @if (_typeChartType == ChartType.Bar)
                             {
-                                <MudChart T="double" ChartOptions="@HT_Web.Components.Shared.ChartTheme.ValueBars" ChartType="ChartType.Bar" ChartSeries="@_typeBarSeries" ChartLabels="@_typeShortLabels" Width="100%" Height="230px" />
+                                <ValueBars Points="@BarPts" Colors="@_typeColors" ShowStats="false" ShowLegend="false" ShowAverage="false" ShowPercents="true" />
                             }
                             else
                             {
                                 <HT_Web.Components.Shared.DonutChart Labels="@_typeShortLabels" Values="@_typeValues" Colors="@_typeColors" Donut="@(_typeChartType == ChartType.Donut)" />
                             }
                         </div>
-                        <div class="data-pill-strip">
-                            @for (int i = 0; i < _typeItems.Count; i++)
-                            {
-                                var item = _typeItems[i];
-                                <span class="data-pill">
-                                    <span class="data-pill-dot" style="@($"background: {_typeColors[i]};")"></span>
-                                    <strong>@item.Label</strong>
-                                    <span>@item.Qty.ToString("N0")</span>
-                                    <span style="opacity: 0.7;">(@item.SharePercent.ToString("0.0")%)</span>
-                                </span>
-                            }
-                        </div>
+                        
                     }
                     else
                     {
@@ -785,6 +766,7 @@
     private string _trendMode = "HOUR";
     private ChartType _trendChartType = ChartType.Bar;
     private List<ProductionBucketItem> _trendItems = new();
+ private List<ValueBars.BarPoint> TrendPoints => _trendItems.Select(t => new ValueBars.BarPoint(t.Label, t.Qty)).ToList();
     private List<ChartSeries<double>> _trendSeries = new();
     private string[] _trendLabels = Array.Empty<string>();
 
@@ -796,6 +778,7 @@
     private string[] _typeChartLabels = Array.Empty<string>();
     private string[] _typeShortLabels = Array.Empty<string>();
     private List<ChartSeries<double>> _typeBarSeries = new();
+ private List<ValueBars.BarPoint> BarPts => _typeShortLabels.Take(_typeValues.Length).Select((l, i) => new ValueBars.BarPoint(l, _typeValues[i])).ToList();
 
     // Hostname Finder Modal
     private bool _showHostnameFinder = false;

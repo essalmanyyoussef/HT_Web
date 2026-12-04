@@ -82,12 +82,9 @@
                     </CardHeaderContent>
                 </MudCardHeader>
                 <MudCardContent>
-                    <MudChart T="double" ChartOptions="@_chartOptions"
-                              ChartType="ChartType.Bar"
-                              ChartSeries="@_hourlySeries"
-                              ChartLabels="@_hourLabels"
-                              Width="100%"
-                              Height="280px" />
+                    <ValueBars Points="@HourlyPoints" ShowPercents="false"
+ TotalLabel="Total scanned" AvgLabel="Average per hour" PeakLabel="Peak" SlowLabel="Slowest"
+ ShareSuffix="of the day" LegendLabel="Harnesses scanned" />
                 </MudCardContent>
             </MudCard>
         </MudItem>
@@ -109,7 +106,10 @@
 </MudStack>
 
 @code {
-    private readonly ChartOptions _chartOptions = new() { ChartPalette = HT_Web.Components.Shared.ChartTheme.Palette };
+     private readonly ChartOptions _chartOptions = new() { ChartPalette = HT_Web.Components.Shared.ChartTheme.Palette };
+ private List<ValueBars.BarPoint> HourlyPoints => _hourLabels
+ .Select((h, i) => new ValueBars.BarPoint(h, (int)(_hourlySeries[0].Data[i].Y + _hourlySeries[1].Data[i].Y)))
+ .ToList();
     private readonly string[] _hourLabels = { "06:00", "08:00", "10:00", "12:00", "14:00", "16:00" };
     private readonly List<ChartSeries<double>> _hourlySeries = new()
     {

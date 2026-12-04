@@ -11,7 +11,7 @@ public static class PlantNames
         {
             ["K1"] = ("KENITRA 1", "MOROCCO"),
             ["K2"] = ("KENITRA 2", "MOROCCO"),
-            ["MFZ"] = ("MFZ", "MOROCCO"),
+            ["MFZ"] = ("KENITRA MFZ", "MOROCCO"),
             ["AA"] = ("AIN AOUDA", "MOROCCO"),
             ["Skirat"] = ("SKHIRAT", "MOROCCO"),
             ["Monastir"] = ("MONASTIR", "TUNISIA"),

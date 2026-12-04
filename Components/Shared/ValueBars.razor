@@ -1,0 +1,210 @@
+<style> 
+.vb-wrap { width: 100%; font-family: var(--mud-typography-default-family, "Segoe UI", "Roboto", sans-serif); } 
+.vb-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 6px 0 12px; } 
+@@media (max-width: 900px) { .vb-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } } 
+.vb-st { border: 1px solid var(--mud-palette-divider); border-radius: 12px; padding: 10px 14px; background: var(--mud-palette-background-gray); } 
+.vb-st small { display: block; font-size: .72rem; color: var(--mud-palette-text-secondary); } 
+.vb-st b { display: block; font-size: 1.25rem; font-weight: 600; margin: 2px 0; line-height: 1.3; } 
+.vb-g b { color: #594AE2; } 
+.vb-w b { color: #B45309; } 
+.vb-svg { display: block; width: 100%; height: auto; } 
+.vb-ax { font-size: 11.5px; fill: var(--mud-palette-text-secondary); } 
+.vb-pc { font-size: 10px; fill: var(--mud-palette-text-disabled); } 
+.vb-lbl { font-size: 11px; font-weight: 600; fill: var(--mud-palette-text-primary); } 
+.vb-grid { stroke: var(--mud-palette-lines-default); } 
+.vb-avg { stroke: #94A3B8; stroke-dasharray: 5 4; } 
+.vb-lead { border: 1px solid var(--mud-palette-divider); border-radius: 12px; padding: 8px 12px; background: var(--mud-palette-background-gray); font-size: .78rem; color: var(--mud-palette-text-secondary); margin: 4px 0 10px; } 
+.vb-lead b { color: var(--mud-palette-text-primary); } 
+.vb-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .72rem; color: var(--mud-palette-text-secondary); margin-top: 6px; } 
+.vb-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: middle; } 
+.vb-legend i.vb-dash { width: 18px; height: 0; border-top: 2px dashed #94A3B8; border-radius: 0; background: none; } 
+</style> 
+
+@* Labeled bars (or line) with highlight boxes: total, average, peak and slowest. 
+Display only. It never changes the data it is given. *@ 
+@using System.Globalization 
+
+@if (_pts.Count > 0) 
+{ 
+var ci = CultureInfo.InvariantCulture; 
+<div class="vb-wrap"> 
+@if (ShowStats) 
+{ 
+<div class="vb-stats"> 
+<div class="vb-st vb-g"><small>@TotalLabel</small><b>@_total.ToString("N0", ci)</b></div> 
+<div class="vb-st"><small>@AvgLabel</small><b>@_avg.ToString("N1", ci)</b></div> 
+<div class="vb-st vb-g"><small>@PeakLabel</small><b>@_pk.Qty.ToString("N0", ci)</b><small>@_pk.Label &middot; @Pct(_pk.Qty) @ShareSuffix</small></div> 
+<div class="vb-st vb-w"><small>@SlowLabel</small><b>@_sl.Qty.ToString("N0", ci)</b><small>@_sl.Label &middot; @Pct(_sl.Qty) @ShareSuffix</small></div> 
+</div> 
+} 
+@if (LeaderContent is not null) 
+{ 
+<div class="vb-lead">@LeaderContent</div> 
+} 
+@{ 
+var hasSub = _pts.Any(p => !string.IsNullOrEmpty(p.Sub)); 
+double W = 1180, L = 44, R = 8, T = 30; 
+var slant = _pts.Count >= 6 && _pts.Any(q => q.Label.Length > 7);
+ double B = (ShowPercents ? (hasSub ? 76 : 60) : (hasSub ? 60 : 44)) + (slant ? 38 : 0); 
+double H = (ShowPercents ? (hasSub ? 332 : 316) : (hasSub ? 316 : 300)) + (slant ? 38 : 0); 
+var n = _pts.Count; 
+double pw = (W - L - R) / n, bw = Math.Min(pw * 0.6, 64); 
+var step = NiceStep(_pk.Qty); 
+var mx = Math.Max(step, Math.Ceiling(_pk.Qty * 1.05 / step) * step); 
+Func<double, double> Y = v => T + (H - T - B) * (1 - v / mx); 
+var many = n > 12; 
+} 
+<svg viewBox="@($"0 0 {F(W)} {F(H)}")" class="vb-svg" role="img" aria-label="@LegendLabel"> 
+@for (double g = 0; g <= mx + 0.1; g += step) 
+{ 
+<g> 
+<line x1="@F(L)" x2="@F(W - R)" y1="@F(Y(g))" y2="@F(Y(g))" class="vb-grid" /> 
+<text class="vb-ax" x="@F(L - 8)" y="@F(Y(g) + 4)" text-anchor="end">@Ax(g)</text> 
+</g> 
+} 
+@if (n > 1 && ShowAverage) 
+{ 
+<line x1="@F(L)" x2="@F(W - R)" y1="@F(Y(_avg))" y2="@F(Y(_avg))" class="vb-avg" /> 
+} 
+@if (LineMode) 
+{ 
+<polyline fill="none" stroke="#594AE2" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" 
+points="@string.Join(" ", _pts.Select((p, i) => F(L + i * pw + pw / 2) + "," + F(Y(p.Qty))))" /> 
+} 
+@for (int i = 0; i < n; i++) 
+{ 
+var p = _pts[i]; 
+var x = L + i * pw + (pw - bw) / 2; 
+var cx = x + bw / 2; 
+var col = _colors is not null ? _colors[i % _colors.Length] : (i == _pki ? "#3B2FC9" : "#594AE2"); 
+<g> 
+<title>@p.Label: @p.Qty.ToString("N0", ci) (@Pct(p.Qty))</title> 
+@if (LineMode) 
+{ 
+<circle cx="@F(cx)" cy="@F(Y(p.Qty))" r="4" fill="@col" stroke="#fff" stroke-width="1.2" /> 
+<rect x="@F(L + i * pw)" y="@F(T)" width="@F(pw)" height="@F(H - T - B)" fill="transparent" /> 
+} 
+else 
+{ 
+<rect x="@F(x)" y="@F(Y(p.Qty))" width="@F(bw)" height="@F(Math.Max(Y(0) - Y(p.Qty), 1.5))" rx="3" fill="@col" /> 
+} 
+@if (pw >= 22) 
+{ 
+<g> 
+<text class="vb-lbl" x="@F(cx)" y="@F(Y(p.Qty) - 7)" text-anchor="middle" style="@(i == _pki && _colors is null ? "fill:#3B2FC9" : "")">@(many ? K(p.Qty) : p.Qty.ToString("N0", ci))</text> 
+</g> 
+} 
+</g> 
+<g> 
+@if (slant)
+ {
+ <g>
+ @if (ShowPercents)
+ {
+ <g><text class="vb-pc" x="@F(cx)" y="@F(H - B + 15)" text-anchor="middle">@Pct(p.Qty)</text></g>
+ }
+ <text class="vb-ax" transform="@($"translate({F(cx + 5)},{F(H - B + 30)}) rotate(-38)")" text-anchor="end" style="font-weight:600;fill:var(--mud-palette-text-primary)">@(p.Label.Length > 17 ? p.Label.Substring(0, 16) + ".." : p.Label)</text>
+ </g>
+ }
+ else
+ {
+ <g><text class="vb-ax" x="@F(cx)" y="@F(H - B + 16)" text-anchor="middle" style="font-weight:600;fill:var(--mud-palette-text-primary)">@p.Label</text></g>
+ } 
+@if (hasSub) 
+{ 
+<g> 
+<text class="vb-pc" x="@F(cx)" y="@F(H - B + 30)" text-anchor="middle">@p.Sub</text> 
+</g> 
+} 
+@if (ShowPercents && !slant) 
+{ 
+<g> 
+<text class="vb-pc" x="@F(cx)" y="@F(H - B + (hasSub ? 46 : 32))" text-anchor="middle">@Pct(p.Qty)</text> 
+</g> 
+} 
+</g> 
+} 
+</svg> 
+@if (ShowLegend) 
+{ 
+<div class="vb-legend"> 
+<span><i style="background:@(_colors is not null ? _colors[0] : "#594AE2")"></i>@LegendLabel</span> 
+@if (_colors is null) 
+{ 
+<span><i style="background:#3B2FC9"></i>@PeakLegendLabel</span> 
+} 
+@if (n > 1 && ShowAverage) 
+{ 
+<span><i class="vb-dash"></i>@AvgLegendLabel (@_avg.ToString("N0", ci))</span> 
+} 
+</div> 
+} 
+</div> 
+} 
+
+@code { 
+public sealed record BarPoint(string Label, double Qty, string? Sub = null); 
+
+// One point per bar, in display order. 
+[Parameter] public IReadOnlyList<BarPoint> Points { get; set; } = Array.Empty<BarPoint>(); 
+// Draw a line with points instead of bars. 
+[Parameter] public bool LineMode { get; set; } 
+// Show each bar's share of the total under its label. 
+[Parameter] public bool ShowPercents { get; set; } 
+// Show the four highlight boxes above the chart. 
+[Parameter] public bool ShowStats { get; set; } = true; 
+[Parameter] public string TotalLabel { get; set; } = "Total"; 
+[Parameter] public string AvgLabel { get; set; } = "Average"; 
+[Parameter] public string PeakLabel { get; set; } = "Peak"; 
+[Parameter] public string SlowLabel { get; set; } = "Slowest"; 
+[Parameter] public string ShareSuffix { get; set; } = "of the period"; 
+[Parameter] public string LegendLabel { get; set; } = "Quantity"; 
+[Parameter] public string PeakLegendLabel { get; set; } = "Peak"; 
+[Parameter] public string AvgLegendLabel { get; set; } = "Average"; 
+// Per-bar colors (comparison cards). When set, the peak bar is not darkened. 
+[Parameter] public string[]? Colors { get; set; } 
+[Parameter] public bool ShowAverage { get; set; } = true; 
+[Parameter] public bool ShowLegend { get; set; } = true; 
+// Optional summary line between the stats and the chart. 
+[Parameter] public RenderFragment? LeaderContent { get; set; } 
+
+private List<BarPoint> _pts = new(); 
+private double _total; 
+private double _avg; 
+private int _pki; 
+private int _sli; 
+private BarPoint _pk = new("", 0); 
+private BarPoint _sl = new("", 0); 
+private string[]? _colors; 
+
+protected override void OnParametersSet() 
+{ 
+_pts = Points.ToList(); 
+if (_pts.Count == 0) return; 
+_total = _pts.Sum(p => p.Qty); 
+_avg = _total / _pts.Count; 
+_pki = 0; 
+_sli = 0; 
+for (int i = 1; i < _pts.Count; i++) 
+{ 
+if (_pts[i].Qty > _pts[_pki].Qty) _pki = i; 
+if (_pts[i].Qty < _pts[_sli].Qty) _sli = i; 
+} 
+_pk = _pts[_pki]; 
+_sl = _pts[_sli]; 
+_colors = Colors is { Length: > 0 } ? Colors : null; 
+} 
+
+private string Pct(double v) => _total > 0 ? (v * 100.0 / _total).ToString("0.0", CultureInfo.InvariantCulture) + "%" : "0%"; 
+private static string F(double v) => v.ToString("0.#", CultureInfo.InvariantCulture); 
+private static string K(double v) => v >= 1000 ? (v / 1000.0).ToString("0.0", CultureInfo.InvariantCulture) + "k" : v.ToString("0", CultureInfo.InvariantCulture); 
+private static string Ax(double v) => v >= 1000 ? (v / 1000.0).ToString("0.#", CultureInfo.InvariantCulture) + "k" : v.ToString("0", CultureInfo.InvariantCulture); 
+
+private static double NiceStep(double max) 
+{ 
+foreach (var s in new double[] { 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000, 500000, 1000000 }) 
+if (max / s <= 4) return s; 
+return 1000000; 
+} 
+} 
+

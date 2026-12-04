@@ -50,24 +50,6 @@
         background: linear-gradient(180deg, rgba(10, 37, 64, 0.06) 0%, rgba(10, 37, 64, 0.02) 100%);
         border-bottom: 2px solid var(--mud-palette-primary);
     }
-    .report-pill-strip {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-        margin-top: 12px;
-        padding-top: 10px;
-        border-top: 1px dashed var(--mud-palette-divider);
-    }
-    .report-pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        padding: 4px 10px;
-        border-radius: 999px;
-        font-size: 0.74rem;
-        background: rgba(15, 23, 42, 0.04);
-        border: 1px solid var(--mud-palette-divider);
-    }
 </style>
 
 <MudStack Spacing="4">
@@ -120,9 +102,9 @@
                                DateFormat="dd/MM/yyyy" />
             </MudItem>
             <MudItem xs="12" sm="4" md="3">
-                <MudSelect T="string" @bind-Value="_selectedSite" ToStringFunc="@PlantNames.DisplayOrAll" Label="Site Scope" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
+                <MudSelect T="string" @bind-Value="_selectedSite" ToStringFunc="@PlantNames.DisplayOrAll" Label="Plant Scope" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
                            Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Rounded.LocationOn">
-                    <MudSelectItem T="string" Value="@("ALL")">All Authorized Sites (@AvailableSites.Count)</MudSelectItem>
+                    <MudSelectItem T="string" Value="@("ALL")">All Authorized Plants (@AvailableSites.Count)</MudSelectItem>
                     @foreach (var site in AvailableSites)
                     {
                         <MudSelectItem T="string" Value="@site"><PlantName Value="@site" /></MudSelectItem>
@@ -197,7 +179,7 @@
                 <MudPaper Elevation="0" Class="pa-4 bento-card">
                     <div class="d-flex justify-space-between align-start">
                         <div>
-                            <MudText Typo="Typo.overline" Color="Color.Secondary">Sites Searched</MudText>
+                            <MudText Typo="Typo.overline" Color="Color.Secondary">Plants Searched</MudText>
                             <MudText Typo="Typo.h4" Class="font-weight-bold mt-1" Color="Color.Info">
                                 @_stats.SiteStats.Count <span style="font-size: 1rem; opacity: 0.6;">/ @AvailableSites.Count</span>
                             </MudText>
@@ -256,21 +238,12 @@
 
                     @if (_dailySeries.Count > 0 && _dailyLabels.Length > 0)
                     {
-                        <MudChart T="double" ChartOptions="@_chartOptions"
-                                  ChartType="@_dailyChartType"
-                                  ChartSeries="@_dailySeries"
-                                  ChartLabels="@_dailyLabels"
-                                  Width="100%"
-                                  Height="300px" />                        <div class="report-pill-strip">
-                            @foreach (var d in _stats.DailyStats)
-                            {
-                                <span class="report-pill">
-                                    <strong>@d.Date.ToString("dd/MM")</strong>
-                                    <span>@d.TotalCount searches</span>
-                                    <span style="opacity: 0.65;">(@d.DistinctUsersCount users)</span>
-                                </span>
-                            }
-                        </div>
+                        <MudChart T="double" ChartOptions="@DailyOptions"
+ ChartType="@_dailyChartType"
+ ChartSeries="@_dailySeries"
+ ChartLabels="@_dailyLabels"
+ Width="100%"
+ Height="300px" />
                     }
                     else
                     {
@@ -284,7 +257,7 @@
                 <MudPaper Elevation="0" Class="pa-4 bento-card" Style="height: 100%;">
                     <div class="d-flex flex-wrap justify-space-between align-center gap-2 mb-3">
                         <div>
-                            <MudText Typo="Typo.subtitle1" Class="font-weight-bold">Searches by Site</MudText>
+                            <MudText Typo="Typo.subtitle1" Class="font-weight-bold">Searches by Plant</MudText>
                             <MudText Typo="Typo.caption" Color="Color.Secondary">Distribution by plant</MudText>
                         </div>
                         <div class="chart-toggle-group">
@@ -302,31 +275,14 @@
                         {
                             @if (_siteChartType == ChartType.Bar)
                             {
-                                <MudChart T="double" ChartOptions="@HT_Web.Components.Shared.ChartTheme.ValueBars"
-                                          ChartType="ChartType.Bar"
-                                          ChartSeries="@_siteBarSeries"
-                                          ChartLabels="@_siteLabels"
-                                          Width="100%"
-                                          Height="260px" />
+                                <ValueBars Points="@BarPts" Colors="@HT_Web.Components.Shared.ChartTheme.Palette" ShowStats="false" ShowLegend="false" ShowAverage="false" ShowPercents="true" />
                             }
                             else
                             {
                                 <HT_Web.Components.Shared.DonutChart Labels="@_siteLabels" Values="@_siteValues" Donut="@(_siteChartType == ChartType.Donut)" />
                             }
                         }                    </div>
-                    @if (_stats.SiteStats.Count > 0)
-                    {
-                        <div class="report-pill-strip">
-                            @foreach (var s in _stats.SiteStats)
-                            {
-                                <span class="report-pill">
-                                    <strong><PlantName Value="@s.Site" /></strong>
-                                    <span>@s.TotalCount</span>
-                                    <span style="opacity: 0.7;">(@s.SharePercent.ToString("0.0")%)</span>
-                                </span>
-                            }
-                        </div>
-                    }
+                    
                     <div class="d-none">
                         else
                         {
@@ -354,15 +310,12 @@
                         </div>
                     </div>
 
-                    @if (_hourlySeries.Count > 0 && _hourlyLabels.Length > 0)
-                    {
-                        <MudChart T="double" ChartOptions="@_chartOptions"
-                                  ChartType="@_hourlyChartType"
-                                  ChartSeries="@_hourlySeries"
-                                  ChartLabels="@_hourlyLabels"
-                                  Width="100%"
-                                  Height="250px" />
-                    }
+                    @if (_stats.TotalSearches > 0)
+ {
+ <ValueBars Points="@HourlyPoints" LineMode="@(_hourlyChartType == ChartType.Line)" ShowPercents="true"
+ TotalLabel="Total searches" AvgLabel="Average per hour" PeakLabel="Peak" SlowLabel="Slowest"
+ ShareSuffix="of the day" LegendLabel="Searches" />
+ }
                     else
                     {
                         <div class="pa-8 text-center text-muted">No hourly breakdown available.</div>
@@ -372,7 +325,7 @@
 
             <MudItem xs="12" md="7">
                 <MudPaper Elevation="0" Class="pa-4 bento-card" Style="height: 100%;">
-                    <MudText Typo="Typo.subtitle1" Class="font-weight-bold">Site Activity Breakdown</MudText>
+                    <MudText Typo="Typo.subtitle1" Class="font-weight-bold">Plant Activity Breakdown</MudText>
                     <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mb-3 d-block">
                         Searches and active users per plant.
                     </MudText>
@@ -385,7 +338,7 @@
                                  Class="compact-grid" Virtualize="true" FixedHeader="true" Height="500px"
                                  Elevation="0">
                         <Columns>
-                            <PropertyColumn Property="x => x.Site" Title="Site">
+                            <PropertyColumn Property="x => x.Site" Title="Plant">
                                 <CellTemplate>
                                     <MudChip T="string" Size="Size.Small" Color="Color.Primary" Variant="Variant.Outlined"><PlantName Value="@context.Item.Site" /></MudChip>
                                 </CellTemplate>
@@ -429,8 +382,13 @@
     private double[] _siteValues = Array.Empty<double>();
     private string[] _siteLabels = Array.Empty<string>();
     private List<ChartSeries<double>> _siteBarSeries = new();
+ private List<ValueBars.BarPoint> BarPts => _siteLabels.Take(_siteValues.Length).Select((l, i) => new ValueBars.BarPoint(l, _siteValues[i])).ToList();
 
-    private readonly ChartOptions _chartOptions = new() { ChartPalette = HT_Web.Components.Shared.ChartTheme.Palette };
+     private readonly ChartOptions _chartOptions = new() { ChartPalette = HT_Web.Components.Shared.ChartTheme.Palette };
+ private MudBlazor.Charts.IChartOptions DailyOptions => _dailyChartType == ChartType.Bar ? HT_Web.Components.Shared.ChartTheme.ValueBars : _chartOptions;
+ private List<ValueBars.BarPoint> HourlyPoints => Enumerable.Range(0, 24)
+ .Select(h => new ValueBars.BarPoint($"{h:00}h", _stats.HourlyStats.FirstOrDefault(x => x.Hour == h)?.TotalCount ?? 0))
+ .ToList();
     private List<string> AvailableSites => AppState.CurrentUser?.AccessibleSites ?? new List<string>();
 
     private DailyTrackingStat? PeakDay => _stats.DailyStats

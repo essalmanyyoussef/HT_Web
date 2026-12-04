@@ -496,20 +496,12 @@
                     {
                         <DailyTrend Days="@_trendDays" View="@_trendView" LineMode="@(_trendChartType == ChartType.Line)" />
                     }
-                    else if (_trendSeries.Count > 0 && _trendLabels.Length > 0)
-                    {
-                        <MudChart T="double" ChartOptions="@_chartOptions" ChartType="@_trendChartType" ChartSeries="@_trendSeries" ChartLabels="@_trendLabels" Width="100%" Height="270px" />
-                        <div class="data-pill-strip">
-                            @foreach (var item in _trendItems)
-                            {
-                                <span class="data-pill">
-                                    <strong>@item.Label</strong>
-                                    <span>@item.Qty.ToString("N0")</span>
-                                    <span style="opacity: 0.65;">(@item.SharePercent.ToString("0.0")%)</span>
-                                </span>
-                            }
-                        </div>
-                    }
+                    else if (_trendItems.Count > 0)
+ {
+ <ValueBars Points="@HourPoints" LineMode="@(_trendChartType == ChartType.Line)" ShowPercents="true"
+ TotalLabel="Total produced" AvgLabel="Average per active hour" PeakLabel="Peak hour" SlowLabel="Slowest hour"
+ ShareSuffix="of the day" LegendLabel="Produced quantity" PeakLegendLabel="Peak hour" AvgLegendLabel="Average per active hour" />
+ }
                     else
                     {
                         <div class="pa-10 text-center text-muted">No ET production found for these filters.</div>
@@ -550,7 +542,7 @@
                         <div class="d-flex justify-center my-1">
                             @if (_breakdownChartType == ChartType.Bar)
                             {
-                                <MudChart T="double" ChartOptions="@HT_Web.Components.Shared.ChartTheme.ValueBars" ChartType="ChartType.Bar" ChartSeries="@_breakdownBarSeries" ChartLabels="@_breakdownShortLabels" Width="100%" Height="230px" />
+                                <ValueBars Points="@BarPts" Colors="@HT_Web.Components.Shared.ChartTheme.Palette" ShowStats="false" ShowLegend="false" ShowAverage="false" ShowPercents="true" />
                             }
                             else
                             {
@@ -601,27 +593,13 @@
                     </div>
 
                     @if (_compareItems.Count > 0)
-                    {
-                        <MudGrid Spacing="2" Class="mb-3">
-                            @for (int i = 0; i < _compareItems.Count; i++)
-                            {
-                                var item = _compareItems[i];
-                                <MudItem xs="6" sm="4">
-                                    <div class="compare-tile">
-                                        <div class="d-flex justify-space-between align-center">
-                                            <MudText Typo="Typo.caption" Class="font-weight-bold" Style="@($"color: {GetPaletteColor(i)};")">@item.Label</MudText>
-                                            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined">@($"{item.SharePercent:0.0}%")</MudChip>
-                                        </div>
-                                        <MudText Typo="Typo.h5" Class="font-weight-bold mt-1">@item.Qty.ToString("N0")</MudText>
-                                        <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block">@item.Subtitle</MudText>
-                                        <MudProgressLinear Value="@item.SharePercent" Color="Color.Primary" Rounded="true" Size="Size.Small" Class="mt-2" />
-                                    </div>
-                                </MudItem>
-                            }
-                        </MudGrid>
-
-                        <MudChart T="double" ChartOptions="@HT_Web.Components.Shared.ChartTheme.ValueBars" ChartType="ChartType.Bar" ChartSeries="@_compareBarSeries" ChartLabels="@_compareLabels" Width="100%" Height="210px" />
-                    }
+ {
+ <ValueBars Points="@ComparePoints" Colors="@Palette" ShowStats="false" ShowLegend="false" ShowAverage="false" ShowPercents="true" ShareSuffix="of the period">
+ <LeaderContent>
+ Leader: <span style="color: @GetPaletteColor(LeaderIndex); font-weight: 600;">@(_compareItems[LeaderIndex].Label)</span> with <b>@(_compareItems[LeaderIndex].Qty.ToString("N0"))</b> pieces (<b>@(_compareItems[LeaderIndex].SharePercent.ToString("0.0"))%</b> of the period). The grey figure under each name is its share.
+ </LeaderContent>
+ </ValueBars>
+ }
                     else
                     {
                         <div class="pa-8 text-center text-muted">No comparison data available.</div>
@@ -777,7 +755,7 @@
     private const string TrendViewKey = "ht.prodTrendView";
 
     private string TrendSubtitle => _trendMode != "DAY" || _trendDays.Count == 0
-        ? "Values are shown below the chart."
+        ? "Value on each bar. The grey figure under each hour is its share of the day."
         : _trendView switch
         {
             "CAL" => "Each square is one day. Darker means more produced. Amber means a low day.",
@@ -785,6 +763,7 @@
             _ => "Weekly summary below. Hover a bar for the exact value."
         };
     private List<ProductionBucketItem> _trendItems = new();
+ private List<ValueBars.BarPoint> HourPoints => _trendItems.Select(t => new ValueBars.BarPoint(t.Label, t.Qty)).ToList();
     private List<ChartSeries<double>> _trendSeries = new();
     private string[] _trendLabels = Array.Empty<string>();
 
@@ -796,10 +775,13 @@
     private string[] _breakdownChartLabels = Array.Empty<string>();
     private string[] _breakdownShortLabels = Array.Empty<string>();
     private List<ChartSeries<double>> _breakdownBarSeries = new();
+ private List<ValueBars.BarPoint> BarPts => _breakdownShortLabels.Take(_breakdownValues.Length).Select((l, i) => new ValueBars.BarPoint(l, _breakdownValues[i])).ToList();
 
     // Comparison (Shifts / Lines)
     private string _compareMode = "SHIFT";
     private List<ProductionBucketItem> _compareItems = new();
+ private List<ValueBars.BarPoint> ComparePoints => _compareItems.Select(c => new ValueBars.BarPoint(c.Label, c.Qty, c.Subtitle)).ToList();
+ private int LeaderIndex { get { var k = 0; for (var i = 1; i < _compareItems.Count; i++) { if (_compareItems[i].Qty > _compareItems[k].Qty) k = i; } return k; } }
     private string[] _compareLabels = Array.Empty<string>();
     private List<ChartSeries<double>> _compareBarSeries = new();
 

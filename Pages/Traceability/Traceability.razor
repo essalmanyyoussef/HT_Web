@@ -154,27 +154,47 @@
     .ed-label { font-size: 0.68rem; letter-spacing: 0.03em; color: #94A3B8; font-family: var(--mud-typography-default-family, "Segoe UI", "Roboto", sans-serif); }
     .ed-title { font-weight: 600; font-family: var(--mud-typography-default-family, "Segoe UI", "Roboto", sans-serif); }
     .dv-wrap { width: 100%; overflow-x: auto; }
-    .dv-wrap svg { display: block; width: 100%; min-width: 760px; height: auto; font-family: var(--mud-typography-default-family, "Segoe UI", "Roboto", sans-serif); }
+    .dv-wrap svg { display: block; width: 100%; max-width: 900px; margin: 0 auto; min-width: 0; height: auto; font-family: var(--mud-typography-default-family, "Segoe UI", "Roboto", sans-serif); }
     .dv-card { cursor: pointer; }
     .dv-bg { fill: var(--mud-palette-surface); stroke: var(--mud-palette-divider); stroke-width: 1; }
     .dv-card:hover .dv-bg { stroke: #94A3B8; }
     .dv-sel .dv-bg { stroke: var(--mud-palette-primary); stroke-width: 2; }
-    .dv-name { font-size: 14px; font-weight: 600; fill: var(--mud-palette-text-primary); }
-    .dv-qty { font-size: 22px; font-weight: 600; }
-    .dv-pct { font-size: 14px; font-weight: 500; fill: var(--mud-palette-text-secondary); }
-    .dv-tot { font-size: 28px; font-weight: 600; fill: var(--mud-palette-text-primary); }
-    .dv-cap { font-size: 10px; letter-spacing: .06em; fill: var(--mud-palette-text-secondary); }
+    .dv-name { font-size: 12px; font-weight: 400; fill: var(--mud-palette-text-primary); }
+ .dv-qty { font-size: 18px; font-weight: 400; font-variant-numeric: tabular-nums; }
+ .dv-pct { font-size: 11px; font-weight: 500; fill: var(--mud-palette-text-secondary); }
+ .dv-tot { font-size: 34px; font-weight: 300; fill: var(--mud-palette-text-primary); }
+ .dv-cap { font-size: 9.5px; font-weight: 600; letter-spacing: .22em; fill: var(--mud-palette-text-secondary); }
+ .dv-card:hover .dv-bg { stroke: #94A3B8 !important; stroke-opacity: 1 !important; }
+ .dv-sel .dv-bg { stroke: var(--mud-palette-primary) !important; stroke-opacity: 1 !important; stroke-width: 2 !important; }
+ .ed-card.dvi-has-side { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 8px; align-items: center; padding: 0 12px 0 0; overflow: hidden; }
+ .ed-card.dvi-has-side .dv-wrap { padding: 10px 0; }
+ .dvi-side { align-self: stretch; border-right: 1px solid #EEF2F7; padding: 12px 20px 12px 26px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; align-content: space-evenly; }
+ .dvi-ln { position: relative; padding: 4px 0 4px 12px; min-width: 0; }
+ .dvi-ln.w2 { grid-column: span 2; }
+ .dvi-ln::before { content: ""; position: absolute; left: 0; top: 5px; bottom: 5px; width: 3px; border-radius: 2px; background: linear-gradient(#4F46E5, #06B6D4); }
+ .dvi-ln > span { display: block; font-size: 10.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: #6366F1; margin-bottom: 1px; font-family: var(--mud-typography-default-family, "Segoe UI", "Roboto", sans-serif); }
+ .dvi-ln b { display: block; font-size: 14.5px; font-weight: 500; color: #1E293B; overflow-wrap: anywhere; font-family: var(--mud-typography-default-family, "Segoe UI", "Roboto", sans-serif); }
+ @@media (max-width: 900px) {
+ .ed-card.dvi-has-side { grid-template-columns: minmax(0, 1fr); }
+ .dvi-side { border-right: 0; border-bottom: 1px solid #EEF2F7; padding: 10px 16px 10px 20px; }
+ }
+ .ed-card.dvx-has-side { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 8px; align-items: center; padding: 10px 24px 10px 12px; }
+ .dvx-side { border-left: 1px solid #EEF2F7; padding: 6px 0 6px 26px; }
+ .dvx-ln { position: relative; padding: 11px 0 11px 14px; }
+ .dvx-ln::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 2px; background: linear-gradient(#4F46E5, #06B6D4); }
+ .dvx-ln span { display: block; font-size: 9.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: #6366F1; margin-bottom: 1px; font-family: var(--mud-typography-default-family, "Segoe UI", "Roboto", sans-serif); }
+ .dvx-ln b { display: block; font-size: 16px; font-weight: 600; color: #1E293B; overflow-wrap: anywhere; font-family: var(--mud-typography-default-family, "Segoe UI", "Roboto", sans-serif); }
+ @@media (max-width: 900px) {
+ .ed-card.dvx-has-side { grid-template-columns: minmax(0, 1fr); }
+ .dvx-side { border-left: 0; border-top: 1px solid #EEF2F7; padding: 8px 0 4px 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; }
+ }
     .ed-div { width: 1px; height: 30px; background: #E2E8F0; }
     .ed-toggle { color: #94A3B8; }
     .ed-rule { height: 3px; border-radius: 99px; margin: 8px 0 10px;
         background: linear-gradient(90deg, #F59E0B, rgba(245,158,11,.12)); }
     .ed-card { border-radius: 16px; padding: 6px 16px; background: #fff; align-items: stretch;
         border: 1px solid #EDF2F7; box-shadow: 0 12px 30px -20px rgba(30,42,74,.30); }
-    .donut-fill { position: relative; align-self: stretch; flex: 1 1 260px; min-width: 240px; min-height: 190px; }
-    .donut-fill .ht-donut { position: absolute; inset: 0; height: 100%; aspect-ratio: auto; max-width: none; margin: 0; overflow: hidden; }
-    .donut-fill .ht-donut-svg { transform: scale(1.63); }
-    .donut-fill .ht-total { font-size: 28px; color: #1E293B; }
-    .donut-fill .ht-cap { letter-spacing: .18em; font-size: 10px; }
+    
     .compact-grid .mud-table-container { overflow-x: auto; }
     .dt2 { line-height: 1.2; }
     .defect-row { display: grid; grid-template-columns: 12px 1fr auto auto; gap: 4px 10px; align-items: center;
@@ -533,30 +553,18 @@ else
     {
         <!-- Status Banner -->
         var reworkSummary = HT_Web.Services.Traceability.ReworkRules.Summary(ProcessHistory);
-        <MudPaper Elevation="0" Class="@($"pa-4 rounded-xl d-flex flex-wrap justify-space-between align-center gap-3 status-banner {(_isLoadingErrors ? "checking" : (Errors.Count > 0 ? "defect" : "pass"))}")">
-            <div class="d-flex align-center gap-3">
-                <MudAvatar Size="Size.Large" Rounded="true" Style="background: rgba(255,255,255,0.18); color: #FFFFFF;">
-                    <MudIcon Size="Size.Large" Icon="@(_isLoadingErrors ? Icons.Material.Rounded.HourglassTop : (Errors.Count > 0 ? Icons.Material.Rounded.Warning : Icons.Material.Rounded.CheckCircle))" />
-                </MudAvatar>
-                <div>
-                    <MudText Typo="Typo.h6" Class="font-weight-bold" Style="color: #FFFFFF; line-height: 1.2;">
-                        @(_isLoadingErrors ? "CHECKING DEFECTS..." : (Errors.Count > 0 ? "DEFECTS DETECTED" : "CONFORMANT (PASS)"))
-                    </MudText>
-                    <MudText Typo="Typo.caption" Style="color: rgba(255,255,255,0.85);">
-                        @(_isLoadingErrors ? "Collecting electrical test defect records..." : (Errors.Count > 0 ? $"{Errors.Count} errors on {ProcessHistory.Count} process steps{(string.IsNullOrEmpty(reworkSummary) ? "" : $" · Rework detected: {reworkSummary}")}" : "Passed all test processes with no errors"))
-                    </MudText>
-                </div>
-            </div>
-            @if (_harnessInfo is not null)
-            {
-                <MudText Typo="Typo.body2" Style="color: #FFFFFF; font-size: 1.02rem;">
-                    Customer: <strong>@_harnessInfo.Customer</strong> &nbsp;|&nbsp;
-                    Project: <strong>@_harnessInfo.Project</strong> &nbsp;|&nbsp;
-                    Family: <strong>@_harnessInfo.Family</strong> &nbsp;|&nbsp;
-                    Line: <strong>@_harnessInfo.Line</strong>
-                </MudText>
-            }
-        </MudPaper>
+        <MudPaper Elevation="0" Class="@($"py-2 px-4 rounded-xl d-flex flex-wrap align-center gap-3 status-banner {(_isLoadingErrors ? "checking" : (Errors.Count > 0 ? "defect" : "pass"))}")">
+ <MudAvatar Size="Size.Medium" Rounded="true" Style="background: rgba(255,255,255,0.18); color: #FFFFFF;">
+ <MudIcon Size="Size.Medium" Icon="@(_isLoadingErrors ? Icons.Material.Rounded.HourglassTop : (Errors.Count > 0 ? Icons.Material.Rounded.Warning : Icons.Material.Rounded.CheckCircle))" />
+ </MudAvatar>
+ <MudText Typo="Typo.subtitle1" Class="font-weight-bold" Style="color: #FFFFFF; line-height: 1.2;">
+ @(_isLoadingErrors ? "CHECKING DEFECTS..." : (Errors.Count > 0 ? "DEFECTS DETECTED" : "NO DEFECTS FOUND"))
+ </MudText>
+ <span style="width: 1px; height: 20px; background: rgba(255,255,255,0.4);"></span>
+ <MudText Typo="Typo.body2" Style="color: rgba(255,255,255,0.92);">
+ @(_isLoadingErrors ? "Collecting electrical test defect records..." : (Errors.Count > 0 ? $"{Errors.Count} errors on {ProcessHistory.Count} process steps{(string.IsNullOrEmpty(reworkSummary) ? "" : $" · Rework detected: {reworkSummary}")}" : "No defect was found in the test of this harness"))
+ </MudText>
+ </MudPaper>
 
         <!-- ROW 1: PROCESS & ELECTRICAL TEST OVERVIEW -->
         <div>
@@ -667,31 +675,43 @@ else
             @if (!_defectsCollapsed && !_isLoadingErrors && Errors.Count > 0)
             {
                 var brk = Errors.GroupBy(e => e.ErrorType).Select(g => (Code: g.Key, Qty: g.Count())).OrderByDescending(x => x.Qty).ToList();
-                <div class="ed-card">
-                    @{ var dv = BuildDefectChart(brk); }
-                    <div class="dv-wrap">
-                        <svg viewBox="0 0 @(Dn(dv.W)) @(Dn(dv.H))" role="img" aria-label="Defects by type">
-                            @foreach (var s in dv.Segs)
-                            {
-                                <path d="@s.Path" fill="@s.Hex" opacity="@s.Opacity" style="cursor: pointer;" @onclick="@(() => ToggleErrorTypeFilter(s.Code))"><title>@($"{s.Name}: {s.Qty} ({s.PctText})")</title></path>
-                            }
-                            <text class="dv-tot" x="@(Dn(dv.Cx))" y="@(Dn(dv.Cy + 8))" text-anchor="middle">@dv.Total</text>
-                            <text class="dv-cap" x="@(Dn(dv.Cx))" y="@(Dn(dv.Cy + 24))" text-anchor="middle">TOTAL</text>
-                            @foreach (var s in dv.Segs)
-                            {
-                                <g class="@("dv-card" + (s.Sel ? " dv-sel" : ""))" opacity="@s.Opacity" @onclick="@(() => ToggleErrorTypeFilter(s.Code))">
-                                    <polyline points="@s.Points" fill="none" stroke="@s.Hex" stroke-width="1.6" stroke-linejoin="round" />
-                                    <circle cx="@(Dn(s.Dx))" cy="@(Dn(s.Dy))" r="4" fill="@s.Hex" />
-                                    <rect class="dv-bg" x="@(Dn(s.CardX))" y="@(Dn(s.CardY - 30))" width="330" height="60" rx="12" />
-                                    <rect x="@(Dn(s.CardX))" y="@(Dn(s.CardY - 21))" width="5" height="42" rx="2.5" fill="@s.Hex" />
-                                    <text class="dv-name" x="@(Dn(s.CardX + 20))" y="@(Dn(s.CardY - 6))">@s.Name</text>
-                                    <text class="dv-qty" x="@(Dn(s.CardX + 20))" y="@(Dn(s.CardY + 20))" fill="@s.Hex">@s.Qty</text>
-                                    <text class="dv-pct" x="@(Dn(s.CardX + 310))" y="@(Dn(s.CardY + 20))" text-anchor="end">@s.PctText</text>
-                                </g>
-                            }
-                        </svg>
-                    </div>
-                </div>
+                <div class="@("ed-card" + (_harnessInfo is not null ? " dvi-has-side" : ""))">
+ @if (_harnessInfo is not null)
+ {
+ var plantCountry = PlantNames.Country(SelectedSite);
+ <div class="dvi-side">
+ <div class="dvi-ln w2"><span>Plant</span><b><PlantName Value="@SelectedSite" />@(plantCountry.Length > 0 ? ", " + char.ToUpperInvariant(plantCountry[0]) + plantCountry.Substring(1).ToLowerInvariant() : "")</b></div>
+ <div class="dvi-ln w2"><span>Ticket</span><b>@SearchValue.Trim().ToUpperInvariant()</b></div>
+ <div class="dvi-ln"><span>Customer</span><b>@_harnessInfo.Customer</b></div>
+ <div class="dvi-ln"><span>Project</span><b>@_harnessInfo.Project</b></div>
+ <div class="dvi-ln"><span>Family</span><b>@_harnessInfo.Family</b></div>
+ <div class="dvi-ln"><span>Line</span><b>@_harnessInfo.Line</b></div>
+ </div>
+ }
+ @{ var dv = BuildDefectChart(brk); }
+ <div class="dv-wrap">
+ <svg viewBox="0 0 @(Dn(dv.W)) @(Dn(dv.H))" role="img" aria-label="Defects by type">
+ @foreach (var s in dv.Segs)
+ {
+ <path d="@s.Path" fill="@s.Hex" opacity="@s.Opacity" style="cursor: pointer;" @onclick="@(() => ToggleErrorTypeFilter(s.Code))"><title>@($"{s.Name}: {s.Qty} ({s.PctText})")</title></path>
+ }
+ <text class="dv-tot" x="@(Dn(dv.Cx))" y="@(Dn(dv.Cy + 11))" text-anchor="middle">@dv.Total</text>
+ <text class="dv-cap" x="@(Dn(dv.Cx))" y="@(Dn(dv.Cy + 26))" text-anchor="middle">TOTAL</text>
+ @foreach (var s in dv.Segs)
+ {
+ <g class="@("dv-card" + (s.Sel ? " dv-sel" : ""))" opacity="@s.Opacity" @onclick="@(() => ToggleErrorTypeFilter(s.Code))">
+ <polyline points="@s.Points" fill="none" stroke="@s.Hex" stroke-width="1.6" stroke-linejoin="round" />
+ <circle cx="@(Dn(s.Dx))" cy="@(Dn(s.Dy))" r="4" fill="@s.Hex" />
+ <rect class="dv-bg" style="fill: @s.Hex; fill-opacity: .09; stroke: @s.Hex; stroke-opacity: .38;" x="@(Dn(s.CardX))" y="@(Dn(s.CardY - 21))" width="250" height="42" rx="10" />
+ <rect x="@(Dn(s.CardX))" y="@(Dn(s.CardY - 14))" width="4.5" height="28" rx="2.25" fill="@s.Hex" />
+ <text class="dv-name" x="@(Dn(s.CardX + 18))" y="@(Dn(s.CardY + 5))">@s.Name</text>
+ <text class="dv-qty" x="@(Dn(s.CardX + 172))" y="@(Dn(s.CardY + 7))" text-anchor="end" fill="@s.Hex">@s.Qty</text>
+ <text class="dv-pct" x="@(Dn(s.CardX + 234))" y="@(Dn(s.CardY + 5))" text-anchor="end">@s.PctText</text>
+ </g>
+ }
+ </svg>
+ </div>
+ </div>
                 <div class="d-flex flex-wrap align-center gap-1 mt-2 detail-card" style="padding: 10px 14px;">
                     <MudChip T="string" Size="Size.Small" Color="Color.Primary"
                              Variant="@(_selectedErrorTypeFilter is null ? Variant.Filled : Variant.Outlined)"
@@ -1359,65 +1379,67 @@ else
     private static string Dn(double v) => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
 
     private DvChart BuildDefectChart(List<(int Code, int Qty)> brk)
-    {
-        const double outer = 84, inner = 56, cardW = 330, gap = 68, w = 1180;
-        var total = brk.Sum(x => x.Qty);
-        var ch = new DvChart { W = w, Total = total };
-        if (total <= 0 || brk.Count == 0) { ch.H = 200; ch.Cx = w / 2; ch.Cy = 100; return ch; }
+ {
+ const double outer = 88, inner = 58, cardW = 250, gap = 50, w = 860;
+ var total = brk.Sum(x => x.Qty);
+ var ch = new DvChart { W = w, Total = total };
+ if (total <= 0 || brk.Count == 0) { ch.H = 206; ch.Cx = w / 2; ch.Cy = 103; return ch; }
 
-        double first = brk[0].Qty * 360.0 / total;
-        double angle = -(first / 2) + 5;
-        var items = new List<(int Code, int Qty, double A0, double A1, double Mid)>();
-        foreach (var x in brk)
-        {
-            var span = Math.Min(x.Qty * 360.0 / total, 359.9);
-            items.Add((x.Code, x.Qty, angle, angle + span, angle + span / 2));
-            angle += x.Qty * 360.0 / total;
-        }
-        bool IsRight(double mid) => Math.Sin(mid * Math.PI / 180.0) > 0;
-        var rightCount = items.Count(i => IsRight(i.Mid));
-        var leftCount = items.Count - rightCount;
-        ch.H = Math.Max(200, Math.Max(rightCount, leftCount) * gap + 30);
-        ch.Cx = w / 2; ch.Cy = ch.H / 2;
-        (double X, double Y) P(double a, double r) { var t = (a - 90) * Math.PI / 180.0; return (ch.Cx + r * Math.Cos(t), ch.Cy + r * Math.Sin(t)); }
+ double first = brk[0].Qty * 360.0 / total;
+ double angle = -(first / 2) + 5;
+ var items = new List<(int Code, int Qty, double A0, double A1, double Mid)>();
+ foreach (var x in brk)
+ {
+ var span = Math.Min(x.Qty * 360.0 / total, 359.9);
+ items.Add((x.Code, x.Qty, angle, angle + span, angle + span / 2));
+ angle += x.Qty * 360.0 / total;
+ }
+ bool IsRight(double mid) => Math.Sin(mid * Math.PI / 180.0) > 0;
+ var rightCount = items.Count(i => IsRight(i.Mid));
+ var leftCount = items.Count - rightCount;
+ ch.H = Math.Max(206, Math.Max(rightCount, leftCount) * gap + 24);
+ ch.Cx = w / 2; ch.Cy = ch.H / 2;
+ (double X, double Y) P(double a, double r) { var t = (a - 90) * Math.PI / 180.0; return (ch.Cx + r * Math.Cos(t), ch.Cy + r * Math.Sin(t)); }
 
-        var segs = new Dictionary<int, DvSeg>();
-        foreach (var it in items)
-        {
-            var a0 = it.A0 + 0.6; var a1 = it.A1 - 0.6; if (a1 <= a0) a1 = a0 + 0.1;
-            var p1 = P(a0, outer); var p2 = P(a1, outer); var p3 = P(a1, inner); var p4 = P(a0, inner);
-            var large = a1 - a0 > 180 ? 1 : 0;
-            var pct = it.Qty * 100.0 / total;
-            segs[it.Code] = new DvSeg
-            {
-                Code = it.Code, Qty = it.Qty,
-                Name = HT_Web.Components.Shared.ErrorTypes.Name(it.Code),
-                Hex = HT_Web.Components.Shared.ErrorTypes.Hex(it.Code),
-                PctText = pct.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "%",
-                Sel = _selectedErrorTypeFilter == it.Code,
-                Opacity = _selectedErrorTypeFilter.HasValue && _selectedErrorTypeFilter.Value != it.Code ? "0.4" : "1",
-                Path = $"M{Dn(p1.X)},{Dn(p1.Y)} A{Dn(outer)},{Dn(outer)} 0 {large} 1 {Dn(p2.X)},{Dn(p2.Y)} L{Dn(p3.X)},{Dn(p3.Y)} A{Dn(inner)},{Dn(inner)} 0 {large} 0 {Dn(p4.X)},{Dn(p4.Y)}Z"
-            };
-        }
-        foreach (var right in new[] { false, true })
-        {
-            var group = items.Where(i => IsRight(i.Mid) == right).OrderBy(i => P(i.Mid, outer).Y).ToList();
-            for (int i = 0; i < group.Count; i++)
-            {
-                var it = group[i]; var s = segs[it.Code];
-                var y = ch.Cy + (i - (group.Count - 1) / 2.0) * gap;
-                var sg = right ? 1 : -1;
-                var cardX = right ? w - 40 - cardW : 40;
-                var edgeX = right ? cardX : cardX + cardW;
-                var a = P(it.Mid, outer + 3); var b = P(it.Mid, outer + 10);
-                var xo = ch.Cx + sg * (outer + 30 + (right ? i : group.Count - 1 - i) * 14);
-                s.Dx = a.X; s.Dy = a.Y; s.CardX = cardX; s.CardY = y;
-                s.Points = $"{Dn(a.X)},{Dn(a.Y)} {Dn(b.X)},{Dn(b.Y)} {Dn(xo)},{Dn(b.Y)} {Dn(xo)},{Dn(y)} {Dn(edgeX)},{Dn(y)}";
-            }
-        }
-        ch.Segs = items.Select(i => segs[i.Code]).ToList();
-        return ch;
-    }
+ var segs = new Dictionary<int, DvSeg>();
+ foreach (var it in items)
+ {
+ var a0 = it.A0 + 0.6; var a1 = it.A1 - 0.6; if (a1 <= a0) a1 = a0 + 0.1;
+ var p1 = P(a0, outer); var p2 = P(a1, outer); var p3 = P(a1, inner); var p4 = P(a0, inner);
+ var large = a1 - a0 > 180 ? 1 : 0;
+ var pct = it.Qty * 100.0 / total;
+ segs[it.Code] = new DvSeg
+ {
+ Code = it.Code, Qty = it.Qty,
+ Name = HT_Web.Components.Shared.ErrorTypes.Name(it.Code),
+ Hex = HT_Web.Components.Shared.ErrorTypes.Hex(it.Code),
+ PctText = pct.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "%",
+ Sel = _selectedErrorTypeFilter == it.Code,
+ Opacity = _selectedErrorTypeFilter.HasValue && _selectedErrorTypeFilter.Value != it.Code ? "0.4" : "1",
+ Path = $"M{Dn(p1.X)},{Dn(p1.Y)} A{Dn(outer)},{Dn(outer)} 0 {large} 1 {Dn(p2.X)},{Dn(p2.Y)} L{Dn(p3.X)},{Dn(p3.Y)} A{Dn(inner)},{Dn(inner)} 0 {large} 0 {Dn(p4.X)},{Dn(p4.Y)}Z"
+ };
+ }
+ foreach (var right in new[] { false, true })
+ {
+ var group = items.Where(i => IsRight(i.Mid) == right).OrderBy(i => P(i.Mid, outer).Y).ToList();
+ for (int i = 0; i < group.Count; i++)
+ {
+ var it = group[i]; var s = segs[it.Code];
+ var y = ch.Cy + (i - (group.Count - 1) / 2.0) * gap;
+ var sg = right ? 1 : -1;
+ var cardX = right ? w - 30 - cardW : 30;
+ var edgeX = right ? cardX : cardX + cardW;
+ var a = P(it.Mid, outer + 3); var b = P(it.Mid, outer + 10);
+ var xo = ch.Cx + sg * (outer + 26 + (right ? i : group.Count - 1 - i) * 12);
+ s.Dx = a.X; s.Dy = a.Y; s.CardX = cardX; s.CardY = y;
+ s.Points = $"{Dn(a.X)},{Dn(a.Y)} {Dn(b.X)},{Dn(b.Y)} {Dn(xo)},{Dn(b.Y)} {Dn(xo)},{Dn(y)} {Dn(edgeX)},{Dn(y)}";
+ }
+ }
+ ch.Segs = items.Select(i => segs[i.Code]).ToList();
+ return ch;
+ }
+
+
 
     private static string GetErrorHexColor(int errorType) => HT_Web.Components.Shared.ErrorTypes.Hex(errorType);
 
