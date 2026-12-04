@@ -2,6 +2,7 @@
 
 @using MudBlazor
 @using HT_Web.Services.State
+@using HT_Web.Components.Shared
 @inject ApplicationState AppState
 
 <PageTitle>Dashboard - Harness Traceability</PageTitle>
@@ -13,7 +14,7 @@
                 Shift Traceability Dashboard
             </MudText>
             <MudText Typo="Typo.body2" Color="Color.Secondary">
-                Active Site: <strong>@(AppState.CurrentUser?.SelectedSite ?? "MFZ")</strong> • Real-time electrical test & process overview
+                Plant <strong><PlantName Value="@(AppState.CurrentUser?.SelectedSite ?? "MFZ")" /></strong> • Live overview of electrical tests and process results
             </MudText>
         </div>
 

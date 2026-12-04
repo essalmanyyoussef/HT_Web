@@ -7,6 +7,7 @@
 @using HT_Web.Services.State
 
 @inject ITraceabilityRepository TraceabilityRepository
+@using HT_Web.Components.Shared
 @inject ApplicationState AppState
 @inject ISnackbar Snackbar
 
@@ -23,10 +24,6 @@
         border: 1px solid var(--mud-palette-divider);
         background: var(--mud-palette-surface);
         transition: transform 0.2s ease, box-shadow 0.2s ease;
-    }
-    .bento-card:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 12px 28px -12px rgba(10, 37, 64, 0.16);
     }
     .kpi-icon-box {
         width: 44px;
@@ -88,7 +85,7 @@
                     Harness Traceability Statistics
                 </MudText>
                 <MudText Typo="Typo.body2" Style="color: #CBD5E1;">
-                    Search volume by day, active users count, and plant activity overview
+                    How the system is used: searches per day, active users and activity per plant.
                 </MudText>
             </div>
 
@@ -123,12 +120,12 @@
                                DateFormat="dd/MM/yyyy" />
             </MudItem>
             <MudItem xs="12" sm="4" md="3">
-                <MudSelect T="string" @bind-Value="_selectedSite" Label="Site Scope" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
+                <MudSelect T="string" @bind-Value="_selectedSite" ToStringFunc="@PlantNames.DisplayOrAll" Label="Site Scope" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
                            Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Rounded.LocationOn">
                     <MudSelectItem T="string" Value="@("ALL")">All Authorized Sites (@AvailableSites.Count)</MudSelectItem>
                     @foreach (var site in AvailableSites)
                     {
-                        <MudSelectItem T="string" Value="@site">@site</MudSelectItem>
+                        <MudSelectItem T="string" Value="@site"><PlantName Value="@site" /></MudSelectItem>
                     }
                 </MudSelect>
             </MudItem>
@@ -211,7 +208,7 @@
                     </div>
                     <MudDivider Class="my-2" />
                     <MudText Typo="Typo.caption" Color="Color.Secondary">
-                        Top Site: <strong>@(_stats.SiteStats.FirstOrDefault() is { } top ? $"{top.Site} ({top.SharePercent}%)" : "-")</strong>
+                        Top Plant: <strong>@if (_stats.SiteStats.FirstOrDefault() is { } top) { <PlantName Value="@top.Site" /><text> (@(top.SharePercent)%)</text> } else { <text>-</text> }</strong>
                     </MudText>
                 </MudPaper>
             </MudItem>
@@ -323,7 +320,7 @@
                             @foreach (var s in _stats.SiteStats)
                             {
                                 <span class="report-pill">
-                                    <strong>@s.Site</strong>
+                                    <strong><PlantName Value="@s.Site" /></strong>
                                     <span>@s.TotalCount</span>
                                     <span style="opacity: 0.7;">(@s.SharePercent.ToString("0.0")%)</span>
                                 </span>
@@ -377,7 +374,7 @@
                 <MudPaper Elevation="0" Class="pa-4 bento-card" Style="height: 100%;">
                     <MudText Typo="Typo.subtitle1" Class="font-weight-bold">Site Activity Breakdown</MudText>
                     <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mb-3 d-block">
-                        Aggregated search counts and active users per site
+                        Searches and active users per plant.
                     </MudText>
                     <MudDataGrid T="SiteTrackingStat"
                                  Items="@_stats.SiteStats"
@@ -390,7 +387,7 @@
                         <Columns>
                             <PropertyColumn Property="x => x.Site" Title="Site">
                                 <CellTemplate>
-                                    <MudChip T="string" Size="Size.Small" Color="Color.Primary" Variant="Variant.Outlined">@context.Item.Site</MudChip>
+                                    <MudChip T="string" Size="Size.Small" Color="Color.Primary" Variant="Variant.Outlined"><PlantName Value="@context.Item.Site" /></MudChip>
                                 </CellTemplate>
                             </PropertyColumn>
                             <PropertyColumn Property="x => x.TotalCount" Title="Total Searches" />
@@ -533,7 +530,7 @@
                 }
                 : new();
 
-            _siteLabels = _stats.SiteStats.Select(s => s.Site).ToArray();
+            _siteLabels = _stats.SiteStats.Select(s => PlantNames.Display(s.Site)).ToArray();
             _siteValues = _stats.SiteStats.Select(s => (double)s.TotalCount).ToArray();
             _siteBarSeries = _siteValues.Length > 0
                 ? new List<ChartSeries<double>> { new() { Name = "Searches", Data = _siteValues } }

@@ -21,7 +21,7 @@
         {
             var pos = s.Right ? $"left:{F(s.Tx / 5.2)}%" : $"right:{F(100 - s.Tx / 5.2)}%";
             <div class="@(s.Right ? "ht-lbl" : "ht-lbl ht-lbl-l")" style="@($"top:{F(s.Ty / 3.0)}%;{pos}")">
-                <div class="ht-name">@s.Name</div>
+                <div class="ht-name"><PlantName Text="@s.Name" /></div>
                 <div class="ht-sub"><b style="@($"color:{s.Color}")">@s.Pct</b> @s.Qty</div>
             </div>
         }

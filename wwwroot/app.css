@@ -124,3 +124,17 @@ h1:focus {
 .hide-chart-legend .mud-chart-legend {
     display: none !important;
 }
+/* plant names: real superscript for the TH in 6TH and 10TH */
+.pn-th { font-size: .62em; position: relative; top: -.5em; vertical-align: baseline; line-height: 0; margin-left: 1px; }
+/* card hover: a small lift with a soft shadow. Mouse only, no layout shift. */
+.bento-card, .detail-card { transition: transform .2s ease, box-shadow .2s ease; }
+@media (hover: hover) and (pointer: fine) {
+    .bento-card:not(.no-lift):hover, .detail-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 12px 28px -12px rgba(10, 37, 64, 0.16);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .bento-card, .detail-card { transition: none; }
+    .bento-card:hover, .detail-card:hover { transform: none; }
+}

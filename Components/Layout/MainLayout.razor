@@ -86,7 +86,7 @@
                      Size="Size.Small"
                      Icon="@Icons.Material.Rounded.LocationOn"
                      Class="mr-3 font-weight-bold">
-                @AppState.CurrentUser.SelectedSite
+                <PlantName Value="@AppState.CurrentUser.SelectedSite" />
             </MudChip>
         }
 
@@ -110,7 +110,7 @@
                             @AppState.CurrentUser.DisplayName
                         </MudText>
                         <MudText Typo="Typo.caption" Color="Color.Secondary">
-                            Site: @(AppState.CurrentUser.SelectedSite ?? "None")
+                            Plant: <PlantName Value="@(AppState.CurrentUser.SelectedSite ?? "None")" />
                         </MudText>
                     </div>
                     <MudDivider />

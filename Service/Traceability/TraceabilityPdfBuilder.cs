@@ -86,7 +86,7 @@ public static string BuildCertificateHtml(
                 </div>
             </div>
             <div class='meta-right'>
-                <div><strong>Cert ID:</strong> <span class='mono'>{E(certId)}</span> | <strong>Site:</strong> {E(site)}</div>
+                <div><strong>Cert ID:</strong> <span class='mono'>{E(certId)}</span> | <strong>Plant:</strong> {E(HT_Web.Components.Shared.PlantNames.Display(site))}</div>
                 <div><strong>{(isFinalLabel ? "Final Label" : "Travel Ticket")}:</strong> <span class='mono'>{E(searchValue)}</span></div>
                 <div><strong>User:</strong> {E(userName)} | <strong>Generated:</strong> {DateTime.Now:dd/MM/yyyy HH:mm:ss}</div>
             </div>

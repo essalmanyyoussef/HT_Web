@@ -5,11 +5,13 @@
 @using System.Text.Json
 @using MudBlazor
 @using Microsoft.JSInterop
+@using Microsoft.AspNetCore.Components.Web
 @using HT_Web.Models.Traceability
 @using HT_Web.Repositories
 @using HT_Web.Services.State
 
 @inject ITraceabilityRepository TraceabilityRepository
+@using HT_Web.Components.Shared
 @inject ApplicationState AppState
 @inject ISnackbar Snackbar
 @inject IJSRuntime JS
@@ -52,6 +54,48 @@
     .prod-hero { background: linear-gradient(100deg, #1E2A4A, #0E7490 60%, #06B6D4) !important; }
     .station-hero .mud-button-root, .defect-hero .mud-button-root, .prod-hero .mud-button-root { border-radius: 999px; text-transform: none; font-weight: 700; border-color: transparent !important; color: #FFFFFF !important; background: rgba(255, 255, 255, .14) !important; }
     .station-hero .mud-button-filled, .defect-hero .mud-button-filled, .prod-hero .mud-button-filled { background: #FFFFFF !important; color: #1E2A4A !important; }
+    .sc-card, .sc-card button, .sc-slim, .sc-slim button, .sc-filter, .sc-empty, .sc-empty button, .sc-how button, .sc-sites button, .sc-recent button,
+    .gp-wrap, .gp-wrap button, .gp-wrap input { font-family: var(--mud-typography-default-family, "Segoe UI", "Roboto", sans-serif); }
+    .sc-slim .code { font-weight: 700; }
+    /* sc-light: lighter type for the scan card, page headers and popup */
+    body .sc-step { font-size: .66rem; font-weight: 600; letter-spacing: .03em; }
+    body .sc-step i { font-weight: 600; }
+    body .sc-go.mud-button-root, body .sc-tonal.mud-button-root, body .sc-slim .sc-new.mud-button-root { font-weight: 600; font-size: .85rem; }
+    body .sc-ghost.mud-button-root { font-weight: 500; font-size: .85rem; }
+    body .sc-slim .chip { font-weight: 600; font-size: .74rem; }
+    body .sc-slim .code { font-weight: 600; font-size: .95rem; letter-spacing: .01em; }
+    body .sc-slim .meta { font-size: .74rem; }
+    body .sc-empty h3 { font-size: 1.05rem; font-weight: 600; }
+    body .sc-empty p { font-size: .8rem; }
+    body .sc-card .hd b { font-size: 1rem; font-weight: 600; }
+    body .sc-card .hd .us { font-size: .74rem; }
+    body .sc-pill, body .sc-sites button { font-weight: 500; font-size: .8rem; padding: 7px 18px; }
+    body .sc-toggle button { font-weight: 500; font-size: .78rem; }
+    body .sc-big .sc-input .mud-input-slot, body .sc-big .sc-input input { font-size: 1.1rem !important; font-weight: 500 !important; letter-spacing: 0; }
+    body .sc-big .sc-input input::placeholder { font-size: .95rem; font-weight: 400; letter-spacing: 0; }
+    body .sc-recent { font-size: .7rem; }
+    body .sc-recent button { font-size: .72rem; font-weight: 500; }
+    body .station-hero .mud-button-root, body .defect-hero .mud-button-root, body .prod-hero .mud-button-root { font-weight: 600; font-size: .8rem; }
+    body .gp-rail { width: 230px; padding: 24px 18px; }
+    body .gp-ttl { font-size: 1rem; font-weight: 600; }
+    body .gp-sub { font-size: .74rem; }
+    body .gp-m b { font-size: .82rem; font-weight: 600; }
+    body .gp-m small { font-size: .68rem; }
+    body .gp-m .n { font-weight: 600; }
+    body .gp-main { padding: 26px 28px 44px; }
+    body .gp-h { font-size: 1rem; font-weight: 600; }
+    body .gp-d { font-size: .76rem; }
+    body .gp-tabs button { font-weight: 600; font-size: .78rem; }
+    body .gp-c .o { font-weight: 600; font-size: .85rem; }
+    body .gp-c .t2 { font-size: .64rem; font-weight: 600; letter-spacing: .02em; }
+    body .gp-steps { gap: 12px; }
+    body .gp-wrap .mud-input, body .gp-wrap .mud-input-slot, body .gp-wrap .mud-select-input { font-size: .8rem !important; }
+    body .gp-wrap .mud-input-outlined .mud-input-slot { padding: 8px 6px 8px 12px !important; }
+    body .gp-wrap .mud-input-label { font-size: .8rem; }
+    body .gp-opt { margin-top: 18px; max-width: 240px; }
+    body .gp-btn.mud-button-root, body .gp-sel { font-weight: 600; font-size: .8rem; }
+    body .gp-res > div { font-size: .82rem; }
+    body .gp-res em { font-weight: 600; }
 </style>
 
 <PageTitle>Production Statistics - SEWS-E Harness Traceability System</PageTitle>
@@ -67,10 +111,6 @@
         border: 1px solid var(--mud-palette-divider);
         background: var(--mud-palette-surface);
         transition: transform 0.2s ease, box-shadow 0.2s ease;
-    }
-    .bento-card:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 12px 28px -12px rgba(10, 37, 64, 0.16);
     }
     .kpi-icon-box {
         width: 44px;
@@ -151,7 +191,7 @@
                     Site Production Statistics
                 </MudText>
                 <MudText Typo="Typo.body2" Style="color: #CBD5E1;">
-                    Reference quantities, shift & line comparisons, and Customer / Project / Family breakdown
+                    See what a plant produced: totals per reference, shift and line comparisons, and a breakdown by customer, project and family.
                 </MudText>
             </div>
 
@@ -159,12 +199,21 @@
                 <MudButton Size="Size.Small" Variant="@(_activePreset == "TODAY" ? Variant.Filled : Variant.Outlined)"
                            Color="Color.Info" Disabled="@string.IsNullOrWhiteSpace(_selectedSite)"
                            OnClick="@(() => ApplyDatePresetAsync("TODAY", 0))">Today</MudButton>
-                <MudButton Size="Size.Small" Variant="@(_activePreset == "7D" ? Variant.Filled : Variant.Outlined)"
+                <MudButton Size="Size.Small" Variant="@(_activePreset == "YEST" ? Variant.Filled : Variant.Outlined)"
                            Color="Color.Info" Disabled="@string.IsNullOrWhiteSpace(_selectedSite)"
-                           OnClick="@(() => ApplyDatePresetAsync("7D", 6))">1 Week</MudButton>
-                <MudButton Size="Size.Small" Variant="@(_activePreset == "30D" ? Variant.Filled : Variant.Outlined)"
+                           OnClick="@(() => ApplyDatePresetAsync("YEST", 0))">Yesterday</MudButton>
+                <MudButton Size="Size.Small" Variant="@(_activePreset == "THIS_WEEK" ? Variant.Filled : Variant.Outlined)"
                            Color="Color.Info" Disabled="@string.IsNullOrWhiteSpace(_selectedSite)"
-                           OnClick="@(() => ApplyDatePresetAsync("30D", 29))">1 Month</MudButton>
+                           OnClick="@(() => ApplyDatePresetAsync("THIS_WEEK", 0))">This Week</MudButton>
+                <MudButton Size="Size.Small" Variant="@(_activePreset == "LAST_WEEK" ? Variant.Filled : Variant.Outlined)"
+                           Color="Color.Info" Disabled="@string.IsNullOrWhiteSpace(_selectedSite)"
+                           OnClick="@(() => ApplyDatePresetAsync("LAST_WEEK", 0))">Last Week</MudButton>
+                <MudButton Size="Size.Small" Variant="@(_activePreset == "LAST_30" ? Variant.Filled : Variant.Outlined)"
+                           Color="Color.Info" Disabled="@string.IsNullOrWhiteSpace(_selectedSite)"
+                           OnClick="@(() => ApplyDatePresetAsync("LAST_30", 0))">Last 30 Days</MudButton>
+                <MudButton Size="Size.Small" Variant="@(_activePreset == "THIS_MONTH" ? Variant.Filled : Variant.Outlined)"
+                           Color="Color.Info" Disabled="@string.IsNullOrWhiteSpace(_selectedSite)"
+                           OnClick="@(() => ApplyDatePresetAsync("THIS_MONTH", 0))">This Month</MudButton>
             </div>
         </div>
     </MudPaper>
@@ -174,11 +223,11 @@
         <MudGrid Spacing="2" AlignItems="Center">
             <MudItem xs="12" sm="4" md="2">
                 <MudSelect T="string" Value="_selectedSite" ValueChanged="OnSiteChangedAsync"
-                           Label="Site" Placeholder="Select Site..." Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
+                           ToStringFunc="@PlantNames.Display" Label="Site" Placeholder="Select Site..." Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
                            Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Rounded.LocationOn">
                     @foreach (var site in AvailableSites)
                     {
-                        <MudSelectItem T="string" Value="@site">@site</MudSelectItem>
+                        <MudSelectItem T="string" Value="@site"><PlantName Value="@site" /></MudSelectItem>
                     }
                 </MudSelect>
             </MudItem>
@@ -212,7 +261,7 @@
         <MudCollapse Expanded="@_showShiftConfig">
             <MudDivider Class="my-3" />
             <MudText Typo="Typo.caption" Color="Color.Secondary" Class="font-weight-bold d-block mb-2">
-                Configure Shift Time Windows (Hours 0–23) @(string.IsNullOrWhiteSpace(_selectedSite) ? "" : $"for {_selectedSite}")
+                Shift hours @(string.IsNullOrWhiteSpace(_selectedSite) ? "" : $"for {PlantNames.Display(_selectedSite)} ")(0 to 23)
             </MudText>
             <MudGrid Spacing="2" AlignItems="Center">
                 <MudItem xs="6" sm="2">
@@ -243,7 +292,7 @@
             <div class="d-flex align-center gap-1 mb-2">
                 <MudIcon Icon="@Icons.Material.Rounded.AccountTree" Size="Size.Small" Color="Color.Primary" />
                 <MudText Typo="Typo.caption" Color="Color.Primary" Class="font-weight-bold">
-                    Bank Hierarchy Filter (Customer → Project → Family → Line)
+                    Filter by Customer, Project, Family and Line
                 </MudText>
                 <MudSpacer />
                 @if (_selectedCustomer != "ALL" || _selectedProject != "ALL" || _selectedFamily != "ALL" || _selectedLine != "ALL")
@@ -303,8 +352,8 @@
     {
         <MudPaper Elevation="0" Class="pa-8 bento-card text-center">
             <MudProgressCircular Color="Color.Primary" Indeterminate="true" Size="Size.Medium" Class="mb-3" />
-            <MudText Typo="Typo.subtitle1" Class="font-weight-bold">Loading ET Production Data for @_selectedSite...</MudText>
-            <MudText Typo="Typo.caption" Color="Color.Secondary">Collecting hourly machine output and product hierarchy</MudText>
+            <MudText Typo="Typo.subtitle1" Class="font-weight-bold">Loading ET Production Data for @(PlantNames.Display(_selectedSite))...</MudText>
+            <MudText Typo="Typo.caption" Color="Color.Secondary">Loading production data...</MudText>
         </MudPaper>
     }
     else if (string.IsNullOrWhiteSpace(_selectedSite))
@@ -312,13 +361,13 @@
         <!-- EMPTY PROMPT UNTIL USER SELECTS A SITE -->
         <div class="sc-empty sc-teal">
             <div class="tile"><MudIcon Icon="@Icons.Material.Rounded.Factory" Size="Size.Large" /></div>
-            <h3>Select a Site to View Production Statistics</h3>
-            <p>Tap one of your authorized sites below (or use the Site dropdown above) to load ET machine production output.</p>
+            <h3>Choose a plant to begin</h3>
+            <p>Tap one of your plants below, or use the Site list above.</p>
             <div class="sc-sites">
                 @foreach (var site in AvailableSites)
                 {
                     var siteName = site;
-                    <button type="button" @onclick="@(() => OnSiteChangedAsync(siteName))">@siteName</button>
+                    <button type="button" @onclick="@(() => OnSiteChangedAsync(siteName))"><PlantName Value="@siteName" /></button>
                 }
             </div>
         </div>
@@ -376,7 +425,7 @@
                     </div>
                     <MudDivider Class="my-2" />
                     <MudText Typo="Typo.caption" Color="Color.Secondary">
-                        Site: <strong>@_selectedSite</strong> (ET Banks only)
+                        Plant: <strong><PlantName Value="@_selectedSite" /></strong> (ET Banks only)
                     </MudText>
                 </MudPaper>
             </MudItem>
@@ -410,7 +459,7 @@
                                 @(_trendMode == "HOUR" ? "Hourly ET Production" : "Daily ET Production Trend")
                             </MudText>
                             <MudText Typo="Typo.caption" Color="Color.Secondary">
-                                Always-visible values shown below the chart
+                                @TrendSubtitle
                             </MudText>
                         </div>
                         <div class="d-flex flex-wrap gap-2">
@@ -420,16 +469,34 @@
                                 <MudButton Size="Size.Small" Variant="@(_trendMode == "DAY" ? Variant.Filled : Variant.Text)"
                                            Color="Color.Secondary" OnClick="@(() => { _trendMode = "DAY"; RecomputeTrendChart(); })">By Day</MudButton>
                             </div>
-                            <div class="chart-toggle-group">
-                                <MudButton Size="Size.Small" Variant="@(_trendChartType == ChartType.Bar ? Variant.Filled : Variant.Text)"
-                                           Color="Color.Primary" OnClick="@(() => _trendChartType = ChartType.Bar)">Bar</MudButton>
-                                <MudButton Size="Size.Small" Variant="@(_trendChartType == ChartType.Line ? Variant.Filled : Variant.Text)"
-                                           Color="Color.Primary" OnClick="@(() => _trendChartType = ChartType.Line)">Line</MudButton>
-                            </div>
+                            @if (_trendMode == "DAY")
+                            {
+                                <div class="chart-toggle-group">
+                                    <MudButton Size="Size.Small" Variant="@(_trendView == "CAL" ? Variant.Filled : Variant.Text)"
+                                               Color="Color.Secondary" OnClick="@(() => SetTrendViewAsync("CAL"))">Calendar</MudButton>
+                                    <MudButton Size="Size.Small" Variant="@(_trendView == "BARS" ? Variant.Filled : Variant.Text)"
+                                               Color="Color.Secondary" OnClick="@(() => SetTrendViewAsync("BARS"))">Bars</MudButton>
+                                    <MudButton Size="Size.Small" Variant="@(_trendView == "WEEK" ? Variant.Filled : Variant.Text)"
+                                               Color="Color.Secondary" OnClick="@(() => SetTrendViewAsync("WEEK"))">Weekly</MudButton>
+                                </div>
+                            }
+                            @if (_trendMode == "HOUR" || _trendView == "BARS")
+                            {
+                                <div class="chart-toggle-group">
+                                    <MudButton Size="Size.Small" Variant="@(_trendChartType == ChartType.Bar ? Variant.Filled : Variant.Text)"
+                                               Color="Color.Primary" OnClick="@(() => _trendChartType = ChartType.Bar)">Bar</MudButton>
+                                    <MudButton Size="Size.Small" Variant="@(_trendChartType == ChartType.Line ? Variant.Filled : Variant.Text)"
+                                               Color="Color.Primary" OnClick="@(() => _trendChartType = ChartType.Line)">Line</MudButton>
+                                </div>
+                            }
                         </div>
                     </div>
 
-                    @if (_trendSeries.Count > 0 && _trendLabels.Length > 0)
+                    @if (_trendMode == "DAY" && _trendDays.Count > 0)
+                    {
+                        <DailyTrend Days="@_trendDays" View="@_trendView" LineMode="@(_trendChartType == ChartType.Line)" />
+                    }
+                    else if (_trendSeries.Count > 0 && _trendLabels.Length > 0)
                     {
                         <MudChart T="double" ChartOptions="@_chartOptions" ChartType="@_trendChartType" ChartSeries="@_trendSeries" ChartLabels="@_trendLabels" Width="100%" Height="270px" />
                         <div class="data-pill-strip">
@@ -522,7 +589,7 @@
                                 @(_compareMode == "SHIFT" ? "Shift Comparison" : "Line Comparison")
                             </MudText>
                             <MudText Typo="Typo.caption" Color="Color.Secondary">
-                                @(_compareMode == "SHIFT" ? "Side-by-side output using your site's custom shift hours" : "Side-by-side output across lines for current filters")
+                                @(_compareMode == "SHIFT" ? "Output per shift, using your plant's shift hours." : "Output per line, using the current filters.")
                             </MudText>
                         </div>
                         <div class="chart-toggle-group">
@@ -704,6 +771,19 @@
     // Trend chart (By Hour / By Day)
     private string _trendMode = "HOUR";
     private ChartType _trendChartType = ChartType.Bar;
+    private string _trendView = "CAL";
+    private bool _trendViewChosen;
+    private List<DailyTrend.DayPoint> _trendDays = new();
+    private const string TrendViewKey = "ht.prodTrendView";
+
+    private string TrendSubtitle => _trendMode != "DAY" || _trendDays.Count == 0
+        ? "Values are shown below the chart."
+        : _trendView switch
+        {
+            "CAL" => "Each square is one day. Darker means more produced. Amber means a low day.",
+            "BARS" => "Hover a bar for the exact value. Amber bars are low days.",
+            _ => "Weekly summary below. Hover a bar for the exact value."
+        };
     private List<ProductionBucketItem> _trendItems = new();
     private List<ChartSeries<double>> _trendSeries = new();
     private string[] _trendLabels = Array.Empty<string>();
@@ -837,9 +917,19 @@
     private async Task ApplyDatePresetAsync(string preset, int daysBack)
     {
         _activePreset = preset;
-        _endDate = DateTime.Today;
-        _startDate = DateTime.Today.AddDays(-daysBack);
-        _trendMode = daysBack > 0 ? "DAY" : "HOUR";
+        var today = DateTime.Today;
+        var diff = (7 + (today.DayOfWeek - DayOfWeek.Monday)) % 7;
+        var thisWeekStart = today.AddDays(-diff);
+        switch (preset)
+        {
+            case "YEST": _startDate = today.AddDays(-1); _endDate = today.AddDays(-1); break;
+            case "THIS_WEEK": _startDate = thisWeekStart; _endDate = today; break;
+            case "LAST_WEEK": _startDate = thisWeekStart.AddDays(-7); _endDate = thisWeekStart.AddDays(-1); break;
+            case "LAST_30": _startDate = today.AddDays(-29); _endDate = today; break;
+            case "THIS_MONTH": _startDate = new DateTime(today.Year, today.Month, 1); _endDate = today; break;
+            default: _startDate = today; _endDate = today; break;
+        }
+        _trendMode = _startDate.Value.Date == _endDate.Value.Date ? "HOUR" : "DAY";
         if (!string.IsNullOrWhiteSpace(_selectedSite))
         {
             await LoadProductionAsync();
@@ -965,6 +1055,45 @@
         RecomputeReferencePareto();
     }
 
+    private void BuildTrendDays()
+    {
+        _trendDays = new();
+        if (_trendMode != "DAY" || !_filteredRows.Any()) return;
+        var byDay = _filteredRows.GroupBy(r => r.Date.Date).ToDictionary(g => g.Key, g => g.Sum(x => x.TotalQty));
+        var first = byDay.Keys.Min();
+        var last = byDay.Keys.Max();
+        if (_startDate.HasValue && _startDate.Value.Date < first) first = _startDate.Value.Date;
+        if (_endDate.HasValue && _endDate.Value.Date > last) last = _endDate.Value.Date > DateTime.Today ? (DateTime.Today > last ? DateTime.Today : last) : _endDate.Value.Date;
+        if ((last - first).TotalDays > 400) first = last.AddDays(-400);
+        for (var d = first; d <= last; d = d.AddDays(1))
+        {
+            _trendDays.Add(new DailyTrend.DayPoint(d, byDay.TryGetValue(d, out var q) ? q : 0));
+        }
+        // No saved choice yet: a long range opens as a calendar, a short one as bars.
+        if (!_trendViewChosen) _trendView = _trendDays.Count > 14 ? "CAL" : "BARS";
+    }
+
+    private async Task SetTrendViewAsync(string view)
+    {
+        _trendView = view;
+        _trendViewChosen = true;
+        try { await JS.InvokeVoidAsync("localStorage.setItem", TrendViewKey, view); } catch { }
+    }
+
+    private async Task LoadTrendViewAsync()
+    {
+        try
+        {
+            var saved = await JS.InvokeAsync<string?>("localStorage.getItem", TrendViewKey);
+            if (saved == "CAL" || saved == "BARS" || saved == "WEEK")
+            {
+                _trendView = saved;
+                _trendViewChosen = true;
+            }
+        }
+        catch { }
+    }
+
     private void RecomputeTrendChart()
     {
         if (_trendMode == "DAY")
@@ -1003,6 +1132,7 @@
         }
 
         _trendLabels = _trendItems.Select(x => x.Label).ToArray();
+        BuildTrendDays();
         _trendSeries = _trendItems.Count > 0
             ? new List<ChartSeries<double>> { new() { Name = "Produced Qty", Data = _trendItems.Select(x => (double)x.Qty).ToArray() } }
             : new();
@@ -1153,7 +1283,7 @@
             sb.AppendLine($"\"{r.Ref}\",\"{r.Customer}\",\"{r.Project}\",\"{r.Family}\",{r.TotalQty},{r.SharePercent}");
         }
 
-        var fileName = $"Production_{_selectedSite}_{(_startDate ?? DateTime.Today):yyyyMMdd}_{(_endDate ?? DateTime.Today):yyyyMMdd}.csv";
+        var fileName = $"Production_{PlantNames.FileName(_selectedSite)}_{(_startDate ?? DateTime.Today):yyyyMMdd}_{(_endDate ?? DateTime.Today):yyyyMMdd}.csv";
         await JS.InvokeVoidAsync("htDownloadCsv", fileName, sb.ToString());
         Snackbar.Add($"Exported {fileName}", Severity.Success);
     }
@@ -1164,6 +1294,7 @@
         {
             var key = !string.IsNullOrWhiteSpace(_selectedSite) ? _selectedSite : "default";
             await LoadShiftSettingsAsync(key);
+            await LoadTrendViewAsync();
             if (_hasLoaded)
             {
                 RecomputeDashboard();

@@ -10,6 +10,7 @@
 @using Microsoft.JSInterop
 
 @inject ITraceabilityService TraceabilityService
+@using HT_Web.Components.Shared
 @inject ApplicationState AppState
 @inject ISnackbar Snackbar
 @inject VisionReportService VisionReportService
@@ -149,8 +150,20 @@
     .ed-sub { font-size: 0.72rem; color: #64748B; }
     .ed-metrics { display: flex; align-items: center; gap: 16px; }
     .ed-metric { display: flex; flex-direction: column; align-items: center; text-align: center; }
-    .ed-num { font-size: 1.45rem; font-weight: 800; line-height: 1.05; color: #B45309; }
-    .ed-label { font-size: 0.58rem; letter-spacing: 0.16em; color: #94A3B8; }
+    .ed-num { font-size: 1.3rem; font-weight: 600; line-height: 1.1; color: #B45309; font-family: var(--mud-typography-default-family, "Segoe UI", "Roboto", sans-serif); font-variant-numeric: tabular-nums; }
+    .ed-label { font-size: 0.68rem; letter-spacing: 0.03em; color: #94A3B8; font-family: var(--mud-typography-default-family, "Segoe UI", "Roboto", sans-serif); }
+    .ed-title { font-weight: 600; font-family: var(--mud-typography-default-family, "Segoe UI", "Roboto", sans-serif); }
+    .dv-wrap { width: 100%; overflow-x: auto; }
+    .dv-wrap svg { display: block; width: 100%; min-width: 760px; height: auto; font-family: var(--mud-typography-default-family, "Segoe UI", "Roboto", sans-serif); }
+    .dv-card { cursor: pointer; }
+    .dv-bg { fill: var(--mud-palette-surface); stroke: var(--mud-palette-divider); stroke-width: 1; }
+    .dv-card:hover .dv-bg { stroke: #94A3B8; }
+    .dv-sel .dv-bg { stroke: var(--mud-palette-primary); stroke-width: 2; }
+    .dv-name { font-size: 14px; font-weight: 600; fill: var(--mud-palette-text-primary); }
+    .dv-qty { font-size: 22px; font-weight: 600; }
+    .dv-pct { font-size: 14px; font-weight: 500; fill: var(--mud-palette-text-secondary); }
+    .dv-tot { font-size: 28px; font-weight: 600; fill: var(--mud-palette-text-primary); }
+    .dv-cap { font-size: 10px; letter-spacing: .06em; fill: var(--mud-palette-text-secondary); }
     .ed-div { width: 1px; height: 30px; background: #E2E8F0; }
     .ed-toggle { color: #94A3B8; }
     .ed-rule { height: 3px; border-radius: 99px; margin: 8px 0 10px;
@@ -263,6 +276,88 @@
 
     <!-- 1. SEARCH & SCAN CARD (scan card) -->
 <style>
+    .sc-filter { position: relative; overflow: hidden; --acc: #594AE2; --acc2: #06B6D4; }
+    .sc-filter::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 6px; background: linear-gradient(90deg, var(--acc), var(--acc2)); }
+    .sc-red { --acc: #DC2626; --acc2: #F97316; }
+    .sc-teal { --acc: #0E7490; --acc2: #06B6D4; }
+    .sc-step { display: flex; align-items: center; gap: 8px; font-size: .68rem; font-weight: 800; letter-spacing: .08em; color: var(--acc); margin-bottom: 6px; }
+    .sc-step i { width: 20px; height: 20px; border-radius: 50%; background: var(--acc); color: #FFFFFF; font-style: normal; display: inline-flex; align-items: center; justify-content: center; font-size: .7rem; }
+    .sc-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+    .sc-grow { flex: 1 1 320px; min-width: 240px; }
+    .sc-find { display: flex; gap: 8px; align-items: center; }
+    .sc-go.mud-button-root { background: var(--acc) !important; color: #FFFFFF !important; border-radius: 12px; padding: 10px 30px; font-weight: 800; text-transform: none; }
+    .sc-go.mud-button-root:disabled { background: rgba(100, 116, 139, .25) !important; color: rgba(100, 116, 139, .9) !important; }
+    .sc-tonal.mud-button-root { background: rgba(89, 74, 226, .1) !important; color: var(--acc) !important; border-radius: 10px; text-transform: none; font-weight: 800; white-space: nowrap; }
+    .sc-ghost.mud-button-root { border-radius: 10px; text-transform: none; font-weight: 700; }
+    .sc-slim { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 14px; border: 1px solid var(--mud-palette-divider);
+        border-left: 6px solid var(--acc); background: var(--mud-palette-surface); --acc: #594AE2; }
+    .sc-slim .chip { border-radius: 999px; padding: 4px 14px; font-size: .78rem; font-weight: 800; color: var(--acc); background: rgba(89, 74, 226, .12); }
+    .sc-slim .code { font-weight: 700; font-size: 1rem; letter-spacing: .03em; }
+    .sc-slim .meta { font-size: .78rem; color: var(--mud-palette-text-secondary); }
+    .sc-slim .sp { flex: 1; }
+    .sc-slim .sc-new.mud-button-root { background: var(--acc) !important; color: #FFFFFF !important; border-radius: 10px; text-transform: none; font-weight: 800; }
+    .sc-empty { --acc: #594AE2; --acc2: #06B6D4; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 34px 20px; border-radius: 16px;
+        border: 1px solid var(--mud-palette-divider); background: var(--mud-palette-surface); }
+    .sc-empty .tile { width: 64px; height: 64px; border-radius: 20px; display: flex; align-items: center; justify-content: center; color: #FFFFFF;
+        background: linear-gradient(135deg, var(--acc), var(--acc2)); margin-bottom: 12px; }
+    .sc-empty h3 { margin: 0 0 4px; font-size: 1.15rem; font-weight: 800; }
+    .sc-empty p { margin: 0 auto; max-width: 520px; font-size: .85rem; color: var(--mud-palette-text-secondary); }
+    .sc-how { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 18px; }
+    .sc-how button { text-align: left; width: 230px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--mud-palette-divider); background: transparent; color: inherit; cursor: pointer; font-size: .8rem; }
+    .sc-how button b { color: var(--acc); display: block; }
+    .sc-sites { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 18px; }
+    .sc-sites button { border: 1.5px solid var(--mud-palette-divider); background: transparent; color: inherit; border-radius: 999px; padding: 7px 18px; font-weight: 700; font-size: .8rem; cursor: pointer; }
+    .sc-sites button:hover { border-color: var(--acc); color: var(--acc); }
+    .station-hero { background: linear-gradient(100deg, #1E2A4A, #2F4A9E 60%, #1D78C9) !important; }
+    .defect-hero { background: linear-gradient(100deg, #1E2A4A, #7F1D1D 55%, #DC2626) !important; }
+    .prod-hero { background: linear-gradient(100deg, #1E2A4A, #0E7490 60%, #06B6D4) !important; }
+    .station-hero .mud-button-root, .defect-hero .mud-button-root, .prod-hero .mud-button-root { border-radius: 999px; text-transform: none; font-weight: 700; border-color: transparent !important; color: #FFFFFF !important; background: rgba(255, 255, 255, .14) !important; }
+    .station-hero .mud-button-filled, .defect-hero .mud-button-filled, .prod-hero .mud-button-filled { background: #FFFFFF !important; color: #1E2A4A !important; }
+    .sc-card, .sc-card button, .sc-slim, .sc-slim button, .sc-filter, .sc-empty, .sc-empty button, .sc-how button, .sc-sites button, .sc-recent button,
+    .gp-wrap, .gp-wrap button, .gp-wrap input { font-family: var(--mud-typography-default-family, "Segoe UI", "Roboto", sans-serif); }
+    .sc-slim .code { font-weight: 700; }
+    /* sc-light: lighter type for the scan card, page headers and popup */
+    body .sc-step { font-size: .66rem; font-weight: 600; letter-spacing: .03em; }
+    body .sc-step i { font-weight: 600; }
+    body .sc-go.mud-button-root, body .sc-tonal.mud-button-root, body .sc-slim .sc-new.mud-button-root { font-weight: 600; font-size: .85rem; }
+    body .sc-ghost.mud-button-root { font-weight: 500; font-size: .85rem; }
+    body .sc-slim .chip { font-weight: 600; font-size: .74rem; }
+    body .sc-slim .code { font-weight: 600; font-size: .95rem; letter-spacing: .01em; }
+    body .sc-slim .meta { font-size: .74rem; }
+    body .sc-empty h3 { font-size: 1.05rem; font-weight: 600; }
+    body .sc-empty p { font-size: .8rem; }
+    body .sc-card .hd b { font-size: 1rem; font-weight: 600; }
+    body .sc-card .hd .us { font-size: .74rem; }
+    body .sc-pill, body .sc-sites button { font-weight: 500; font-size: .8rem; padding: 7px 18px; }
+    body .sc-toggle button { font-weight: 500; font-size: .78rem; }
+    body .sc-big .sc-input .mud-input-slot, body .sc-big .sc-input input { font-size: 1.1rem !important; font-weight: 500 !important; letter-spacing: 0; }
+    body .sc-big .sc-input input::placeholder { font-size: .95rem; font-weight: 400; letter-spacing: 0; }
+    body .sc-recent { font-size: .7rem; }
+    body .sc-recent button { font-size: .72rem; font-weight: 500; }
+    body .station-hero .mud-button-root, body .defect-hero .mud-button-root, body .prod-hero .mud-button-root { font-weight: 600; font-size: .8rem; }
+    body .gp-rail { width: 230px; padding: 24px 18px; }
+    body .gp-ttl { font-size: 1rem; font-weight: 600; }
+    body .gp-sub { font-size: .74rem; }
+    body .gp-m b { font-size: .82rem; font-weight: 600; }
+    body .gp-m small { font-size: .68rem; }
+    body .gp-m .n { font-weight: 600; }
+    body .gp-main { padding: 26px 28px 44px; }
+    body .gp-h { font-size: 1rem; font-weight: 600; }
+    body .gp-d { font-size: .76rem; }
+    body .gp-tabs button { font-weight: 600; font-size: .78rem; }
+    body .gp-c .o { font-weight: 600; font-size: .85rem; }
+    body .gp-c .t2 { font-size: .64rem; font-weight: 600; letter-spacing: .02em; }
+    body .gp-steps { gap: 12px; }
+    body .gp-wrap .mud-input, body .gp-wrap .mud-input-slot, body .gp-wrap .mud-select-input { font-size: .8rem !important; }
+    body .gp-wrap .mud-input-outlined .mud-input-slot { padding: 8px 6px 8px 12px !important; }
+    body .gp-wrap .mud-input-label { font-size: .8rem; }
+    body .gp-opt { margin-top: 18px; max-width: 240px; }
+    body .gp-btn.mud-button-root, body .gp-sel { font-weight: 600; font-size: .8rem; }
+    body .gp-res > div { font-size: .82rem; }
+    body .gp-res em { font-weight: 600; }
+</style>
+<!-- 1. SEARCH & SCAN CARD (scan card) -->
+<style>
     .sc-card { position: relative; overflow: hidden; border-radius: 16px; border: 1px solid var(--mud-palette-divider); background: var(--mud-palette-surface); --acc: #594AE2; --acc2: #06B6D4; }
     .sc-card::before { content: ""; display: block; height: 6px; background: linear-gradient(90deg, var(--acc), var(--acc2)); }
     .sc-card .in { padding: 18px 24px 20px; }
@@ -274,9 +369,21 @@
     .sc-pill { border: 1.5px solid var(--mud-palette-divider); background: transparent; color: inherit; border-radius: 999px; padding: 8px 22px; font-weight: 700; font-size: .85rem; cursor: pointer; }
     .sc-pill:hover { border-color: var(--acc); }
     .sc-pill.on { background: var(--acc); border-color: var(--acc); color: #FFFFFF; box-shadow: 0 6px 14px -6px var(--acc); }
+    /* plant boxes: one soft tinted box per country */
+    .sc-pills.sc-boxes { gap: 10px 12px; align-items: flex-end; }
+    .sc-box { border-radius: 14px; padding: 6px 8px 7px; background: rgba(100, 116, 139, .08); --cc: var(--mud-palette-text-secondary); }
+    .sc-box[data-c="MOROCCO"] { background: rgba(239, 68, 68, .08); --cc: #DC2626; }
+    .sc-box[data-c="TUNISIA"] { background: rgba(245, 158, 11, .08); --cc: #D97706; }
+    .sc-box[data-c="EGYPT"] { background: rgba(16, 185, 129, .08); --cc: #059669; }
+    .sc-box[data-c="ROMANIA"] { background: rgba(59, 130, 246, .08); --cc: #2563EB; }
+    .sc-box .sc-lg { font-size: 10px; font-weight: 600; letter-spacing: .1em; margin: 0 0 5px 4px; color: var(--cc); }
+    .sc-box .sc-ps { display: flex; gap: 6px; white-space: nowrap; }
+    .sc-card .sc-boxes .sc-pill { padding: 5px 11px; font-size: .78rem; font-weight: 600; white-space: nowrap; border-color: transparent; background: var(--mud-palette-surface); box-shadow: 0 1px 2px rgba(15, 23, 42, .08); }
+    .sc-card .sc-boxes .sc-pill:hover { border-color: var(--acc); }
+    .sc-card .sc-boxes .sc-pill.on { background: var(--acc); border-color: var(--acc); color: #FFFFFF; box-shadow: 0 4px 10px -4px var(--acc); }
     .sc-big { display: flex; align-items: center; gap: 10px; border: 2px solid var(--acc); border-radius: 14px; padding: 4px 6px 4px 16px; box-shadow: 0 0 0 4px rgba(89, 74, 226, .1); }
     .sc-big .sc-input { flex: 1; }
-    .sc-big .sc-input .mud-input-slot, .sc-big .sc-input input { font-size: 1.4rem !important; font-weight: 800 !important; letter-spacing: .04em; text-transform: uppercase; }
+    .sc-big .sc-input .mud-input-slot, .sc-big .sc-input input { font-size: 1.35rem !important; font-weight: 600 !important; letter-spacing: .02em; }
     .sc-big .sc-input input::placeholder { font-size: 1rem; font-weight: 600; letter-spacing: .01em; text-transform: none; }
     .sc-big .mud-input-underline:before, .sc-big .mud-input-underline:after { display: none !important; }
     .sc-big .mud-input-control-input-container { margin: 0; }
@@ -284,27 +391,17 @@
     .sc-toggle { display: inline-flex; border-radius: 10px; padding: 3px; background: rgba(100, 116, 139, .14); }
     .sc-toggle button { border: 0; background: transparent; color: var(--mud-palette-text-secondary); font-weight: 700; font-size: .8rem; padding: 7px 16px; border-radius: 8px; cursor: pointer; }
     .sc-toggle button.on { background: var(--mud-palette-surface); color: var(--mud-palette-text-primary); box-shadow: 0 2px 6px -2px rgba(0, 0, 0, .35); }
-    .sc-hint { margin-left: auto; font-size: .75rem; color: var(--mud-palette-text-secondary); }
     .sc-recent { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; font-size: .72rem; color: var(--mud-palette-text-secondary); }
-    .sc-recent button { border: 1px solid var(--mud-palette-divider); background: transparent; color: inherit; border-radius: 8px; padding: 3px 10px; font-family: Consolas, monospace; font-size: .74rem; cursor: pointer; }
+    .sc-recent button { border: 1px solid var(--mud-palette-divider); background: transparent; color: inherit; border-radius: 8px; padding: 3px 10px; font-size: .74rem; font-weight: 600; cursor: pointer; }
     .sc-recent button:hover { border-color: var(--acc); }
 
     .compact-grid .mud-table-body .mud-table-cell { text-align: center !important; }
 </style>
 
-@{
-    var pillSites = AvailableSites.Take(5).ToList();
-    if (!string.IsNullOrWhiteSpace(SelectedSite) && AvailableSites.Contains(SelectedSite) && !pillSites.Contains(SelectedSite) && pillSites.Count > 0)
-    {
-        pillSites[pillSites.Count - 1] = SelectedSite;
-    }
-    var moreSites = AvailableSites.Where(x => !pillSites.Contains(x)).ToList();
-}
-
 @if (_hasSearched && ProcessHistory.Count > 0 && !_heroOpen)
 {
     <div class="sc-slim">
-        <span class="chip">@SelectedSite</span>
+        <span class="chip"><PlantName Value="@SelectedSite" /></span>
         <span class="code">@SearchValue.Trim().ToUpperInvariant()</span>
         <span class="meta">@(IsFinalLabel ? "Final Label" : "Travel Ticket") &middot; @ProcessHistory.Count process steps</span>
         <span class="sp"></span>
@@ -335,26 +432,24 @@ else
         <div class="in">
             <div class="hd">
                 <b>Harness Scan &amp; Search</b>
-                <small>Pick the plant, then scan or type the code</small>
+                <small>Choose your plant, then scan or type the harness code.</small>
                 <span class="us">User: @(AppState.CurrentUser?.DisplayName ?? "User")</span>
             </div>
 
             <div class="sc-step"><i>1</i>PLANT</div>
-            <div class="sc-pills">
-                @foreach (var site in pillSites)
+            <div class="sc-pills sc-boxes">
+                @foreach (var grp in PlantNames.GroupByCountry(AvailableSites))
                 {
-                    var siteName = site;
-                    <button type="button" class="sc-pill @(SelectedSite == siteName ? "on" : "")" @onclick="@(() => SelectedSite = siteName)">@(SelectedSite == siteName ? "\u2713 " : "")@siteName</button>
-                }
-                @if (moreSites.Count > 0)
-                {
-                    <MudMenu Label="More" EndIcon="@Icons.Material.Rounded.ArrowDropDown" Variant="Variant.Outlined" Size="Size.Small" Dense="true">
-                        @foreach (var ms in moreSites)
-                        {
-                            var moreName = ms;
-                            <MudMenuItem OnClick="@(() => SelectedSite = moreName)">@moreName</MudMenuItem>
-                        }
-                    </MudMenu>
+                    <div class="sc-box" data-c="@grp.Country">
+                        @if (grp.Country.Length > 0) { <div class="sc-lg">@grp.Country</div> }
+                        <div class="sc-ps">
+                            @foreach (var site in grp.Plants)
+                            {
+                                var siteName = site;
+                                <button type="button" class="sc-pill @(SelectedSite == siteName ? "on" : "")" @onclick="@(() => SelectedSite = siteName)">@(SelectedSite == siteName ? "\u2713 " : "")<PlantName Value="@siteName" /></button>
+                            }
+                        </div>
+                    </div>
                 }
             </div>
 
@@ -389,7 +484,6 @@ else
                            Disabled="@(string.IsNullOrWhiteSpace(SearchValue) && ProcessHistory.Count == 0)">
                     Clear
                 </MudButton>
-                <span class="sc-hint">Changing the plant keeps what you typed</span>
             </div>
 
             @if (RecentSearches.Count > 0)
@@ -416,20 +510,20 @@ else
                 <MudIcon Icon="@Icons.Material.Rounded.SearchOff" Size="Size.Large" />
             </MudAvatar>
             <MudText Typo="Typo.h6" Class="font-weight-bold">
-                Harness Not Found
+                No harness found
             </MudText>
             <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mt-1" Style="max-width: 560px;">
-                No traceability record matched <strong>@SearchValue.Trim().ToUpper()</strong> as a
-                <strong>@(IsFinalLabel ? "Final Label" : "Travel Ticket")</strong> on site <strong>@SelectedSite</strong>.
+                Nothing matched <strong>@SearchValue.Trim().ToUpper()</strong> as a
+                <strong>@(IsFinalLabel ? "Final Label" : "Travel Ticket")</strong> on plant <strong><PlantName Value="@SelectedSite" /></strong>.
             </MudText>
             <MudPaper Elevation="0" Class="pa-4 mt-4 rounded-lg text-left" Style="background: rgba(15,23,42,0.04); border: 1px solid var(--mud-palette-divider); max-width: 520px; width: 100%;">
-                <MudText Typo="Typo.caption" Class="font-weight-bold d-block mb-1" Color="Color.Primary">Please verify:</MudText>
+                <MudText Typo="Typo.caption" Class="font-weight-bold d-block mb-1" Color="Color.Primary">Check that:</MudText>
                 <ul style="margin: 0; padding-left: 18px; font-size: 0.82rem; line-height: 1.7;">
-                    <li>The Harness S/N or barcode was entered/scanned correctly.</li>
-                    <li>The selected type (<strong>Final Label</strong> vs. <strong>Travel Ticket</strong>) matches your label.</li>
+                    <li>The code was scanned or typed correctly.</li>
+                    <li>The type (<strong>Final Label</strong> or <strong>Travel Ticket</strong>) matches your label.</li>
                     @if (AvailableSites.Count > 1)
                     {
-                        <li>The selected <strong>Site (@SelectedSite)</strong> is the correct plant for this harness.</li>
+                        <li>The <strong>plant (<PlantName Value="@SelectedSite" />)</strong> is the correct one for this harness.</li>
                     }
                 </ul>
             </MudPaper>
@@ -467,7 +561,7 @@ else
         <!-- ROW 1: PROCESS & ELECTRICAL TEST OVERVIEW -->
         <div>
             <MudText Typo="Typo.overline" Class="font-weight-bold mb-2 d-block" Color="Color.Secondary">
-                Process & Electrical Test Timeline
+                Process and test timeline
             </MudText>
             <MudGrid Spacing="2">
                 <!-- Anchor Card: Process Steps -->
@@ -535,7 +629,7 @@ else
                     <MudItem xs="12" sm="6" md="3">
                         <MudPaper Elevation="0" Class="pa-4 detail-card d-flex flex-column justify-center">
                             <MudText Typo="Typo.overline" Color="Color.Secondary">Electrical Test</MudText>
-                            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mt-1">No ET test window found in dbo.tests</MudText>
+                            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mt-1">No electrical test recorded for this harness.</MudText>
                         </MudPaper>
                     </MudItem>
                 }
@@ -549,19 +643,19 @@ else
                     <div class="ed-title">Defects Overview &amp; Breakdown</div>
                     @if (Errors.Count > 0)
                     {
-                        <div class="ed-sub">Click a row to filter the table</div>
+                        <div class="ed-sub">Click a card or a segment to filter the table</div>
                     }
                 </div>
                 <div class="d-flex align-center gap-3">
                     <div class="ed-metrics">
                         <div class="ed-metric">
                             <span class="ed-num">@(_isLoadingErrors ? "..." : Errors.Count.ToString())</span>
-                            <span class="ed-label">TOTAL ERRORS</span>
+                            <span class="ed-label">Total errors</span>
                         </div>
                         <div class="ed-div"></div>
                         <div class="ed-metric">
                             <span class="ed-num">@HT_Web.Components.Shared.DisplayFormat.Duration(Errors.Sum(e => e.TimeU))</span>
-                            <span class="ed-label">RESOLUTION</span>
+                            <span class="ed-label">Resolution time</span>
                         </div>
                     </div>
                     <MudIconButton Class="ed-toggle" Size="Size.Small"
@@ -573,29 +667,29 @@ else
             @if (!_defectsCollapsed && !_isLoadingErrors && Errors.Count > 0)
             {
                 var brk = Errors.GroupBy(e => e.ErrorType).Select(g => (Code: g.Key, Qty: g.Count())).OrderByDescending(x => x.Qty).ToList();
-                <div class="ed-card d-flex flex-wrap gap-4">
-                    <div class="donut-fill">
-                        <HT_Web.Components.Shared.DonutChart
-                            Labels="@(brk.Select(x => HT_Web.Components.Shared.ErrorTypes.Name(x.Code)).ToArray())"
-                            Values="@(brk.Select(x => (double)x.Qty).ToArray())"
-                            Colors="@(brk.Select(x => HT_Web.Components.Shared.ErrorTypes.Hex(x.Code)).ToArray())"
-                            Donut="true" Bare="true" />
-                    </div>
-                    <div class="d-flex flex-column justify-center gap-1" style="flex: 1 1 260px; min-width: 240px;">
-                        @foreach (var g in brk)
-                        {
-                            var hex = HT_Web.Components.Shared.ErrorTypes.Hex(g.Code);
-                            var pct = Math.Round(g.Qty * 100.0 / Errors.Count, 1);
-                            var pctCss = pct.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
-                            var sel = _selectedErrorTypeFilter == g.Code;
-                            <div class="@($"defect-row {(sel ? "selected" : "")}")" @onclick="@(() => ToggleErrorTypeFilter(g.Code))">
-                                <span class="defect-dot" style="@($"background: {hex};")"></span>
-                                <span class="defect-name">@HT_Web.Components.Shared.ErrorTypes.Name(g.Code)</span>
-                                <strong>@g.Qty</strong>
-                                <span class="defect-pct" style="@($"background: {hex}1F; color: {(hex == "#EAB308" ? "#92700A" : hex)};")">@($"{pct:0.0}%")</span>
-                                <span class="defect-bar"><u style="@($"width: {pctCss}%; background: linear-gradient(90deg, {hex}, {hex}B3); box-shadow: 0 0 10px {hex}59; border-radius: 99px;")"></u></span>
-                            </div>
-                        }
+                <div class="ed-card">
+                    @{ var dv = BuildDefectChart(brk); }
+                    <div class="dv-wrap">
+                        <svg viewBox="0 0 @(Dn(dv.W)) @(Dn(dv.H))" role="img" aria-label="Defects by type">
+                            @foreach (var s in dv.Segs)
+                            {
+                                <path d="@s.Path" fill="@s.Hex" opacity="@s.Opacity" style="cursor: pointer;" @onclick="@(() => ToggleErrorTypeFilter(s.Code))"><title>@($"{s.Name}: {s.Qty} ({s.PctText})")</title></path>
+                            }
+                            <text class="dv-tot" x="@(Dn(dv.Cx))" y="@(Dn(dv.Cy + 8))" text-anchor="middle">@dv.Total</text>
+                            <text class="dv-cap" x="@(Dn(dv.Cx))" y="@(Dn(dv.Cy + 24))" text-anchor="middle">TOTAL</text>
+                            @foreach (var s in dv.Segs)
+                            {
+                                <g class="@("dv-card" + (s.Sel ? " dv-sel" : ""))" opacity="@s.Opacity" @onclick="@(() => ToggleErrorTypeFilter(s.Code))">
+                                    <polyline points="@s.Points" fill="none" stroke="@s.Hex" stroke-width="1.6" stroke-linejoin="round" />
+                                    <circle cx="@(Dn(s.Dx))" cy="@(Dn(s.Dy))" r="4" fill="@s.Hex" />
+                                    <rect class="dv-bg" x="@(Dn(s.CardX))" y="@(Dn(s.CardY - 30))" width="330" height="60" rx="12" />
+                                    <rect x="@(Dn(s.CardX))" y="@(Dn(s.CardY - 21))" width="5" height="42" rx="2.5" fill="@s.Hex" />
+                                    <text class="dv-name" x="@(Dn(s.CardX + 20))" y="@(Dn(s.CardY - 6))">@s.Name</text>
+                                    <text class="dv-qty" x="@(Dn(s.CardX + 20))" y="@(Dn(s.CardY + 20))" fill="@s.Hex">@s.Qty</text>
+                                    <text class="dv-pct" x="@(Dn(s.CardX + 310))" y="@(Dn(s.CardY + 20))" text-anchor="end">@s.PctText</text>
+                                </g>
+                            }
+                        </svg>
                     </div>
                 </div>
                 <div class="d-flex flex-wrap align-center gap-1 mt-2 detail-card" style="padding: 10px 14px;">
@@ -652,7 +746,7 @@ else
                                      Elevation="0">
                             <ToolBarContent>
                                 <MudText Typo="Typo.caption" Color="Color.Secondary">
-                                    Use column menus to filter, sort, or group
+                                    Use the column menus to filter, sort or group.
                                 </MudText>
                                 <MudSpacer />
                                 <MudTextField @bind-Value="_processSearchString"
@@ -781,7 +875,7 @@ else
                                      Elevation="0">
                             <ToolBarContent>
                                 <MudText Typo="Typo.caption" Color="Color.Secondary">
-                                    Use column menus to filter, sort, or group
+                                    Use the column menus to filter, sort or group.
                                 </MudText>
                                 <MudSpacer />
                                 <MudTextField @bind-Value="_errorSearchString"
@@ -876,9 +970,9 @@ else
             <MudAvatar Size="Size.Large" Color="Color.Primary" Variant="Variant.Outlined" Class="mb-3">
                 <MudIcon Icon="@Icons.Material.Rounded.QrCodeScanner" Size="Size.Large" />
             </MudAvatar>
-            <MudText Typo="Typo.h6" Class="font-weight-bold">System Ready for Scanning</MudText>
+            <MudText Typo="Typo.h6" Class="font-weight-bold">Ready to scan</MudText>
             <MudText Typo="Typo.body2" Color="Color.Secondary" Class="text-center mt-1" Style="max-width: 480px;">
-                Select your site and scan a harness barcode or enter a serial number above to retrieve its process history and electrical test results.
+                Scan a harness label or type its code above to see the test processes it went through and the defects found in them.
             </MudText>
         </MudPaper>
     }
@@ -978,7 +1072,7 @@ else
             _selectedSite = value;
             SaveTraceabilityState();
             AppState.SetSelectedSite(value);
-            Snackbar.Add($"Selected site: {value}", Severity.Info);
+            Snackbar.Add($"Selected plant: {PlantNames.Display(value)}", Severity.Info);
         }
     }
 
@@ -1073,7 +1167,7 @@ else
         _loadingStep = 1;
         IsLoading = true;
         _loadingTitle = $"Checking {labelType}...";
-        _loadingSubtitle = $"{trimmedInput} · Site {SelectedSite}";
+        _loadingSubtitle = $"{trimmedInput} · Plant {PlantNames.Display(SelectedSite)}";
         await InvokeAsync(StateHasChanged);
 
         using var cts = new CancellationTokenSource();
@@ -1111,7 +1205,7 @@ else
                 _isLoadingErrors = false;
                 SaveTraceabilityState();
                 await InvokeAsync(StateHasChanged);
-                Snackbar.Add($"Harness '{trimmedInput}' was not found on site {SelectedSite}.", Severity.Warning);
+                Snackbar.Add($"Harness '{trimmedInput}' was not found on plant {PlantNames.Display(SelectedSite)}.", Severity.Warning);
                 return;
             }
 
@@ -1248,6 +1342,81 @@ else
         if (val is bool b) return b;
         var s = val.ToString()?.Trim().ToUpperInvariant();
         return s == "Y" || s == "YES" || s == "TRUE" || s == "1" || s == "OUI";
+    }
+
+    private sealed class DvSeg
+    {
+        public int Code; public int Qty; public string Name = ""; public string Hex = ""; public string Path = "";
+        public string Points = ""; public string PctText = ""; public string Opacity = "1"; public bool Sel;
+        public double Dx, Dy, CardX, CardY;
+    }
+
+    private sealed class DvChart
+    {
+        public double W, H, Cx, Cy; public int Total; public List<DvSeg> Segs = new();
+    }
+
+    private static string Dn(double v) => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+
+    private DvChart BuildDefectChart(List<(int Code, int Qty)> brk)
+    {
+        const double outer = 84, inner = 56, cardW = 330, gap = 68, w = 1180;
+        var total = brk.Sum(x => x.Qty);
+        var ch = new DvChart { W = w, Total = total };
+        if (total <= 0 || brk.Count == 0) { ch.H = 200; ch.Cx = w / 2; ch.Cy = 100; return ch; }
+
+        double first = brk[0].Qty * 360.0 / total;
+        double angle = -(first / 2) + 5;
+        var items = new List<(int Code, int Qty, double A0, double A1, double Mid)>();
+        foreach (var x in brk)
+        {
+            var span = Math.Min(x.Qty * 360.0 / total, 359.9);
+            items.Add((x.Code, x.Qty, angle, angle + span, angle + span / 2));
+            angle += x.Qty * 360.0 / total;
+        }
+        bool IsRight(double mid) => Math.Sin(mid * Math.PI / 180.0) > 0;
+        var rightCount = items.Count(i => IsRight(i.Mid));
+        var leftCount = items.Count - rightCount;
+        ch.H = Math.Max(200, Math.Max(rightCount, leftCount) * gap + 30);
+        ch.Cx = w / 2; ch.Cy = ch.H / 2;
+        (double X, double Y) P(double a, double r) { var t = (a - 90) * Math.PI / 180.0; return (ch.Cx + r * Math.Cos(t), ch.Cy + r * Math.Sin(t)); }
+
+        var segs = new Dictionary<int, DvSeg>();
+        foreach (var it in items)
+        {
+            var a0 = it.A0 + 0.6; var a1 = it.A1 - 0.6; if (a1 <= a0) a1 = a0 + 0.1;
+            var p1 = P(a0, outer); var p2 = P(a1, outer); var p3 = P(a1, inner); var p4 = P(a0, inner);
+            var large = a1 - a0 > 180 ? 1 : 0;
+            var pct = it.Qty * 100.0 / total;
+            segs[it.Code] = new DvSeg
+            {
+                Code = it.Code, Qty = it.Qty,
+                Name = HT_Web.Components.Shared.ErrorTypes.Name(it.Code),
+                Hex = HT_Web.Components.Shared.ErrorTypes.Hex(it.Code),
+                PctText = pct.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "%",
+                Sel = _selectedErrorTypeFilter == it.Code,
+                Opacity = _selectedErrorTypeFilter.HasValue && _selectedErrorTypeFilter.Value != it.Code ? "0.4" : "1",
+                Path = $"M{Dn(p1.X)},{Dn(p1.Y)} A{Dn(outer)},{Dn(outer)} 0 {large} 1 {Dn(p2.X)},{Dn(p2.Y)} L{Dn(p3.X)},{Dn(p3.Y)} A{Dn(inner)},{Dn(inner)} 0 {large} 0 {Dn(p4.X)},{Dn(p4.Y)}Z"
+            };
+        }
+        foreach (var right in new[] { false, true })
+        {
+            var group = items.Where(i => IsRight(i.Mid) == right).OrderBy(i => P(i.Mid, outer).Y).ToList();
+            for (int i = 0; i < group.Count; i++)
+            {
+                var it = group[i]; var s = segs[it.Code];
+                var y = ch.Cy + (i - (group.Count - 1) / 2.0) * gap;
+                var sg = right ? 1 : -1;
+                var cardX = right ? w - 40 - cardW : 40;
+                var edgeX = right ? cardX : cardX + cardW;
+                var a = P(it.Mid, outer + 3); var b = P(it.Mid, outer + 10);
+                var xo = ch.Cx + sg * (outer + 30 + (right ? i : group.Count - 1 - i) * 14);
+                s.Dx = a.X; s.Dy = a.Y; s.CardX = cardX; s.CardY = y;
+                s.Points = $"{Dn(a.X)},{Dn(a.Y)} {Dn(b.X)},{Dn(b.Y)} {Dn(xo)},{Dn(b.Y)} {Dn(xo)},{Dn(y)} {Dn(edgeX)},{Dn(y)}";
+            }
+        }
+        ch.Segs = items.Select(i => segs[i.Code]).ToList();
+        return ch;
     }
 
     private static string GetErrorHexColor(int errorType) => HT_Web.Components.Shared.ErrorTypes.Hex(errorType);
