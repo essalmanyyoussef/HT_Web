@@ -1,6 +1,7 @@
 ﻿using System.DirectoryServices.AccountManagement;
 using System.Security.Principal;
 using Dapper;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Data.SqlClient;
 
 namespace ET_Training.Data;
@@ -31,16 +32,21 @@ public class AccessEntry
 public class AccessService
 {
     private readonly string _cs;
-    private static string? _displayName;
+    private readonly AuthenticationStateProvider _auth;
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> _names = new();
+    private string _displayName = "";
+    /// <summary>DOMAIN\user of the VISITOR (from Windows/Negotiate authentication), empty if not authenticated.</summary>
+    public string Login { get; private set; } = "";
     private bool _loaded;
 
-    public AccessService(IConfiguration config)
+    public AccessService(IConfiguration config, AuthenticationStateProvider auth)
     {
+        _auth = auth;
         _cs = config.GetConnectionString("TrainingDb")
-              ?? throw new InvalidOperationException("ConnectionStrings:TrainingDb is missing in appsettings.json");
+        ?? throw new InvalidOperationException("ConnectionStrings:TrainingDb is missing in appsettings.json");
     }
 
-    public string DisplayName => _displayName ??= ResolveDisplayName();
+    public string DisplayName => _displayName;
     public string Role { get; private set; } = Roles.None;
     public int? SiteId { get; private set; }
     public int? EmployeeId { get; private set; }
@@ -87,12 +93,13 @@ public class AccessService
 
     public async Task Reload()
     {
+        await ResolveIdentity();
         Role = Roles.None; SiteId = null; EmployeeId = null; Bootstrap = false; TableMissing = false;
         try
         {
             using var c = new SqlConnection(_cs);
             var rows = (await c.QueryAsync<AccessEntry>(
-                "SELECT Id_access, DisplayName, [Role] AS Role, Id_site, ID_employe, IsActive FROM dbo.tbl_access WHERE IsActive = 1")).ToList();
+            "SELECT Id_access, DisplayName, [Role] AS Role, Id_site, ID_employe, IsActive FROM dbo.tbl_access WHERE IsActive = 1")).ToList();
             if (!rows.Any(r => r.Role == Roles.SuperAdmin))
             {
                 Bootstrap = true;
@@ -132,12 +139,12 @@ public class AccessService
         RequireSuper();
         using var c = new SqlConnection(_cs);
         return (await c.QueryAsync<AccessEntry>(
-            @"SELECT a.Id_access, a.DisplayName, a.[Role] AS Role, a.Id_site, a.ID_employe, a.IsActive,
-                     s.SiteName, e.[Name] AS EmployeeName
-              FROM dbo.tbl_access a
-              LEFT JOIN dbo.tbl_Site s ON s.Id_site = a.Id_site
-              LEFT JOIN dbo.tbl_employe e ON e.ID_employe = a.ID_employe
-              ORDER BY a.[Role], a.DisplayName")).ToList();
+        @"SELECT a.Id_access, a.DisplayName, a.[Role] AS Role, a.Id_site, a.ID_employe, a.IsActive,
+s.SiteName, e.[Name] AS EmployeeName
+FROM dbo.tbl_access a
+LEFT JOIN dbo.tbl_Site s ON s.Id_site = a.Id_site
+LEFT JOIN dbo.tbl_employe e ON e.ID_employe = a.ID_employe
+ORDER BY a.[Role], a.DisplayName")).ToList();
     }
 
     public async Task Save(AccessEntry x)
@@ -157,12 +164,12 @@ public class AccessService
         using var c = new SqlConnection(_cs);
         if (x.Id_access == 0)
             await c.ExecuteAsync(
-                @"INSERT INTO dbo.tbl_access (DisplayName, [Role], Id_site, ID_employe, IsActive)
-                  VALUES (@DisplayName, @Role, @Id_site, @ID_employe, @IsActive)", x);
+            @"INSERT INTO dbo.tbl_access (DisplayName, [Role], Id_site, ID_employe, IsActive)
+VALUES (@DisplayName, @Role, @Id_site, @ID_employe, @IsActive)", x);
         else
             await c.ExecuteAsync(
-                @"UPDATE dbo.tbl_access SET DisplayName=@DisplayName, [Role]=@Role, Id_site=@Id_site,
-                         ID_employe=@ID_employe, IsActive=@IsActive WHERE Id_access=@Id_access", x);
+            @"UPDATE dbo.tbl_access SET DisplayName=@DisplayName, [Role]=@Role, Id_site=@Id_site,
+ID_employe=@ID_employe, IsActive=@IsActive WHERE Id_access=@Id_access", x);
         await Reload();
     }
 
@@ -175,22 +182,51 @@ public class AccessService
         await Reload();
     }
 
-    private static string ResolveDisplayName()
+    private async Task ResolveIdentity()
     {
+        Login = ""; _displayName = "";
         try
         {
-            if (OperatingSystem.IsWindows())
+            var state = await _auth.GetAuthenticationStateAsync();
+            var id = state.User.Identity;
+            if (id != null && id.IsAuthenticated && !string.IsNullOrWhiteSpace(id.Name))
             {
-                using var u = UserPrincipal.Current;
-                if (!string.IsNullOrWhiteSpace(u?.DisplayName)) return u!.DisplayName!;
+                Login = id.Name!;
+                _displayName = _names.GetOrAdd(Login, ResolveDisplayName);
             }
         }
         catch { }
-        try
+    }
+
+    // Cross-domain: the visitor can be SEWS\user (NTLM) or user@sews.domain (Kerberos) while the
+    // app runs in the TDD domain. Look the display name up in the VISITOR'S domain first, then in
+    // the app's own domain. If no domain trust exists the lookup fails and the raw login is kept;
+    // in that case put "SEWS\user" as DisplayName in tbl_access and the match still works.
+    private static string ResolveDisplayName(string login)
+    {
+        var sam = login;
+        string? dom = null;
+        var bs = login.LastIndexOf('\\');
+        var at = login.IndexOf('@');
+        if (bs >= 0) { dom = login[..bs]; sam = login[(bs + 1)..]; }
+        else if (at >= 0) { sam = login[..at]; dom = login[(at + 1)..]; }
+
+        var domains = dom != null ? new[] { dom, null } : new string?[] { null };
+        foreach (var d in domains)
         {
-            if (OperatingSystem.IsWindows()) return WindowsIdentity.GetCurrent().Name;
+            try
+            {
+                if (OperatingSystem.IsWindows())
+                {
+                    using var ctx = d == null
+                    ? new PrincipalContext(ContextType.Domain)
+                    : new PrincipalContext(ContextType.Domain, d);
+                    using var u = UserPrincipal.FindByIdentity(ctx, IdentityType.SamAccountName, sam);
+                    if (!string.IsNullOrWhiteSpace(u?.DisplayName)) return u!.DisplayName!;
+                }
+            }
+            catch { }
         }
-        catch { }
-        return Environment.UserName;
+        return login;
     }
 }

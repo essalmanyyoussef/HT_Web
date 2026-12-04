@@ -1,20 +1,11 @@
 @page "/"
 @using ET_Training.Data
-@using System.DirectoryServices.AccountManagement
-@using System.Security.Principal
+@using ET_Training.Models
+@using MudBlazor.Charts
 @inject TrainingRepository Repo
+@inject AccessService Access
 
 <PageTitle>Dashboard - ET Training</PageTitle>
-
-<div class="d-flex align-center mb-6">
-    <MudAvatar Color="Color.Primary" Variant="Variant.Filled" Size="Size.Large" Class="mr-3">
-        <MudIcon Icon="@Icons.Material.Filled.Dashboard" />
-    </MudAvatar>
-    <div>
-        <MudText Typo="Typo.h4"><b>Dashboard</b></MudText>
-        <MudText Typo="Typo.body2" Color="Color.Secondary">Employee training at a glance</MudText>
-    </div>
-</div>
 
 @if (_error)
 {
@@ -22,166 +13,340 @@
         Cannot reach the database. Check the connection string in appsettings.json.
     </MudAlert>
 }
+else
+{
+    <div class="d-flex align-center justify-space-between flex-wrap gap-3 mb-5">
+        <div>
+            <MudText Typo="Typo.h4"><b>Dashboard</b></MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary">Employee training at a glance</MudText>
+        </div>
+        @if (!string.IsNullOrEmpty(Access.Login))
+        {
+            <MudPaper Elevation="3" Class="rounded-lg pa-3 d-flex align-center gap-3">
+                <MudAvatar Color="Color.Primary" Variant="Variant.Filled">@Initials(Access.DisplayName)</MudAvatar>
+                <div>
+                    <MudText Typo="Typo.body1"><b>@(string.IsNullOrEmpty(Access.DisplayName) ? Access.Login : Access.DisplayName)</b></MudText>
+                    <MudText Typo="Typo.caption" Color="Color.Secondary">@Access.Login</MudText>
+                </div>
+                <MudChip T="string" Color="Color.Primary" Variant="Variant.Text" Size="Size.Small">@RoleLabel</MudChip>
+            </MudPaper>
+        }
+    </div>
 
-<MudGrid Class="mb-6">
-    <MudItem xs="12" sm="6" md="4">
-        <MudCard Elevation="3" Class="rounded-lg">
-            <MudCardContent>
-                <div class="d-flex align-center justify-space-between">
-                    <div>
-                        <MudText Typo="Typo.caption" Color="Color.Secondary">EMPLOYEES</MudText>
-                        <MudText Typo="Typo.h3"><b>@Show(_employees)</b></MudText>
-                    </div>
-                    <MudAvatar Color="Color.Primary" Variant="Variant.Filled" Size="Size.Large">
-                        <MudIcon Icon="@Icons.Material.Filled.People" />
-                    </MudAvatar>
-                </div>
-            </MudCardContent>
-            <MudCardActions>
-                <MudButton Href="/employees" Variant="Variant.Text" Color="Color.Primary" EndIcon="@Icons.Material.Filled.ArrowForward">Manage</MudButton>
-            </MudCardActions>
-        </MudCard>
-    </MudItem>
-    <MudItem xs="12" sm="6" md="4">
-        <MudCard Elevation="3" Class="rounded-lg">
-            <MudCardContent>
-                <div class="d-flex align-center justify-space-between">
-                    <div>
-                        <MudText Typo="Typo.caption" Color="Color.Secondary">ACTIVE</MudText>
-                        <MudText Typo="Typo.h3"><b>@Show(_active)</b></MudText>
-                    </div>
-                    <MudAvatar Color="Color.Success" Variant="Variant.Filled" Size="Size.Large">
-                        <MudIcon Icon="@Icons.Material.Filled.CheckCircle" />
-                    </MudAvatar>
-                </div>
-            </MudCardContent>
-            <MudCardActions>
-                <MudButton Href="/employees" Variant="Variant.Text" Color="Color.Success" EndIcon="@Icons.Material.Filled.ArrowForward">View</MudButton>
-            </MudCardActions>
-        </MudCard>
-    </MudItem>
-    <MudItem xs="12" sm="6" md="4">
-        <MudCard Elevation="3" Class="rounded-lg">
-            <MudCardContent>
-                <div class="d-flex align-center justify-space-between">
-                    <div>
-                        <MudText Typo="Typo.caption" Color="Color.Secondary">COURSES</MudText>
-                        <MudText Typo="Typo.h3"><b>@Show(_courses)</b></MudText>
-                    </div>
-                    <MudAvatar Color="Color.Secondary" Variant="Variant.Filled" Size="Size.Large">
-                        <MudIcon Icon="@Icons.Material.Filled.MenuBook" />
-                    </MudAvatar>
-                </div>
-            </MudCardContent>
-            <MudCardActions>
-                <MudButton Href="/courses" Variant="Variant.Text" Color="Color.Secondary" EndIcon="@Icons.Material.Filled.ArrowForward">Manage</MudButton>
-            </MudCardActions>
-        </MudCard>
-    </MudItem>
-    <MudItem xs="12" sm="4" md="4">
-        <MudCard Elevation="3" Class="rounded-lg">
-            <MudCardContent>
-                <div class="d-flex align-center justify-space-between">
-                    <div>
-                        <MudText Typo="Typo.caption" Color="Color.Secondary">SITES</MudText>
-                        <MudText Typo="Typo.h3"><b>@Show(_sites)</b></MudText>
-                    </div>
-                    <MudAvatar Color="Color.Tertiary" Variant="Variant.Filled" Size="Size.Large">
-                        <MudIcon Icon="@Icons.Material.Filled.LocationCity" />
-                    </MudAvatar>
-                </div>
-            </MudCardContent>
-            <MudCardActions>
-                <MudButton Href="/sites" Variant="Variant.Text" Color="Color.Tertiary" EndIcon="@Icons.Material.Filled.ArrowForward">Manage</MudButton>
-            </MudCardActions>
-        </MudCard>
-    </MudItem>
-    <MudItem xs="12" sm="4" md="4">
-        <MudCard Elevation="3" Class="rounded-lg">
-            <MudCardContent>
-                <div class="d-flex align-center justify-space-between">
-                    <div>
-                        <MudText Typo="Typo.caption" Color="Color.Secondary">FUNCTIONS</MudText>
-                        <MudText Typo="Typo.h3"><b>@Show(_functions)</b></MudText>
-                    </div>
-                    <MudAvatar Color="Color.Warning" Variant="Variant.Filled" Size="Size.Large">
-                        <MudIcon Icon="@Icons.Material.Filled.WorkOutline" />
-                    </MudAvatar>
-                </div>
-            </MudCardContent>
-            <MudCardActions>
-                <MudButton Href="/functions" Variant="Variant.Text" Color="Color.Warning" EndIcon="@Icons.Material.Filled.ArrowForward">Manage</MudButton>
-            </MudCardActions>
-        </MudCard>
-    </MudItem>
-    <MudItem xs="12" sm="4" md="4">
-        <MudCard Elevation="3" Class="rounded-lg">
-            <MudCardContent>
-                <div class="d-flex align-center justify-space-between">
-                    <div>
-                        <MudText Typo="Typo.caption" Color="Color.Secondary">CATEGORIES</MudText>
-                        <MudText Typo="Typo.h3"><b>@Show(_categories)</b></MudText>
-                    </div>
-                    <MudAvatar Color="Color.Info" Variant="Variant.Filled" Size="Size.Large">
-                        <MudIcon Icon="@Icons.Material.Filled.Category" />
-                    </MudAvatar>
-                </div>
-            </MudCardContent>
-            <MudCardActions>
-                <MudButton Href="/categories" Variant="Variant.Text" Color="Color.Info" EndIcon="@Icons.Material.Filled.ArrowForward">Manage</MudButton>
-            </MudCardActions>
-        </MudCard>
-    </MudItem>
-</MudGrid>
+    @if (_loading)
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mb-4" />
+    }
+    else if (_employees == 0)
+    {
+        <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Icon="@Icons.Material.Filled.Lightbulb">
+            Tip: add Sites, Functions and Categories first, then Courses and Employees.
+        </MudAlert>
+    }
+    else
+    {
+        <MudGrid Class="mb-2">
+            <MudItem xs="12" sm="6" md="3">
+                <MudCard Elevation="3" Class="rounded-lg">
+                    <MudCardContent>
+                        <div class="d-flex align-center justify-space-between">
+                            <div>
+                                <MudText Typo="Typo.caption" Color="Color.Secondary">ACTIVE EMPLOYEES</MudText>
+                                <MudText Typo="Typo.h3"><b>@_active</b></MudText>
+                                <MudText Typo="Typo.body2" Color="Color.Secondary">@_employees total</MudText>
+                            </div>
+                            <MudAvatar Color="Color.Primary" Variant="Variant.Filled" Size="Size.Large">
+                                <MudIcon Icon="@Icons.Material.Filled.People" />
+                            </MudAvatar>
+                        </div>
+                    </MudCardContent>
+                </MudCard>
+            </MudItem>
+            <MudItem xs="12" sm="6" md="3">
+                <MudCard Elevation="3" Class="rounded-lg">
+                    <MudCardContent>
+                        <div class="d-flex align-center justify-space-between">
+                            <div>
+                                <MudText Typo="Typo.caption" Color="Color.Secondary">COURSES</MudText>
+                                <MudText Typo="Typo.h3"><b>@_courses</b></MudText>
+                                <MudText Typo="Typo.body2" Color="Color.Secondary">@_categories categories</MudText>
+                            </div>
+                            <MudAvatar Color="Color.Secondary" Variant="Variant.Filled" Size="Size.Large">
+                                <MudIcon Icon="@Icons.Material.Filled.MenuBook" />
+                            </MudAvatar>
+                        </div>
+                    </MudCardContent>
+                </MudCard>
+            </MudItem>
+            <MudItem xs="12" sm="6" md="3">
+                <MudCard Elevation="3" Class="rounded-lg">
+                    <MudCardContent>
+                        <div class="d-flex align-center justify-space-between">
+                            <div>
+                                <MudText Typo="Typo.caption" Color="Color.Secondary">SITES</MudText>
+                                <MudText Typo="Typo.h3"><b>@_sites</b></MudText>
+                                <MudText Typo="Typo.body2" Color="Color.Secondary">@_functions functions</MudText>
+                            </div>
+                            <MudAvatar Color="Color.Tertiary" Variant="Variant.Filled" Size="Size.Large">
+                                <MudIcon Icon="@Icons.Material.Filled.LocationCity" />
+                            </MudAvatar>
+                        </div>
+                    </MudCardContent>
+                </MudCard>
+            </MudItem>
+            <MudItem xs="12" sm="6" md="3">
+                <MudCard Elevation="3" Class="rounded-lg">
+                    <MudCardContent>
+                        <div class="d-flex align-center justify-space-between">
+                            <div>
+                                <MudText Typo="Typo.caption" Color="Color.Secondary">COURSE ASSIGNMENTS</MudText>
+                                <MudText Typo="Typo.h3"><b>@_links</b></MudText>
+                                <MudText Typo="Typo.body2" Color="Color.Secondary">@PerEmployee per active employee</MudText>
+                            </div>
+                            <MudAvatar Color="Color.Warning" Variant="Variant.Filled" Size="Size.Large">
+                                <MudIcon Icon="@Icons.Material.Filled.FactCheck" />
+                            </MudAvatar>
+                        </div>
+                    </MudCardContent>
+                </MudCard>
+            </MudItem>
+        </MudGrid>
 
-<MudCard Elevation="3" Class="rounded-lg mb-6">
-    <MudCardContent>
-        <MudText Typo="Typo.caption" Color="Color.Secondary">CONNECTED USER (ACTIVE DIRECTORY)</MudText>
-        <MudText Typo="Typo.h6"><b>@(_login ?? "-")</b></MudText>
-        <MudText Typo="Typo.body2">Username: @(_username ?? "-")</MudText>
-        <MudText Typo="Typo.body2">Email: @(_email ?? "-")</MudText>
-        <MudText Typo="Typo.body2">Display name: @(_displayName ?? "-")</MudText>
-    </MudCardContent>
-</MudCard>
+        <MudGrid Class="mb-2">
+            <MudItem xs="12" md="6">
+                <MudCard Elevation="3" Class="rounded-lg">
+                    <MudCardContent>
+                        <MudText Typo="Typo.h6"><b>Employees by site</b></MudText>
+                        <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-2">Active employees per site</MudText>
+                        @if (_siteSeries.Count > 0)
+                        {
+                            <MudChart T="double" ChartType="ChartType.Donut" ChartSeries="@_siteSeries" ChartLabels="@_siteLabels" Width="100%" Height="280px" />
+                        }
+                        else
+                        {
+                            <MudText Typo="Typo.body2" Color="Color.Secondary">No data yet.</MudText>
+                        }
+                    </MudCardContent>
+                </MudCard>
+            </MudItem>
+            <MudItem xs="12" md="6">
+                <MudCard Elevation="3" Class="rounded-lg">
+                    <MudCardContent>
+                        <MudText Typo="Typo.h6"><b>Courses by category</b></MudText>
+                        <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-2">Number of courses per category</MudText>
+                        @if (_catSeries.Count > 0)
+                        {
+                            <MudChart T="double" ChartType="ChartType.Bar" ChartSeries="@_catSeries" ChartLabels="@_catLabels" Width="100%" Height="280px" />
+                        }
+                        else
+                        {
+                            <MudText Typo="Typo.body2" Color="Color.Secondary">No data yet.</MudText>
+                        }
+                    </MudCardContent>
+                </MudCard>
+            </MudItem>
+        </MudGrid>
 
-<MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Icon="@Icons.Material.Filled.Lightbulb">
-    Tip: add Sites, Functions and Categories first, then Courses and Employees.
-</MudAlert>
+        <MudGrid Class="mb-2">
+            <MudItem xs="12" md="6">
+                <MudCard Elevation="3" Class="rounded-lg">
+                    <MudCardContent>
+                        <MudText Typo="Typo.h6"><b>Employees by function</b></MudText>
+                        <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-2">Top functions by headcount</MudText>
+                        @if (_funSeries.Count > 0)
+                        {
+                            <MudChart T="double" ChartType="ChartType.Bar" ChartSeries="@_funSeries" ChartLabels="@_funLabels" Width="100%" Height="280px" />
+                        }
+                        else
+                        {
+                            <MudText Typo="Typo.body2" Color="Color.Secondary">No data yet.</MudText>
+                        }
+                    </MudCardContent>
+                </MudCard>
+            </MudItem>
+            <MudItem xs="12" md="6">
+                <MudCard Elevation="3" Class="rounded-lg">
+                    <MudCardContent>
+                        <MudText Typo="Typo.h6"><b>Training coverage</b></MudText>
+                        <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-2">Active employees with at least one course: @CoveragePct%</MudText>
+                        @if (_coverSeries.Count > 0)
+                        {
+                            <MudChart T="double" ChartType="ChartType.Donut" ChartSeries="@_coverSeries" ChartLabels="@_coverLabels" Width="100%" Height="240px" />
+                        }
+                        else
+                        {
+                            <MudText Typo="Typo.body2" Color="Color.Secondary">No data yet.</MudText>
+                        }
+                        <MudButton Href="/employees?nocourses=1" Variant="Variant.Text" Color="Color.Warning" StartIcon="@Icons.Material.Filled.Warning" Class="mt-2" Disabled="@(_without == 0)">Show the @_without employee(s) without courses</MudButton>
+                    </MudCardContent>
+                </MudCard>
+            </MudItem>
+        </MudGrid>
+
+        <MudGrid Class="mb-2">
+            <MudItem xs="12" md="6">
+                <MudCard Elevation="3" Class="rounded-lg">
+                    <MudCardContent>
+                        <MudText Typo="Typo.h6"><b>Newest employees</b></MudText>
+                        <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-2">Latest hire dates</MudText>
+                        <MudSimpleTable Dense="true" Hover="true">
+                            <thead>
+                                <tr><th>NAME</th><th>SITE</th><th>FUNCTION</th><th>HIRED</th></tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var e in _newest)
+                                {
+                                    <tr>
+                                        <td><b>@e.Name</b></td>
+                                        <td>@e.SiteName</td>
+                                        <td>@e.FunctionName</td>
+                                        <td>@e.Date_emp.ToString("yyyy-MM-dd")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </MudSimpleTable>
+                    </MudCardContent>
+                </MudCard>
+            </MudItem>
+            <MudItem xs="12" md="6">
+                <MudCard Elevation="3" Class="rounded-lg">
+                    <MudCardContent>
+                        <MudText Typo="Typo.h6"><b>Most assigned courses</b></MudText>
+                        <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-2">Courses with the most employees</MudText>
+                        <MudSimpleTable Dense="true" Hover="true">
+                            <thead>
+                                <tr><th>COURSE</th><th>CATEGORY</th><th style="text-align:right">EMPLOYEES</th></tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var t in _top)
+                                {
+                                    <tr>
+                                        <td><b>@t.Name</b></td>
+                                        <td><MudChip T="string" Color="Color.Info" Variant="Variant.Text" Size="Size.Small">@t.Category</MudChip></td>
+                                        <td style="text-align:right"><MudChip T="string" Color="Color.Primary" Variant="Variant.Filled" Size="Size.Small">@t.Count</MudChip></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </MudSimpleTable>
+                    </MudCardContent>
+                </MudCard>
+            </MudItem>
+        </MudGrid>
+    }
+}
 
 @code {
-    private int? _employees, _active, _courses, _sites, _functions, _categories;
+    private bool _loading = true;
     private bool _error;
-    private string? _login, _username, _email, _displayName;
+    private int _employees, _active, _courses, _categories, _sites, _functions, _links;
+    private List<ChartSeries<double>> _siteSeries = new();
+    private string[] _siteLabels = Array.Empty<string>();
+    private List<ChartSeries<double>> _catSeries = new();
+    private string[] _catLabels = Array.Empty<string>();
+    private List<ChartSeries<double>> _funSeries = new();
+    private string[] _funLabels = Array.Empty<string>();
+    private List<ChartSeries<double>> _coverSeries = new();
+    private string[] _coverLabels = Array.Empty<string>();
+    private int _coverPct;
+    private int _without;
+    private List<Employee> _newest = new();
+    private List<TopCourse> _top = new();
+
+    private sealed class TopCourse
+    {
+        public string Name = "";
+        public string Category = "";
+        public int Count;
+    }
+
+    private string RoleLabel => Access.Bootstrap ? "Super admin (setup)"
+    : string.IsNullOrEmpty(Access.Role) || Access.Role == Roles.None ? "No access"
+    : Access.Role;
+
+    private string PerEmployee => _active == 0 ? "0" : ((double)_links / _active).ToString("0.0");
+
+    private int CoveragePct => _coverPct;
+
+    private static string Initials(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return "?";
+        var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length switch
+        {
+            0 => "?",
+            1 => parts[0][..Math.Min(2, parts[0].Length)].ToUpper(),
+            _ => ("" + parts[0][0] + parts[^1][0]).ToUpper()
+        };
+    }
 
     protected override async Task OnInitializedAsync()
     {
-        // Windows user running the app (no Negotiate middleware needed; works under Aspire/Kestrel)
-        if (OperatingSystem.IsWindows())
-        {
-            try
-            {
-                _login = WindowsIdentity.GetCurrent().Name; // DOMAIN\\username
-                _username = _login.Contains('\\') ? _login[(_login.LastIndexOf('\\') + 1)..] : _login;
-                using var ctx = new PrincipalContext(ContextType.Domain);
-                using var user = UserPrincipal.FindByIdentity(ctx, IdentityType.SamAccountName, _username);
-                _email = user?.EmailAddress;
-                _displayName = user?.DisplayName;
-            }
-            catch { /* AD not reachable: only the username is shown */ }
-        }
         try
         {
+            await Access.EnsureLoaded();
             var emps = await Repo.GetEmployees();
+            var courses = await Repo.GetCourses();
+            var sites = await Repo.GetSites();
+            var functions = await Repo.GetFunctions();
+            var links = await Repo.GetCourseLinks();
+
             _employees = emps.Count;
-            _active = emps.Count(e => e.IsActive);
-            _courses = (await Repo.GetCourses()).Count;
-            _sites = (await Repo.GetSites()).Count;
-            _functions = (await Repo.GetFunctions()).Count;
-            _categories = (await Repo.GetCategories()).Count;
+            var active = emps.Where(e => e.IsActive).ToList();
+            _active = active.Count;
+            _courses = courses.Count;
+            _categories = courses.Select(c => c.Id_Category).Distinct().Count();
+            _sites = sites.Count;
+            _functions = functions.Count;
+            _links = links.Count;
+
+            var bySite = active
+            .GroupBy(e => string.IsNullOrWhiteSpace(e.SiteName) ? "-" : e.SiteName!)
+            .Select(g => (Name: g.Key, Count: g.Count()))
+            .OrderByDescending(x => x.Count).ToList();
+            _siteLabels = bySite.Select(x => x.Name).ToArray();
+            if (bySite.Count > 0)
+                _siteSeries = new() { new() { Name = "Employees", Data = bySite.Select(x => (double)x.Count).ToArray() } };
+
+            var byCat = courses
+            .GroupBy(c => string.IsNullOrWhiteSpace(c.CategoryName) ? "-" : c.CategoryName!)
+            .Select(g => (Name: g.Key, Count: g.Count()))
+            .OrderByDescending(x => x.Count).Take(8).ToList();
+            _catLabels = byCat.Select(x => x.Name).ToArray();
+            if (byCat.Count > 0)
+                _catSeries = new() { new() { Name = "Courses", Data = byCat.Select(x => (double)x.Count).ToArray() } };
+
+            var byFun = active
+            .GroupBy(e => string.IsNullOrWhiteSpace(e.FunctionName) ? "-" : e.FunctionName!)
+            .Select(g => (Name: g.Key, Count: g.Count()))
+            .OrderByDescending(x => x.Count).Take(8).ToList();
+            _funLabels = byFun.Select(x => x.Name).ToArray();
+            if (byFun.Count > 0)
+                _funSeries = new() { new() { Name = "Employees", Data = byFun.Select(x => (double)x.Count).ToArray() } };
+
+            var activeIds = active.Select(e => e.ID_employe).ToHashSet();
+            var covered = links.Where(l => activeIds.Contains(l.ID_employe)).Select(l => l.ID_employe).Distinct().Count();
+            _coverPct = _active == 0 ? 0 : (int)Math.Round(100.0 * covered / _active);
+            _without = Math.Max(0, _active - covered);
+            _coverLabels = new[] { "With courses", "Without" };
+            if (_active > 0)
+                _coverSeries = new() { new() { Name = "Coverage", Data = new double[] { covered, Math.Max(0, _active - covered) } } };
+
+            _newest = emps.OrderByDescending(e => e.Date_emp).Take(5).ToList();
+
+            var names = courses.ToDictionary(c => c.ID_Course, c => (c.CourseName ?? "", c.CategoryName ?? ""));
+            _top = links.GroupBy(l => l.ID_Course)
+            .Select(g => (Id: g.Key, Count: g.Select(x => x.ID_employe).Distinct().Count()))
+            .OrderByDescending(x => x.Count).Take(5)
+            .Select(x => new TopCourse
+            {
+                Name = names.TryGetValue(x.Id, out var n) ? n.Item1 : "Course " + x.Id,
+                Category = names.TryGetValue(x.Id, out var m) ? m.Item2 : "",
+                Count = x.Count
+            })
+            .ToList();
+
         }
         catch { _error = true; }
+        _loading = false;
     }
-
-    private static string Show(int? v) => v?.ToString() ?? "-";
 }
-

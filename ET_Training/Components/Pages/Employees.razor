@@ -13,10 +13,27 @@
         <MudIcon Icon="@Icons.Material.Filled.People" Color="Color.Primary" Size="Size.Large" Class="mr-2" />
         <div>
             <MudText Typo="Typo.h5"><b>Employees</b></MudText>
-            <MudText Typo="Typo.body2" Color="Color.Secondary">@_items.Count employee(s), @_items.Count(e => e.IsActive) active</MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary">@Filtered.Count() shown of @_items.Count employee(s), @_items.Count(e => e.IsActive) active</MudText>
         </div>
     </div>
     <MudTextField @bind-Value="_search" Placeholder="Search name, username, site..." Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Immediate="true" Clearable="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width:280px" />
+    <MudSelect T="int?" @bind-Value="_siteId" Label="Site" Placeholder="All sites" Clearable="true" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width:200px">
+        @foreach (var s in _sites)
+        {
+            <MudSelectItem T="int?" Value="@((int?)s.Id)">@s.Name</MudSelectItem>
+        }
+    </MudSelect>
+    <MudSelect T="int?" @bind-Value="_functionId" Label="Function" Placeholder="All functions" Clearable="true" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width:200px">
+        @foreach (var f in _functions)
+        {
+            <MudSelectItem T="int?" Value="@((int?)f.Id)">@f.Name</MudSelectItem>
+        }
+    </MudSelect>
+    <MudChip T="string" Color="Color.Warning" Variant="@(_noCoursesOnly ? Variant.Filled : Variant.Outlined)" Icon="@Icons.Material.Filled.Warning" OnClick="ToggleNoCourses">No courses</MudChip>
+    @if (HasFilter)
+    {
+        <MudButton Variant="Variant.Text" Color="Color.Secondary" StartIcon="@Icons.Material.Filled.Clear" OnClick="ClearFilters">Clear</MudButton>
+    }
     <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PersonAdd" OnClick="Add">New employee</MudButton>
 </div>
 
@@ -61,7 +78,7 @@
                 }
                 else
                 {
-                    <MudText Typo="Typo.caption" Color="Color.Secondary">-</MudText>
+                    <MudChip T="string" Color="Color.Warning" Variant="Variant.Outlined" Size="Size.Small" Icon="@Icons.Material.Filled.Warning">No courses</MudChip>
                 }
             </MudTd>
             <MudTd DataLabel="Hired">@context.Date_emp.ToString("yyyy-MM-dd")</MudTd>
@@ -82,7 +99,7 @@
             </MudTd>
         </RowTemplate>
         <NoRecordsContent>
-            <MudText Class="pa-4">No employees found.</MudText>
+            <MudText Class="pa-4">No employees match these filters.</MudText>
         </NoRecordsContent>
     </MudTable>
 </MudPaper>
@@ -90,20 +107,48 @@
 @code {
     private List<Employee> _items = new();
     private string _search = "";
+    private int? _siteId;
+    private int? _functionId;
     private bool _loading = true;
+    private bool _noCoursesOnly;
+    private HashSet<int> _withCourses = new();
     private Dictionary<int, string> _types = new();
+
+    [SupplyParameterFromQuery(Name = "nocourses")]
+    public int? NoCoursesParam { get; set; }
+    private List<(int Id, string Name)> _sites = new();
+    private List<(int Id, string Name)> _functions = new();
 
     private string TypeOf(int id) => _types.TryGetValue(id, out var t) ? t : "";
 
-    private IEnumerable<Employee> Filtered => string.IsNullOrWhiteSpace(_search)
-        ? _items
-        : _items.Where(x => x.Name.Contains(_search, StringComparison.OrdinalIgnoreCase)
-                         || x.Username.Contains(_search, StringComparison.OrdinalIgnoreCase)
-                         || (x.EmailAddress ?? "").Contains(_search, StringComparison.OrdinalIgnoreCase)
-                         || (x.SiteName ?? "").Contains(_search, StringComparison.OrdinalIgnoreCase)
-                         || (x.FunctionName ?? "").Contains(_search, StringComparison.OrdinalIgnoreCase));
+    private bool HasFilter => _siteId != null || _functionId != null || _noCoursesOnly || !string.IsNullOrWhiteSpace(_search);
 
-    protected override async Task OnInitializedAsync() => await Load();
+    private void ToggleNoCourses() => _noCoursesOnly = !_noCoursesOnly;
+
+    private IEnumerable<Employee> Filtered => _items.Where(x =>
+    (_siteId == null || x.Id_site == _siteId)
+    && (_functionId == null || x.Id_Function == _functionId)
+    && (!_noCoursesOnly || !_withCourses.Contains(x.ID_employe))
+    && (string.IsNullOrWhiteSpace(_search)
+    || x.Name.Contains(_search, StringComparison.OrdinalIgnoreCase)
+    || (x.Username ?? "").Contains(_search, StringComparison.OrdinalIgnoreCase)
+    || (x.EmailAddress ?? "").Contains(_search, StringComparison.OrdinalIgnoreCase)
+    || (x.SiteName ?? "").Contains(_search, StringComparison.OrdinalIgnoreCase)
+    || (x.FunctionName ?? "").Contains(_search, StringComparison.OrdinalIgnoreCase)));
+
+    private void ClearFilters()
+    {
+        _search = "";
+        _siteId = null;
+        _functionId = null;
+        _noCoursesOnly = false;
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _noCoursesOnly = NoCoursesParam == 1;
+        await Load();
+    }
 
     private static string Initials(string name)
     {
@@ -122,14 +167,32 @@
         try
         {
             _items = await Repo.GetEmployees();
+            _sites = _items.Where(e => !string.IsNullOrWhiteSpace(e.SiteName))
+            .GroupBy(e => e.Id_site)
+            .Select(g => (g.Key, g.First().SiteName!))
+            .OrderBy(x => x.Item2)
+            .Select(x => (Id: x.Key, Name: x.Item2))
+            .ToList();
+            _functions = _items.Where(e => !string.IsNullOrWhiteSpace(e.FunctionName))
+            .GroupBy(e => e.Id_Function)
+            .Select(g => (g.Key, g.First().FunctionName!))
+            .OrderBy(x => x.Item2)
+            .Select(x => (Id: x.Key, Name: x.Item2))
+            .ToList();
             var courses = await Repo.GetCourses();
             var hardIds = courses.Where(c => (c.CategoryName ?? "").Contains("hard", StringComparison.OrdinalIgnoreCase)).Select(c => c.ID_Course).ToHashSet();
             var allIds = courses.Select(c => c.ID_Course).ToHashSet();
+            // ONE query for all assignments. The old loop ran GetAssignedCourseIds per employee
+            // (2 SQL round trips per employee, about 130 for 64 employees: that was the ~10 second load).
+            var links = await Repo.GetCourseLinks();
+            var byEmp = links.GroupBy(l => l.ID_employe)
+            .ToDictionary(g => g.Key, g => g.Select(l => l.ID_Course).Where(allIds.Contains).ToHashSet());
             _types = new();
+            _withCourses = new();
             foreach (var e in _items)
             {
-                var assigned = (await Repo.GetAssignedCourseIds(e.ID_employe)).Where(allIds.Contains).ToList();
-                if (assigned.Count == 0) continue;
+                if (!byEmp.TryGetValue(e.ID_employe, out var assigned) || assigned.Count == 0) continue;
+                _withCourses.Add(e.ID_employe);
                 var hasHard = assigned.Any(hardIds.Contains);
                 var hasSoft = assigned.Any(i => !hardIds.Contains(i));
                 _types[e.ID_employe] = hasHard && hasSoft ? "SoftHard" : hasHard ? "Hard" : "Soft";
@@ -157,7 +220,7 @@
     private async Task OpenDialog(Employee item)
     {
         var dlg = await Dialogs.ShowAsync<EmployeeDialog>(item.ID_employe == 0 ? "New employee" : "Edit employee",
-            new DialogParameters<EmployeeDialog> { { d => d.Item, item } });
+        new DialogParameters<EmployeeDialog> { { d => d.Item, item } });
         var result = await dlg.Result;
         if (result is { Canceled: false }) await Load();
     }
