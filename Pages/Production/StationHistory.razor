@@ -17,6 +17,46 @@
 <PageTitle>Station Production History - SEWS-E Harness Traceability System</PageTitle>
 
 <style>
+    .sc-filter { position: relative; overflow: hidden; --acc: #594AE2; --acc2: #06B6D4; }
+    .sc-filter::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 6px; background: linear-gradient(90deg, var(--acc), var(--acc2)); }
+    .sc-red { --acc: #DC2626; --acc2: #F97316; }
+    .sc-teal { --acc: #0E7490; --acc2: #06B6D4; }
+    .sc-step { display: flex; align-items: center; gap: 8px; font-size: .68rem; font-weight: 800; letter-spacing: .08em; color: var(--acc); margin-bottom: 6px; }
+    .sc-step i { width: 20px; height: 20px; border-radius: 50%; background: var(--acc); color: #FFFFFF; font-style: normal; display: inline-flex; align-items: center; justify-content: center; font-size: .7rem; }
+    .sc-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+    .sc-grow { flex: 1 1 320px; min-width: 240px; }
+    .sc-find { display: flex; gap: 8px; align-items: center; }
+    .sc-go.mud-button-root { background: var(--acc) !important; color: #FFFFFF !important; border-radius: 12px; padding: 10px 30px; font-weight: 800; text-transform: none; }
+    .sc-go.mud-button-root:disabled { background: rgba(100, 116, 139, .25) !important; color: rgba(100, 116, 139, .9) !important; }
+    .sc-tonal.mud-button-root { background: rgba(89, 74, 226, .1) !important; color: var(--acc) !important; border-radius: 10px; text-transform: none; font-weight: 800; white-space: nowrap; }
+    .sc-ghost.mud-button-root { border-radius: 10px; text-transform: none; font-weight: 700; }
+    .sc-slim { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 14px; border: 1px solid var(--mud-palette-divider);
+        border-left: 6px solid var(--acc); background: var(--mud-palette-surface); --acc: #594AE2; }
+    .sc-slim .chip { border-radius: 999px; padding: 4px 14px; font-size: .78rem; font-weight: 800; color: var(--acc); background: rgba(89, 74, 226, .12); }
+    .sc-slim .code { font-family: Consolas, monospace; font-weight: 800; font-size: 1rem; letter-spacing: .04em; }
+    .sc-slim .meta { font-size: .78rem; color: var(--mud-palette-text-secondary); }
+    .sc-slim .sp { flex: 1; }
+    .sc-slim .sc-new.mud-button-root { background: var(--acc) !important; color: #FFFFFF !important; border-radius: 10px; text-transform: none; font-weight: 800; }
+    .sc-empty { --acc: #594AE2; --acc2: #06B6D4; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 34px 20px; border-radius: 16px;
+        border: 1px solid var(--mud-palette-divider); background: var(--mud-palette-surface); }
+    .sc-empty .tile { width: 64px; height: 64px; border-radius: 20px; display: flex; align-items: center; justify-content: center; color: #FFFFFF;
+        background: linear-gradient(135deg, var(--acc), var(--acc2)); margin-bottom: 12px; }
+    .sc-empty h3 { margin: 0 0 4px; font-size: 1.15rem; font-weight: 800; }
+    .sc-empty p { margin: 0 auto; max-width: 520px; font-size: .85rem; color: var(--mud-palette-text-secondary); }
+    .sc-how { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 18px; }
+    .sc-how button { text-align: left; width: 230px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--mud-palette-divider); background: transparent; color: inherit; cursor: pointer; font-size: .8rem; }
+    .sc-how button b { color: var(--acc); display: block; }
+    .sc-sites { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 18px; }
+    .sc-sites button { border: 1.5px solid var(--mud-palette-divider); background: transparent; color: inherit; border-radius: 999px; padding: 7px 18px; font-weight: 700; font-size: .8rem; cursor: pointer; }
+    .sc-sites button:hover { border-color: var(--acc); color: var(--acc); }
+    .station-hero { background: linear-gradient(100deg, #1E2A4A, #2F4A9E 60%, #1D78C9) !important; }
+    .defect-hero { background: linear-gradient(100deg, #1E2A4A, #7F1D1D 55%, #DC2626) !important; }
+    .prod-hero { background: linear-gradient(100deg, #1E2A4A, #0E7490 60%, #06B6D4) !important; }
+    .station-hero .mud-button-root, .defect-hero .mud-button-root, .prod-hero .mud-button-root { border-radius: 999px; text-transform: none; font-weight: 700; border-color: transparent !important; color: #FFFFFF !important; background: rgba(255, 255, 255, .14) !important; }
+    .station-hero .mud-button-filled, .defect-hero .mud-button-filled, .prod-hero .mud-button-filled { background: #FFFFFF !important; color: #1E2A4A !important; }
+</style>
+
+<style>
     .station-hero {
         background: linear-gradient(135deg, #0A2540 0%, #0F3460 55%, #0066CC 100%);
         border-radius: 16px;
@@ -113,54 +153,56 @@
         </div>
     </MudPaper>
 
-    <!-- 2. SEARCH BAR -->
-    <MudPaper Elevation="0" Class="pa-4 bento-card">
-        <MudGrid Spacing="2" AlignItems="Center">
-            <MudItem xs="12" sm="6" md="4">
-                <MudTextField T="string"
-                              @bind-Value="_hostname"
-                              Label="Machine Hostname"
-                              Placeholder="e.g. MOFZETS019 or MOKE..."
-                              Variant="Variant.Outlined"
-                              Margin="Margin.Dense"
-                              Immediate="true"
-                              OnKeyDown="HandleKeyDown"
-                              Adornment="Adornment.Start"
-                              AdornmentIcon="@Icons.Material.Rounded.Computer"
-                              AdornmentColor="Color.Primary"
-                              Class="font-weight-bold text-uppercase" />
-            </MudItem>
-
-            <MudItem xs="12" sm="6" md="2">
-                <MudButton Variant="Variant.Outlined"
-                           Color="Color.Secondary"
-                           FullWidth="true"
-                           StartIcon="@Icons.Material.Rounded.FindInPage"
-                           OnClick="OpenHostnameFinder">
-                    Find Hostname
-                </MudButton>
-            </MudItem>
-
-            <MudItem xs="6" sm="4" md="2">
-                <MudDatePicker Label="Start Date" @bind-Date="_startDate" Variant="Variant.Outlined" Margin="Margin.Dense" DateFormat="dd/MM/yyyy" />
-            </MudItem>
-
-            <MudItem xs="6" sm="4" md="2">
-                <MudDatePicker Label="End Date" @bind-Date="_endDate" Variant="Variant.Outlined" Margin="Margin.Dense" DateFormat="dd/MM/yyyy" />
-            </MudItem>
-
-            <MudItem xs="12" sm="4" md="2" Class="d-flex gap-2">
+    <!-- 2. SEARCH CARD -->
+    @if (_hasSearched && !_isLoading && !_editFilters)
+    {
+        <div class="sc-slim">
+            <span class="chip">@_resolvedSite</span>
+            <span class="code">@_hostname.Trim().ToUpper()</span>
+            <span class="meta">@(_startDate?.ToString("dd/MM/yyyy")) &ndash; @(_endDate?.ToString("dd/MM/yyyy")) &middot; @_records.Count.ToString("N0") records</span>
+            <span class="sp"></span>
+            <MudButton Variant="Variant.Filled" Size="Size.Small" Class="sc-new" StartIcon="@Icons.Material.Rounded.Tune" OnClick="@(() => _editFilters = true)">Edit search</MudButton>
+        </div>
+    }
+    else
+    {
+        <MudPaper Elevation="0" Class="pa-4 bento-card sc-filter">
+            <div class="sc-row" style="padding-top: 6px;">
+                <div class="sc-grow">
+                    <div class="sc-step"><i>1</i>MACHINE</div>
+                    <div class="sc-find">
+                        <MudTextField T="string"
+                                      @bind-Value="_hostname"
+                                      Label="Machine Hostname"
+                                      Placeholder="e.g. MOFZETS019 or MOKE..."
+                                      Variant="Variant.Outlined"
+                                      Margin="Margin.Dense"
+                                      Immediate="true"
+                                      OnKeyDown="HandleKeyDown"
+                                      Adornment="Adornment.Start"
+                                      AdornmentIcon="@Icons.Material.Rounded.Computer"
+                                      AdornmentColor="Color.Primary"
+                                      Class="font-weight-bold text-uppercase" />
+                        <MudButton Variant="Variant.Text" Class="sc-tonal" StartIcon="@Icons.Material.Rounded.FindInPage" OnClick="OpenHostnameFinder">Find Hostname</MudButton>
+                    </div>
+                </div>
+                <div>
+                    <div class="sc-step"><i>2</i>DATE RANGE</div>
+                    <div class="d-flex gap-2">
+                        <MudDatePicker Label="Start Date" @bind-Date="_startDate" Variant="Variant.Outlined" Margin="Margin.Dense" DateFormat="dd/MM/yyyy" />
+                        <MudDatePicker Label="End Date" @bind-Date="_endDate" Variant="Variant.Outlined" Margin="Margin.Dense" DateFormat="dd/MM/yyyy" />
+                    </div>
+                </div>
                 <MudButton Variant="Variant.Filled"
-                           Color="Color.Primary"
-                           FullWidth="true"
+                           Class="sc-go"
                            StartIcon="@Icons.Material.Rounded.Search"
                            OnClick="SearchAsync"
                            Disabled="@(_isLoading || string.IsNullOrWhiteSpace(_hostname))">
                     @(_isLoading ? "Loading..." : "Search")
                 </MudButton>
-            </MudItem>
-        </MudGrid>
-    </MudPaper>
+            </div>
+        </MudPaper>
+    }
 
     @if (!string.IsNullOrWhiteSpace(_errorMessage))
     {
@@ -177,18 +219,16 @@
     }
     else if (!_hasSearched)
     {
-        <MudPaper Elevation="0" Class="pa-10 d-flex flex-column align-center justify-center rounded-xl border-2 border-dashed">
-            <MudAvatar Size="Size.Large" Color="Color.Primary" Variant="Variant.Outlined" Class="mb-3">
-                <MudIcon Icon="@Icons.Material.Rounded.DeveloperBoard" Size="Size.Large" />
-            </MudAvatar>
-            <MudText Typo="Typo.h6" Class="font-weight-bold">Enter a Machine Hostname to Begin</MudText>
-            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="text-center mt-1 mb-4" Style="max-width: 500px;">
-                Type a station Hostname above and pick a date range—or click <strong>Find Hostname</strong> to locate a machine by Travel Ticket, Harness S/N, or Customer / Project / Family / Line.
-            </MudText>
-            <MudButton Variant="Variant.Outlined" Color="Color.Secondary" StartIcon="@Icons.Material.Rounded.FindInPage" OnClick="OpenHostnameFinder">
-                Don't know the Hostname? Find it here
-            </MudButton>
-        </MudPaper>
+        <div class="sc-empty">
+            <div class="tile"><MudIcon Icon="@Icons.Material.Rounded.DeveloperBoard" Size="Size.Large" /></div>
+            <h3>Enter a Machine Hostname to Begin</h3>
+            <p>Type a station Hostname above and pick a date range, or use Find Hostname to locate a machine.</p>
+            <div class="sc-how">
+                <button type="button" @onclick="OpenHostnameFinder"><b>Type it</b>Hostname, then Search</button>
+                <button type="button" @onclick="OpenHostnameFinder"><b>Scan it</b>Travel Ticket or Harness S/N</button>
+                <button type="button" @onclick="OpenHostnameFinder"><b>Browse it</b>Site &gt; Customer &gt; Project &gt; Family &gt; Line</button>
+            </div>
+        </div>
     }
     else
     {
@@ -459,181 +499,169 @@
     }
 </MudStack>
 
-<!-- MODERN DUAL-MODE HOSTNAME FINDER MODAL -->
-<MudDialog @bind-Visible="_showHostnameFinder" Options="@(new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true, CloseButton = true })">
-    <TitleContent>
-        <div class="d-flex align-center gap-3">
-            <MudAvatar Color="Color.Primary" Variant="Variant.Filled" Rounded="true" Size="Size.Small">
-                <MudIcon Icon="@Icons.Material.Rounded.FindInPage" Size="Size.Small" />
-            </MudAvatar>
-            <div>
-                <MudText Typo="Typo.subtitle1" Class="font-weight-bold" Style="line-height: 1.1;">Find Machine Hostname</MudText>
-                <MudText Typo="Typo.caption" Color="Color.Secondary">Choose how you want to locate the station</MudText>
-            </div>
-        </div>
-    </TitleContent>
+<!-- GUIDED-SPLIT HOSTNAME FINDER MODAL -->
+<style>
+    .gs-dialog.mud-dialog { border-radius: 20px !important; overflow: hidden; }
+    .gs-dialog .mud-dialog-title, .gs-dialog .mud-dialog-actions { display: none !important; }
+    .gs-dialog .mud-dialog-content { padding: 0 !important; margin: 0 !important; }
+    .gs-wrap { display: grid; grid-template-columns: 230px 1fr; min-height: 440px; }
+    .gs-rail { background: linear-gradient(160deg, #1E2A4A, #312E81); color: #E0E7FF; padding: 22px 16px; display: flex; flex-direction: column; gap: 12px; }
+    .gs-rail h3 { margin: 0; color: #FFFFFF; font-size: 1.1rem; font-weight: 800; }
+    .gs-rail .hint { font-size: .72rem; color: #A5B4FC; margin-bottom: 8px; }
+    .gs-mode { text-align: left; border: 1px solid rgba(165, 180, 252, .3); background: rgba(255, 255, 255, .05); color: #E0E7FF; border-radius: 14px; padding: 12px; cursor: pointer; display: flex; gap: 10px; align-items: center; }
+    .gs-mode b { display: block; font-size: .88rem; }
+    .gs-mode small { color: #A5B4FC; font-size: .7rem; }
+    .gs-mode.on { background: #FFFFFF; color: #1E1B4B; border-color: #FFFFFF; box-shadow: 0 6px 18px rgba(0, 0, 0, .25); }
+    .gs-mode.on small { color: #64748B; }
+    .gs-close { margin-top: auto; border: 1px solid rgba(165, 180, 252, .35); background: transparent; color: #C7D2FE; border-radius: 10px; padding: 7px; cursor: pointer; font-weight: 700; }
+    .gs-main { padding: 22px; background: var(--mud-palette-surface); min-width: 0; }
+    .gs-main h4 { margin: 0 0 2px; font-weight: 800; }
+    .gs-main .sub { font-size: .78rem; color: var(--mud-palette-text-secondary); margin-bottom: 14px; }
+    .gs-seg { display: inline-flex; border-radius: 999px; padding: 3px; background: var(--mud-palette-background-gray); margin-bottom: 12px; }
+    .gs-seg button { border: 0; background: transparent; padding: 5px 14px; border-radius: 999px; font-weight: 700; font-size: .78rem; cursor: pointer; color: var(--mud-palette-text-secondary); }
+    .gs-seg button.on { background: linear-gradient(135deg, #4F46E5, #06B6D4); color: #FFFFFF; }
+    .gs-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    @@media (max-width: 760px) { .gs-wrap { grid-template-columns: 1fr; } .gs-steps { grid-template-columns: 1fr 1fr; } }
+</style>
+<MudDialog @bind-Visible="_showHostnameFinder" Class="gs-dialog" Options="@(new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true, CloseButton = false })">
     <DialogContent>
-        <!-- Prominent 2-Option Mode Switcher -->
-        <MudGrid Spacing="2" Class="mb-4">
-            <MudItem xs="12" sm="6">
-                <MudPaper Elevation="0" Class="pa-3 rounded-xl d-flex align-center gap-3"
-                          Style="@($"cursor: pointer; border: {(_finderActiveTab == 0 ? "2px solid var(--mud-palette-primary)" : "1px solid var(--mud-palette-divider)")}; background: {(_finderActiveTab == 0 ? "rgba(0,102,204,0.08)" : "var(--mud-palette-surface)")};")"
-                          @onclick="@(() => _finderActiveTab = 0)">
-                    <MudAvatar Color="@(_finderActiveTab == 0 ? Color.Primary : Color.Default)" Variant="Variant.Filled" Rounded="true" Size="Size.Medium">
-                        <MudIcon Icon="@Icons.Material.Rounded.QrCodeScanner" />
-                    </MudAvatar>
-                    <div>
-                        <MudText Typo="Typo.subtitle2" Class="font-weight-bold">1. By Barcode / Reference</MudText>
-                        <MudText Typo="Typo.caption" Color="Color.Secondary">Harness S/N, Travel Ticket, or Ref</MudText>
-                    </div>
-                </MudPaper>
-            </MudItem>
-            <MudItem xs="12" sm="6">
-                <MudPaper Elevation="0" Class="pa-3 rounded-xl d-flex align-center gap-3"
-                          Style="@($"cursor: pointer; border: {(_finderActiveTab == 1 ? "2px solid var(--mud-palette-primary)" : "1px solid var(--mud-palette-divider)")}; background: {(_finderActiveTab == 1 ? "rgba(0,102,204,0.08)" : "var(--mud-palette-surface)")};")"
-                          @onclick="@(() => _finderActiveTab = 1)">
-                    <MudAvatar Color="@(_finderActiveTab == 1 ? Color.Primary : Color.Default)" Variant="Variant.Filled" Rounded="true" Size="Size.Medium">
-                        <MudIcon Icon="@Icons.Material.Rounded.AccountTree" />
-                    </MudAvatar>
-                    <div>
-                        <MudText Typo="Typo.subtitle2" Class="font-weight-bold">2. By Site Hierarchy</MudText>
-                        <MudText Typo="Typo.caption" Color="Color.Secondary">Site → Customer → Project → Family → Line</MudText>
-                    </div>
-                </MudPaper>
-            </MudItem>
-        </MudGrid>
+        <div class="gs-wrap">
+            <div class="gs-rail">
+                <h3>Find a machine</h3>
+                <div class="hint">Pick how you want to locate the station</div>
+                <button type="button" class="gs-mode @(_finderActiveTab == 0 ? "on" : "")" @onclick="@(() => _finderActiveTab = 0)">
+                    <MudIcon Icon="@Icons.Material.Rounded.QrCodeScanner" />
+                    <span><b>I have a code</b><small>Harness S/N, Travel Ticket, Ref</small></span>
+                </button>
+                <button type="button" class="gs-mode @(_finderActiveTab == 1 ? "on" : "")" @onclick="@(() => _finderActiveTab = 1)">
+                    <MudIcon Icon="@Icons.Material.Rounded.AccountTree" />
+                    <span><b>Browse the plant</b><small>Site, Customer, Project, Family, Line</small></span>
+                </button>
+                <button type="button" class="gs-close" @onclick="@(() => _showHostnameFinder = false)">Close</button>
+            </div>
 
-        @if (_finderActiveTab == 0)
-        {
-            <MudGrid Spacing="2" AlignItems="Center">
-                @if (AvailableSites.Count > 1)
+            <div class="gs-main">
+                @if (_finderActiveTab == 0)
                 {
-                    <MudItem xs="12" sm="4">
-                        <MudSelect T="string" @bind-Value="_finderSite" Label="Site" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
+                    <h4>Search by code</h4>
+                    <div class="sub">Enter a code and we list the machines that tested it.</div>
+                    <div class="gs-seg">
+                        <button type="button" class="@(_finderBarcodeMode == "SN" ? "on" : "")" @onclick="@(() => _finderBarcodeMode = "SN")">Harness S/N</button>
+                        <button type="button" class="@(_finderBarcodeMode == "TT" ? "on" : "")" @onclick="@(() => _finderBarcodeMode = "TT")">Travel Ticket</button>
+                        <button type="button" class="@(_finderBarcodeMode == "REF" ? "on" : "")" @onclick="@(() => _finderBarcodeMode = "REF")">Reference</button>
+                    </div>
+                    <MudGrid Spacing="2" AlignItems="Center">
+                        @if (AvailableSites.Count > 1)
+                        {
+                            <MudItem xs="12" sm="3">
+                                <MudSelect T="string" @bind-Value="_finderSite" Label="Site" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
+                                    @foreach (var s in AvailableSites) { <MudSelectItem T="string" Value="@s">@s</MudSelectItem> }
+                                </MudSelect>
+                            </MudItem>
+                        }
+                        <MudItem xs="12" sm="@(AvailableSites.Count > 1 ? 6 : 9)">
+                            <MudTextField T="string" @bind-Value="_finderBarcodeValue" Label="Enter Barcode or Reference"
+                                          Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" />
+                        </MudItem>
+                        <MudItem xs="12" sm="3">
+                            <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true"
+                                       OnClick="SearchHostnamesByBarcodeAsync"
+                                       Disabled="@(_finderLoading || string.IsNullOrWhiteSpace(_finderSite) || string.IsNullOrWhiteSpace(_finderBarcodeValue))">
+                                Search
+                            </MudButton>
+                        </MudItem>
+                    </MudGrid>
+
+                    @if (_finderLoading)
+                    {
+                        <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="my-3" />
+                    }
+                    else if (_barcodeHostResults.Count > 0)
+                    {
+                        <div style="max-height: 260px; overflow-y: auto;" class="mt-3">
+                            <MudSimpleTable Dense="true" Hover="true" Striped="true">
+                                <thead><tr><th>Hostname</th><th>Station</th><th style="width: 100px;">Action</th></tr></thead>
+                                <tbody>
+                                    @foreach (var item in _barcodeHostResults)
+                                    {
+                                        <tr>
+                                            <td><strong>@item.Hostname</strong></td>
+                                            <td>@item.Station</td>
+                                            <td><MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" OnClick="@(() => SelectFoundHostname(item.Hostname))">Select</MudButton></td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </MudSimpleTable>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <h4>Browse the plant</h4>
+                    <div class="sub">Narrow it down step by step. Each choice filters the next one.</div>
+                    <div class="gs-steps">
+                        <MudSelect T="string" Value="_bankFinderSite" ValueChanged="OnBankFinderSiteChangedAsync"
+                                   Label="1. Site" Placeholder="Select Site..." Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
                             @foreach (var s in AvailableSites) { <MudSelectItem T="string" Value="@s">@s</MudSelectItem> }
                         </MudSelect>
-                    </MudItem>
+                        <MudSelect T="string" Value="_fCustomer" ValueChanged="@(v => { _fCustomer = v; _fProject = "ALL"; _fFamily = "ALL"; _fLine = "ALL"; })"
+                                   Label="2. Customer" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Disabled="@(_bankHostRows.Count == 0)">
+                            <MudSelectItem T="string" Value="@("ALL")">All Customers</MudSelectItem>
+                            @foreach (var c in FinderCustomers) { <MudSelectItem T="string" Value="@c">@c</MudSelectItem> }
+                        </MudSelect>
+                        <MudSelect T="string" Value="_fProject" ValueChanged="@(v => { _fProject = v; _fFamily = "ALL"; _fLine = "ALL"; })"
+                                   Label="3. Project" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Disabled="@(_bankHostRows.Count == 0)">
+                            <MudSelectItem T="string" Value="@("ALL")">All Projects</MudSelectItem>
+                            @foreach (var p in FinderProjects) { <MudSelectItem T="string" Value="@p">@p</MudSelectItem> }
+                        </MudSelect>
+                        <MudSelect T="string" Value="_fFamily" ValueChanged="@(v => { _fFamily = v; _fLine = "ALL"; })"
+                                   Label="4. Family" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Disabled="@(_bankHostRows.Count == 0)">
+                            <MudSelectItem T="string" Value="@("ALL")">All Families</MudSelectItem>
+                            @foreach (var f in FinderFamilies) { <MudSelectItem T="string" Value="@f">@f</MudSelectItem> }
+                        </MudSelect>
+                        <MudSelect T="string" @bind-Value="_fLine"
+                                   Label="5. Line" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Disabled="@(_bankHostRows.Count == 0)">
+                            <MudSelectItem T="string" Value="@("ALL")">All Lines</MudSelectItem>
+                            @foreach (var l in FinderLines) { <MudSelectItem T="string" Value="@l">@l</MudSelectItem> }
+                        </MudSelect>
+                        <MudSelect T="string" @bind-Value="_fStation"
+                                   Label="Station Type (Optional)" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Disabled="@(_bankHostRows.Count == 0)">
+                            <MudSelectItem T="string" Value="@("ALL")">All Stations</MudSelectItem>
+                            @foreach (var st in FinderStations) { <MudSelectItem T="string" Value="@st">@st</MudSelectItem> }
+                        </MudSelect>
+                    </div>
+
+                    @if (_bankFinderLoading)
+                    {
+                        <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="my-3" />
+                    }
+                    else if (FilteredBankHostnames.Count > 0)
+                    {
+                        <div style="max-height: 240px; overflow-y: auto;" class="mt-3">
+                            <MudSimpleTable Dense="true" Hover="true" Striped="true">
+                                <thead>
+                                    <tr><th>Hostname</th><th>Customer / Project</th><th>Family</th><th>Line</th><th>Station</th><th style="width: 90px;">Action</th></tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var item in FilteredBankHostnames)
+                                    {
+                                        <tr>
+                                            <td><strong>@item.Hostname</strong></td>
+                                            <td>@item.Customer / @item.Project</td>
+                                            <td>@item.Family</td>
+                                            <td><MudChip T="string" Size="Size.Small" Variant="Variant.Outlined">@item.Line</MudChip></td>
+                                            <td><MudChip T="string" Size="Size.Small" Color="Color.Info" Variant="Variant.Outlined">@item.Station</MudChip></td>
+                                            <td><MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" OnClick="@(() => SelectFoundHostname(item.Hostname))">Select</MudButton></td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </MudSimpleTable>
+                        </div>
+                    }
                 }
-                <MudItem xs="12" sm="@(AvailableSites.Count > 1 ? 8 : 12)">
-                    <MudRadioGroup T="string" @bind-Value="_finderBarcodeMode" Class="d-flex gap-3">
-                        <MudRadio T="string" Value="@("SN")" Color="Color.Primary" Dense="true">Harness S/N</MudRadio>
-                        <MudRadio T="string" Value="@("TT")" Color="Color.Secondary" Dense="true">Travel Ticket</MudRadio>
-                        <MudRadio T="string" Value="@("REF")" Color="Color.Info" Dense="true">Reference</MudRadio>
-                    </MudRadioGroup>
-                </MudItem>
-                <MudItem xs="12" sm="9">
-                    <MudTextField T="string" @bind-Value="_finderBarcodeValue" Label="Enter Barcode or Reference"
-                                  Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" />
-                </MudItem>
-                <MudItem xs="12" sm="3">
-                    <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true"
-                               OnClick="SearchHostnamesByBarcodeAsync"
-                               Disabled="@(_finderLoading || string.IsNullOrWhiteSpace(_finderSite) || string.IsNullOrWhiteSpace(_finderBarcodeValue))">
-                        Search
-                    </MudButton>
-                </MudItem>
-            </MudGrid>
-
-            @if (_finderLoading)
-            {
-                <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="my-3" />
-            }
-            else if (_barcodeHostResults.Count > 0)
-            {
-                <MudSimpleTable Dense="true" Hover="true" Striped="true" Class="mt-3">
-                    <thead><tr><th>Hostname</th><th>Station</th><th style="width: 100px;">Action</th></tr></thead>
-                    <tbody>
-                        @foreach (var item in _barcodeHostResults)
-                        {
-                            <tr>
-                                <td><strong>@item.Hostname</strong></td>
-                                <td>@item.Station</td>
-                                <td><MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" OnClick="@(() => SelectFoundHostname(item.Hostname))">Select</MudButton></td>
-                            </tr>
-                        }
-                    </tbody>
-                </MudSimpleTable>
-            }
-        }
-        else
-        {
-            <!-- Exact Hierarchy: Site > Customer > Project > Family > Line -->
-            <MudGrid Spacing="2" AlignItems="Center">
-                <MudItem xs="12" sm="4">
-                    <MudSelect T="string" Value="_bankFinderSite" ValueChanged="OnBankFinderSiteChangedAsync"
-                               Label="1. Site" Placeholder="Select Site..." Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
-                        @foreach (var s in AvailableSites) { <MudSelectItem T="string" Value="@s">@s</MudSelectItem> }
-                    </MudSelect>
-                </MudItem>
-                <MudItem xs="12" sm="4">
-                    <MudSelect T="string" Value="_fCustomer" ValueChanged="@(v => { _fCustomer = v; _fProject = "ALL"; _fFamily = "ALL"; _fLine = "ALL"; })"
-                               Label="2. Customer" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Disabled="@(_bankHostRows.Count == 0)">
-                        <MudSelectItem T="string" Value="@("ALL")">All Customers</MudSelectItem>
-                        @foreach (var c in FinderCustomers) { <MudSelectItem T="string" Value="@c">@c</MudSelectItem> }
-                    </MudSelect>
-                </MudItem>
-                <MudItem xs="12" sm="4">
-                    <MudSelect T="string" Value="_fProject" ValueChanged="@(v => { _fProject = v; _fFamily = "ALL"; _fLine = "ALL"; })"
-                               Label="3. Project" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Disabled="@(_bankHostRows.Count == 0)">
-                        <MudSelectItem T="string" Value="@("ALL")">All Projects</MudSelectItem>
-                        @foreach (var p in FinderProjects) { <MudSelectItem T="string" Value="@p">@p</MudSelectItem> }
-                    </MudSelect>
-                </MudItem>
-                <MudItem xs="12" sm="4">
-                    <MudSelect T="string" Value="_fFamily" ValueChanged="@(v => { _fFamily = v; _fLine = "ALL"; })"
-                               Label="4. Family" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Disabled="@(_bankHostRows.Count == 0)">
-                        <MudSelectItem T="string" Value="@("ALL")">All Families</MudSelectItem>
-                        @foreach (var f in FinderFamilies) { <MudSelectItem T="string" Value="@f">@f</MudSelectItem> }
-                    </MudSelect>
-                </MudItem>
-                <MudItem xs="12" sm="4">
-                    <MudSelect T="string" @bind-Value="_fLine"
-                               Label="5. Line" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Disabled="@(_bankHostRows.Count == 0)">
-                        <MudSelectItem T="string" Value="@("ALL")">All Lines</MudSelectItem>
-                        @foreach (var l in FinderLines) { <MudSelectItem T="string" Value="@l">@l</MudSelectItem> }
-                    </MudSelect>
-                </MudItem>
-                <MudItem xs="12" sm="4">
-                    <MudSelect T="string" @bind-Value="_fStation"
-                               Label="Station Type (Optional)" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Disabled="@(_bankHostRows.Count == 0)">
-                        <MudSelectItem T="string" Value="@("ALL")">All Stations</MudSelectItem>
-                        @foreach (var st in FinderStations) { <MudSelectItem T="string" Value="@st">@st</MudSelectItem> }
-                    </MudSelect>
-                </MudItem>
-            </MudGrid>
-
-            @if (_bankFinderLoading)
-            {
-                <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="my-3" />
-            }
-            else if (FilteredBankHostnames.Count > 0)
-            {
-                <div style="max-height: 260px; overflow-y: auto;" class="mt-3">
-                    <MudSimpleTable Dense="true" Hover="true" Striped="true">
-                        <thead>
-                            <tr><th>Hostname</th><th>Customer / Project</th><th>Family</th><th>Line</th><th>Station</th><th style="width: 90px;">Action</th></tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var item in FilteredBankHostnames)
-                            {
-                                <tr>
-                                    <td><strong>@item.Hostname</strong></td>
-                                    <td>@item.Customer / @item.Project</td>
-                                    <td>@item.Family</td>
-                                    <td><MudChip T="string" Size="Size.Small" Variant="Variant.Outlined">@item.Line</MudChip></td>
-                                    <td><MudChip T="string" Size="Size.Small" Color="Color.Info" Variant="Variant.Outlined">@item.Station</MudChip></td>
-                                    <td><MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" OnClick="@(() => SelectFoundHostname(item.Hostname))">Select</MudButton></td>
-                                </tr>
-                            }
-                        </tbody>
-                    </MudSimpleTable>
-                </div>
-            }
-        }
+            </div>
+        </div>
     </DialogContent>
-    <DialogActions>
-        <MudButton OnClick="@(() => _showHostnameFinder = false)">Close</MudButton>
-    </DialogActions>
 </MudDialog>
 
 @code {
@@ -664,6 +692,7 @@
 
     private bool _isLoading = false;
     private bool _hasSearched = false;
+    private bool _editFilters = false;
     private string? _errorMessage;
 
     private List<TraceabilityRecord> _records = new();
@@ -847,6 +876,7 @@
         _resolvedSite = site;
         _isLoading = true;
         _hasSearched = false;
+        _editFilters = false;
         await InvokeAsync(StateHasChanged);
 
         try

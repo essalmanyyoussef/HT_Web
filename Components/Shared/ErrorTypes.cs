@@ -21,20 +21,25 @@ public static class ErrorTypes
         _ => $"Type {code}"
     };
 
+    // Colors follow severity (most critical first, hot to calm):
+    // 9 Short-circuit, 4 Short Through Diode, 7 Inversion, 6 Diode Inverted, 11 Bad End,
+    // 8 Possible Inversion, 2 Missing Connector, 5 Open In Diode, 10 No Continuity,
+    // 3 Extra Connector, 0 Missing Detection, 1 Extra Detection.
+    // Red is reserved for the most critical type (severity order, not arbitrary).
     public static string Hex(int code) => code switch
     {
-        0 => "#DC2626",
-        1 => "#EAB308",
-        2 => "#EC4899",
-        3 => "#8B5CF6",
-        4 => "#6366F1",
-        5 => "#14B8A6",
-        6 => "#10B981",
-        7 => "#84CC16",
-        8 => "#06B6D4",
-        9 => "#EA580C",
-        10 => "#2563EB",
-        11 => "#475569",
+        9 => "#DC2626",
+        4 => "#EA580C",
+        7 => "#F97316",
+        6 => "#F59E0B",
+        11 => "#EAB308",
+        8 => "#84CC16",
+        2 => "#14B8A6",
+        5 => "#06B6D4",
+        10 => "#3B82F6",
+        3 => "#6366F1",
+        0 => "#8B5CF6",
+        1 => "#94A3B8",
         _ => "#64748B"
     };
 

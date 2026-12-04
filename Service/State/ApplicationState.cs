@@ -53,6 +53,7 @@ public class ApplicationState
 public class TraceabilityPageState
 {
     public string SearchValue { get; set; } = string.Empty;
+    public List<string> RecentSearches { get; set; } = new();
     public bool IsFinalLabel { get; set; } = true;
     public bool IncludeAllErrors { get; set; } = true;
     public bool HasSearched { get; set; } = false;

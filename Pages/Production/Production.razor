@@ -14,6 +14,46 @@
 @inject ISnackbar Snackbar
 @inject IJSRuntime JS
 
+<style>
+    .sc-filter { position: relative; overflow: hidden; --acc: #594AE2; --acc2: #06B6D4; }
+    .sc-filter::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 6px; background: linear-gradient(90deg, var(--acc), var(--acc2)); }
+    .sc-red { --acc: #DC2626; --acc2: #F97316; }
+    .sc-teal { --acc: #0E7490; --acc2: #06B6D4; }
+    .sc-step { display: flex; align-items: center; gap: 8px; font-size: .68rem; font-weight: 800; letter-spacing: .08em; color: var(--acc); margin-bottom: 6px; }
+    .sc-step i { width: 20px; height: 20px; border-radius: 50%; background: var(--acc); color: #FFFFFF; font-style: normal; display: inline-flex; align-items: center; justify-content: center; font-size: .7rem; }
+    .sc-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+    .sc-grow { flex: 1 1 320px; min-width: 240px; }
+    .sc-find { display: flex; gap: 8px; align-items: center; }
+    .sc-go.mud-button-root { background: var(--acc) !important; color: #FFFFFF !important; border-radius: 12px; padding: 10px 30px; font-weight: 800; text-transform: none; }
+    .sc-go.mud-button-root:disabled { background: rgba(100, 116, 139, .25) !important; color: rgba(100, 116, 139, .9) !important; }
+    .sc-tonal.mud-button-root { background: rgba(89, 74, 226, .1) !important; color: var(--acc) !important; border-radius: 10px; text-transform: none; font-weight: 800; white-space: nowrap; }
+    .sc-ghost.mud-button-root { border-radius: 10px; text-transform: none; font-weight: 700; }
+    .sc-slim { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 14px; border: 1px solid var(--mud-palette-divider);
+        border-left: 6px solid var(--acc); background: var(--mud-palette-surface); --acc: #594AE2; }
+    .sc-slim .chip { border-radius: 999px; padding: 4px 14px; font-size: .78rem; font-weight: 800; color: var(--acc); background: rgba(89, 74, 226, .12); }
+    .sc-slim .code { font-family: Consolas, monospace; font-weight: 800; font-size: 1rem; letter-spacing: .04em; }
+    .sc-slim .meta { font-size: .78rem; color: var(--mud-palette-text-secondary); }
+    .sc-slim .sp { flex: 1; }
+    .sc-slim .sc-new.mud-button-root { background: var(--acc) !important; color: #FFFFFF !important; border-radius: 10px; text-transform: none; font-weight: 800; }
+    .sc-empty { --acc: #594AE2; --acc2: #06B6D4; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 34px 20px; border-radius: 16px;
+        border: 1px solid var(--mud-palette-divider); background: var(--mud-palette-surface); }
+    .sc-empty .tile { width: 64px; height: 64px; border-radius: 20px; display: flex; align-items: center; justify-content: center; color: #FFFFFF;
+        background: linear-gradient(135deg, var(--acc), var(--acc2)); margin-bottom: 12px; }
+    .sc-empty h3 { margin: 0 0 4px; font-size: 1.15rem; font-weight: 800; }
+    .sc-empty p { margin: 0 auto; max-width: 520px; font-size: .85rem; color: var(--mud-palette-text-secondary); }
+    .sc-how { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 18px; }
+    .sc-how button { text-align: left; width: 230px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--mud-palette-divider); background: transparent; color: inherit; cursor: pointer; font-size: .8rem; }
+    .sc-how button b { color: var(--acc); display: block; }
+    .sc-sites { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 18px; }
+    .sc-sites button { border: 1.5px solid var(--mud-palette-divider); background: transparent; color: inherit; border-radius: 999px; padding: 7px 18px; font-weight: 700; font-size: .8rem; cursor: pointer; }
+    .sc-sites button:hover { border-color: var(--acc); color: var(--acc); }
+    .station-hero { background: linear-gradient(100deg, #1E2A4A, #2F4A9E 60%, #1D78C9) !important; }
+    .defect-hero { background: linear-gradient(100deg, #1E2A4A, #7F1D1D 55%, #DC2626) !important; }
+    .prod-hero { background: linear-gradient(100deg, #1E2A4A, #0E7490 60%, #06B6D4) !important; }
+    .station-hero .mud-button-root, .defect-hero .mud-button-root, .prod-hero .mud-button-root { border-radius: 999px; text-transform: none; font-weight: 700; border-color: transparent !important; color: #FFFFFF !important; background: rgba(255, 255, 255, .14) !important; }
+    .station-hero .mud-button-filled, .defect-hero .mud-button-filled, .prod-hero .mud-button-filled { background: #FFFFFF !important; color: #1E2A4A !important; }
+</style>
+
 <PageTitle>Production Statistics - SEWS-E Harness Traceability System</PageTitle>
 
 <style>
@@ -130,7 +170,7 @@
     </MudPaper>
 
     <!-- 2. PRIMARY QUERY BAR -->
-    <MudPaper Elevation="0" Class="pa-4 bento-card">
+    <MudPaper Elevation="0" Class="pa-4 bento-card sc-filter sc-teal">
         <MudGrid Spacing="2" AlignItems="Center">
             <MudItem xs="12" sm="4" md="2">
                 <MudSelect T="string" Value="_selectedSite" ValueChanged="OnSiteChangedAsync"
@@ -270,25 +310,18 @@
     else if (string.IsNullOrWhiteSpace(_selectedSite))
     {
         <!-- EMPTY PROMPT UNTIL USER SELECTS A SITE -->
-        <MudPaper Elevation="0" Class="pa-10 d-flex flex-column align-center justify-center rounded-xl border-2 border-dashed">
-            <MudAvatar Size="Size.Large" Color="Color.Primary" Variant="Variant.Outlined" Class="mb-3">
-                <MudIcon Icon="@Icons.Material.Rounded.Factory" Size="Size.Large" />
-            </MudAvatar>
-            <MudText Typo="Typo.h6" Class="font-weight-bold">Select a Site to View Production Statistics</MudText>
-            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="text-center mt-1 mb-4" Style="max-width: 480px;">
-                Choose one of your authorized sites below (or from the Site dropdown above) to load ET machine production output.
-            </MudText>
-            <div class="d-flex flex-wrap justify-center gap-2">
+        <div class="sc-empty sc-teal">
+            <div class="tile"><MudIcon Icon="@Icons.Material.Rounded.Factory" Size="Size.Large" /></div>
+            <h3>Select a Site to View Production Statistics</h3>
+            <p>Tap one of your authorized sites below (or use the Site dropdown above) to load ET machine production output.</p>
+            <div class="sc-sites">
                 @foreach (var site in AvailableSites)
                 {
-                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small"
-                               StartIcon="@Icons.Material.Rounded.LocationOn"
-                               OnClick="@(() => OnSiteChangedAsync(site))">
-                        @site
-                    </MudButton>
+                    var siteName = site;
+                    <button type="button" @onclick="@(() => OnSiteChangedAsync(siteName))">@siteName</button>
                 }
             </div>
-        </MudPaper>
+        </div>
     }
     else if (_hasLoaded)
     {

@@ -1,4 +1,4 @@
-﻿namespace HT_Web.Models.Traceability;
+namespace HT_Web.Models.Traceability;
 
 public class TraceabilityRecord
 {
@@ -23,4 +23,10 @@ public class TraceabilityRecord
     public string ReworkId { get; set; } = "";
 
     public string Hostname { get; set; } = "";
+
+    // Derived by ReworkRules: empty = not reworked, otherwise the reason shown in the grid / PDF
+    public string ReworkLabel { get; set; } = "";
+
+    // Total attempts of this station (passes + earlier NOK runs) on the same ticket/hostname; > 1 means repeated
+    public int ReworkAttempts { get; set; } = 1;
 }

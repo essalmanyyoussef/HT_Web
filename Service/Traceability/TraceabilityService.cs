@@ -120,6 +120,8 @@ public class TraceabilityService : ITraceabilityService
             .OrderBy(x => x.TestDate)
             .ToList();
 
+        ReworkRules.Apply(result.ProcessHistory, result.EtTestWindows);
+
         result.ErrorSearchKeys = searchKeys;
         return result;
     }

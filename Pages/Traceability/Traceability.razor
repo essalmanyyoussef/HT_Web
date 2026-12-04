@@ -34,13 +34,15 @@
 
     .compact-grid .mud-table-head .mud-table-cell {
         padding: 7px 6px !important;
-        vertical-align: top !important;
+        vertical-align: middle !important;
+        text-align: center !important;
     }
 
     .compact-grid .mud-table-head .column-header {
         display: flex !important;
         flex-direction: column !important;
-        align-items: flex-start !important;
+        align-items: center !important;
+        text-align: center !important;
         gap: 2px;
     }
 
@@ -55,6 +57,7 @@
 
         .compact-grid .mud-table-head .column-header .column-options {
             margin-left: 0 !important;
+            justify-content: center !important;
             display: flex !important;
             flex-direction: row !important;
             flex-wrap: nowrap !important;
@@ -258,109 +261,151 @@
         </MudAlert>
     }
 
-    <!-- 1. SEARCH & SCAN CARD -->
-    <MudCard Elevation="2" Class="rounded-xl" Style="border: 1px solid var(--mud-palette-divider);">
-        <MudCardHeader Class="pb-1">
-            <CardHeaderAvatar>
-                <MudAvatar Color="Color.Primary" Variant="Variant.Filled" Rounded="true">
-                    <MudIcon Icon="@Icons.Material.Rounded.QrCodeScanner" />
-                </MudAvatar>
-            </CardHeaderAvatar>
-            <CardHeaderContent>
-                <MudText Typo="Typo.h6" Class="font-weight-bold">Harness Scan & Search</MudText>
-                <MudText Typo="Typo.caption" Color="Color.Secondary">
-                    User: @(AppState.CurrentUser?.DisplayName ?? "User")
-                </MudText>
-            </CardHeaderContent>
-        </MudCardHeader>
+    <!-- 1. SEARCH & SCAN CARD (scan card) -->
+<style>
+    .sc-card { position: relative; overflow: hidden; border-radius: 16px; border: 1px solid var(--mud-palette-divider); background: var(--mud-palette-surface); --acc: #594AE2; --acc2: #06B6D4; }
+    .sc-card::before { content: ""; display: block; height: 6px; background: linear-gradient(90deg, var(--acc), var(--acc2)); }
+    .sc-card .in { padding: 18px 24px 20px; }
+    .sc-card .hd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; margin-bottom: 14px; }
+    .sc-card .hd b { font-size: 1.1rem; font-weight: 800; }
+    .sc-card .hd small { color: var(--mud-palette-text-secondary); }
+    .sc-card .hd .us { margin-left: auto; font-size: .78rem; color: var(--mud-palette-text-secondary); }
+    .sc-pills { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; }
+    .sc-pill { border: 1.5px solid var(--mud-palette-divider); background: transparent; color: inherit; border-radius: 999px; padding: 8px 22px; font-weight: 700; font-size: .85rem; cursor: pointer; }
+    .sc-pill:hover { border-color: var(--acc); }
+    .sc-pill.on { background: var(--acc); border-color: var(--acc); color: #FFFFFF; box-shadow: 0 6px 14px -6px var(--acc); }
+    .sc-big { display: flex; align-items: center; gap: 10px; border: 2px solid var(--acc); border-radius: 14px; padding: 4px 6px 4px 16px; box-shadow: 0 0 0 4px rgba(89, 74, 226, .1); }
+    .sc-big .sc-input { flex: 1; }
+    .sc-big .sc-input .mud-input-slot, .sc-big .sc-input input { font-size: 1.4rem !important; font-weight: 800 !important; letter-spacing: .04em; text-transform: uppercase; }
+    .sc-big .sc-input input::placeholder { font-size: 1rem; font-weight: 600; letter-spacing: .01em; text-transform: none; }
+    .sc-big .mud-input-underline:before, .sc-big .mud-input-underline:after { display: none !important; }
+    .sc-big .mud-input-control-input-container { margin: 0; }
+    .sc-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 14px; }
+    .sc-toggle { display: inline-flex; border-radius: 10px; padding: 3px; background: rgba(100, 116, 139, .14); }
+    .sc-toggle button { border: 0; background: transparent; color: var(--mud-palette-text-secondary); font-weight: 700; font-size: .8rem; padding: 7px 16px; border-radius: 8px; cursor: pointer; }
+    .sc-toggle button.on { background: var(--mud-palette-surface); color: var(--mud-palette-text-primary); box-shadow: 0 2px 6px -2px rgba(0, 0, 0, .35); }
+    .sc-hint { margin-left: auto; font-size: .75rem; color: var(--mud-palette-text-secondary); }
+    .sc-recent { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; font-size: .72rem; color: var(--mud-palette-text-secondary); }
+    .sc-recent button { border: 1px solid var(--mud-palette-divider); background: transparent; color: inherit; border-radius: 8px; padding: 3px 10px; font-family: Consolas, monospace; font-size: .74rem; cursor: pointer; }
+    .sc-recent button:hover { border-color: var(--acc); }
 
-        <MudCardContent Class="pt-2 pb-3">
-            <MudGrid Spacing="2" AlignItems="Center">
-                @if (AvailableSites.Count > 1)
+    .compact-grid .mud-table-body .mud-table-cell { text-align: center !important; }
+</style>
+
+@{
+    var pillSites = AvailableSites.Take(5).ToList();
+    if (!string.IsNullOrWhiteSpace(SelectedSite) && AvailableSites.Contains(SelectedSite) && !pillSites.Contains(SelectedSite) && pillSites.Count > 0)
+    {
+        pillSites[pillSites.Count - 1] = SelectedSite;
+    }
+    var moreSites = AvailableSites.Where(x => !pillSites.Contains(x)).ToList();
+}
+
+@if (_hasSearched && ProcessHistory.Count > 0 && !_heroOpen)
+{
+    <div class="sc-slim">
+        <span class="chip">@SelectedSite</span>
+        <span class="code">@SearchValue.Trim().ToUpperInvariant()</span>
+        <span class="meta">@(IsFinalLabel ? "Final Label" : "Travel Ticket") &middot; @ProcessHistory.Count process steps</span>
+        <span class="sp"></span>
+        <MudButton Variant="Variant.Filled" Size="Size.Small" Class="sc-new" StartIcon="@Icons.Material.Rounded.QrCodeScanner" OnClick="NewSearch">New search</MudButton>
+        <MudButton Variant="Variant.Outlined" Size="Size.Small" Class="sc-ghost" StartIcon="@Icons.Material.Rounded.Clear" OnClick="ClearSearch">Clear</MudButton>
+        <MudButton Variant="Variant.Filled"
+                   Size="Size.Small"
+                   Color="Color.Primary"
+                   Class="export-pdf-btn"
+                   OnClick="ExportPdf"
+                   Disabled="@(IsLoading || _isLoadingErrors)">
+            @if (_isLoadingErrors)
+            {
+                <MudProgressCircular Indeterminate="true" Size="Size.Small" Style="color: #FFFFFF;" Class="mr-2" />
+                @("Checking defects...")
+            }
+            else
+            {
+                <MudIcon Icon="@Icons.Material.Rounded.PictureAsPdf" Class="mr-2" />
+                @("Export report (PDF)")
+            }
+        </MudButton>
+    </div>
+}
+else
+{
+    <div class="sc-card">
+        <div class="in">
+            <div class="hd">
+                <b>Harness Scan &amp; Search</b>
+                <small>Pick the plant, then scan or type the code</small>
+                <span class="us">User: @(AppState.CurrentUser?.DisplayName ?? "User")</span>
+            </div>
+
+            <div class="sc-step"><i>1</i>PLANT</div>
+            <div class="sc-pills">
+                @foreach (var site in pillSites)
                 {
-                    <MudItem xs="12" sm="3" md="2">
-                        <MudSelect T="string"
-                                   @bind-Value="SelectedSite"
-                                   Label="Site"
-                                   Placeholder="Select Site..."
-                                   Variant="Variant.Outlined"
-                                   Margin="Margin.Dense"
-                                   Dense="true"
-                                   Adornment="Adornment.Start"
-                                   AdornmentIcon="@Icons.Material.Rounded.LocationOn"
-                                   Disabled="@(AvailableSites.Count == 0)">
-                            @foreach (var site in AvailableSites)
-                            {
-                                <MudSelectItem T="string" Value="@site">@site</MudSelectItem>
-                            }
-                        </MudSelect>
-                    </MudItem>
+                    var siteName = site;
+                    <button type="button" class="sc-pill @(SelectedSite == siteName ? "on" : "")" @onclick="@(() => SelectedSite = siteName)">@(SelectedSite == siteName ? "\u2713 " : "")@siteName</button>
                 }
+                @if (moreSites.Count > 0)
+                {
+                    <MudMenu Label="More" EndIcon="@Icons.Material.Rounded.ArrowDropDown" Variant="Variant.Outlined" Size="Size.Small" Dense="true">
+                        @foreach (var ms in moreSites)
+                        {
+                            var moreName = ms;
+                            <MudMenuItem OnClick="@(() => SelectedSite = moreName)">@moreName</MudMenuItem>
+                        }
+                    </MudMenu>
+                }
+            </div>
 
-                <MudItem xs="12" sm="@(AvailableSites.Count > 1 ? 9 : 8)" md="@(AvailableSites.Count > 1 ? 6 : 8)">
-                    <MudTextField T="string"
-                                  @bind-Value="SearchValue"
-                                  @ref="_searchInput"
-                                  Label="@(IsFinalLabel ? "Harness Final Label" : "Travel Ticket")"
-                                  Placeholder="@(IsFinalLabel ? "Scan or enter Harness Final Label..." : "Scan or enter Travel Ticket...")"
-                                  Variant="Variant.Outlined"
-                                  Margin="Margin.Dense"
-                                  Adornment="Adornment.Start"
-                                  AdornmentIcon="@Icons.Material.Rounded.QrCodeScanner"
-                                  AdornmentColor="Color.Primary"
-                                  Immediate="true"
-                                  OnKeyDown="HandleKeyDown"
-                                  Class="font-weight-bold text-uppercase" />
-                </MudItem>
-
-                <MudItem xs="12" sm="4" md="4" Class="d-flex align-center pl-md-2">
-                    <MudRadioGroup T="bool" @bind-Value="IsFinalLabel" Class="d-flex align-center gap-3 ma-0 pa-0">
-                        <MudRadio T="bool" Value="@true" Color="Color.Primary" Dense="true" Size="Size.Small">Final Label</MudRadio>
-                        <MudRadio T="bool" Value="@false" Color="Color.Secondary" Dense="true" Size="Size.Small">Travel Ticket</MudRadio>
-                    </MudRadioGroup>
-                </MudItem>
-            </MudGrid>
-        </MudCardContent>
-
-        <MudCardActions Class="px-4 pb-4 pt-1 d-flex justify-space-between align-center">
-            <div class="d-flex gap-2">
+            <div class="sc-step"><i>2</i>HARNESS CODE</div>
+            <div class="sc-big">
+                <MudTextField T="string"
+                              @bind-Value="SearchValue"
+                              @ref="_searchInput"
+                              Placeholder="@(IsFinalLabel ? "Scan or type the Final Label" : "Scan or type the Travel Ticket")"
+                              Variant="Variant.Text"
+                              Immediate="true"
+                              OnKeyDown="HandleKeyDown"
+                              Class="sc-input" />
                 <MudButton Variant="Variant.Filled"
-                           Color="Color.Primary"
+                           Class="sc-go"
                            StartIcon="@Icons.Material.Rounded.Search"
                            OnClick="Search"
                            Disabled="@(string.IsNullOrWhiteSpace(SearchValue) || IsLoading || (AppState.CurrentUser is not null && AvailableSites.Count == 0))">
                     Search
                 </MudButton>
+            </div>
+
+            <div class="sc-opts">
+                <div class="sc-toggle">
+                    <button type="button" class="@(IsFinalLabel ? "on" : "")" @onclick="@(() => SetLabelType(true))">Final Label</button>
+                    <button type="button" class="@(!IsFinalLabel ? "on" : "")" @onclick="@(() => SetLabelType(false))">Travel Ticket</button>
+                </div>
                 <MudButton Variant="Variant.Outlined"
-                           Color="Color.Default"
+                           Class="sc-ghost"
                            StartIcon="@Icons.Material.Rounded.Clear"
                            OnClick="ClearSearch"
                            Disabled="@(string.IsNullOrWhiteSpace(SearchValue) && ProcessHistory.Count == 0)">
                     Clear
                 </MudButton>
+                <span class="sc-hint">Changing the plant keeps what you typed</span>
             </div>
 
-            @if (_hasSearched && ProcessHistory.Count > 0)
+            @if (RecentSearches.Count > 0)
             {
-                <MudButton Variant="Variant.Filled"
-                           Color="Color.Primary"
-                           Class="export-pdf-btn"
-                           OnClick="ExportPdf"
-                           Disabled="@(IsLoading || _isLoadingErrors)">
-                    @if (_isLoadingErrors)
+                <div class="sc-recent">
+                    <span>Recent</span>
+                    @foreach (var rc in RecentSearches)
                     {
-                        <MudProgressCircular Indeterminate="true" Size="Size.Small" Style="color: #FFFFFF;" Class="mr-2" />
-                        @("Checking defects...")
+                        var recentCode = rc;
+                        <button type="button" @onclick="@(() => UseRecent(recentCode))">@recentCode</button>
                     }
-                    else
-                    {
-                        <MudIcon Icon="@Icons.Material.Rounded.PictureAsPdf" Class="mr-2" />
-                        @("Export report (PDF)")
-                    }
-                </MudButton>
+                </div>
             }
-        </MudCardActions>
-    </MudCard>
+        </div>
+    </div>
+}
 
     <!-- 2. RESULTS SECTION -->
     @if (!IsLoading && _hasSearched && ProcessHistory.Count == 0)
@@ -393,7 +438,7 @@
     else if (!IsLoading && _hasSearched)
     {
         <!-- Status Banner -->
-        var reworkedCount = ProcessHistory.Count(x => IsReworked(x.Reworked));
+        var reworkSummary = HT_Web.Services.Traceability.ReworkRules.Summary(ProcessHistory);
         <MudPaper Elevation="0" Class="@($"pa-4 rounded-xl d-flex flex-wrap justify-space-between align-center gap-3 status-banner {(_isLoadingErrors ? "checking" : (Errors.Count > 0 ? "defect" : "pass"))}")">
             <div class="d-flex align-center gap-3">
                 <MudAvatar Size="Size.Large" Rounded="true" Style="background: rgba(255,255,255,0.18); color: #FFFFFF;">
@@ -404,7 +449,7 @@
                         @(_isLoadingErrors ? "CHECKING DEFECTS..." : (Errors.Count > 0 ? "DEFECTS DETECTED" : "CONFORMANT (PASS)"))
                     </MudText>
                     <MudText Typo="Typo.caption" Style="color: rgba(255,255,255,0.85);">
-                        @(_isLoadingErrors ? "Collecting electrical test defect records..." : (Errors.Count > 0 ? $"{Errors.Count} errors on {ProcessHistory.Count} process steps{(reworkedCount > 0 ? $" · {reworkedCount} reworked" : "")}" : "This harness passed all quality checks"))
+                        @(_isLoadingErrors ? "Collecting electrical test defect records..." : (Errors.Count > 0 ? $"{Errors.Count} errors on {ProcessHistory.Count} process steps{(string.IsNullOrEmpty(reworkSummary) ? "" : $" · Rework detected: {reworkSummary}")}" : "Passed all test processes with no errors"))
                     </MudText>
                 </div>
             </div>
@@ -649,16 +694,16 @@
                                 </PropertyColumn>
                                 <PropertyColumn Property="x => x.Reworked" Title="Reworked">
                                     <CellTemplate>
-                                        @if (IsReworked(context.Item.Reworked))
+                                        @if (!string.IsNullOrEmpty(context.Item.ReworkLabel))
                                         {
                                             <MudChip T="string" Color="Color.Warning" Size="Size.Small" Variant="Variant.Filled">
-                                                @(context.Item.Reworked ?? "YES")
+                                                @context.Item.ReworkLabel
                                             </MudChip>
                                         }
                                         else
                                         {
                                             <MudChip T="string" Color="Color.Success" Size="Size.Small" Variant="Variant.Text">
-                                                @(string.IsNullOrWhiteSpace(context.Item.Reworked) ? "NO" : context.Item.Reworked)
+                                                No
                                             </MudChip>
                                         }
                                     </CellTemplate>
@@ -715,8 +760,8 @@
                     {
                         <div class="pa-6 text-center text-muted">
                             <MudIcon Icon="@Icons.Material.Rounded.CheckCircleOutline" Color="Color.Success" Size="Size.Large" Class="mb-2" />
-                            <MudText Typo="Typo.body1" Class="font-weight-bold" Color="Color.Success">No errors recorded!</MudText>
-                            <MudText Typo="Typo.caption">This harness has passed all quality checks successfully.</MudText>
+                            <MudText Typo="Typo.body1" Class="font-weight-bold" Color="Color.Success">Passed all test processes with no errors</MudText>
+                            <MudText Typo="Typo.caption">No defect was detected at any test stage.</MudText>
                         </div>
                     }
                     else
@@ -931,8 +976,8 @@
         {
             if (_selectedSite == value) return;
             _selectedSite = value;
-            AppState.SetSelectedSite(value);
             SaveTraceabilityState();
+            AppState.SetSelectedSite(value);
             Snackbar.Add($"Selected site: {value}", Severity.Info);
         }
     }
@@ -956,18 +1001,8 @@
 
     private void HandleStateChanged()
     {
+        // Only the site is synced here: typed values and results stay as the user left them
         SyncSiteFromState();
-        // Restore previous tab-session search results if any
-        var s = AppState.Traceability;
-        SearchValue = s.SearchValue;
-        IsFinalLabel = s.IsFinalLabel;
-        IncludeAllErrors = s.IncludeAllErrors;
-        _hasSearched = s.HasSearched;
-        ProcessHistory = s.ProcessHistory;
-        Errors = s.Errors;
-        _harnessInfo = s.HarnessInfo;
-        _latestEtTest = s.LatestEtTest;
-        _etTests = s.EtTestWindows;
         InvokeAsync(StateHasChanged);
     }
 
@@ -1065,6 +1100,11 @@
             _etTests = (historyResult.EtTestWindows ?? new()).OrderBy(x => x.DateBegin).ToList();
             _hasSearched = true;
             IsLoading = false;
+            if (ProcessHistory.Count > 0)
+            {
+                _heroOpen = false;
+                RememberSearch(trimmedInput);
+            }
 
             if (ProcessHistory.Count == 0)
             {
@@ -1130,8 +1170,44 @@
         }
     }
 
+    // ---- Scan hero state (step 26)
+    private bool _heroOpen = false;
+    private List<string> RecentSearches => AppState.Traceability.RecentSearches;
+
+    private void NewSearch()
+    {
+        _heroOpen = true;
+        _ = InvokeAsync(async () =>
+        {
+            await Task.Delay(80);
+            try { if (_searchInput != null) await _searchInput.FocusAsync(); } catch { }
+        });
+    }
+
+    private void SetLabelType(bool isFinal)
+    {
+        IsFinalLabel = isFinal;
+        SaveTraceabilityState();
+    }
+
+    private void UseRecent(string code)
+    {
+        SearchValue = code;
+        SaveTraceabilityState();
+        _ = _searchInput?.FocusAsync();
+    }
+
+    private void RememberSearch(string code)
+    {
+        var list = RecentSearches;
+        list.RemoveAll(x => string.Equals(x, code, StringComparison.OrdinalIgnoreCase));
+        list.Insert(0, code);
+        if (list.Count > 5) list.RemoveRange(5, list.Count - 5);
+    }
+
     private void ClearSearch()
     {
+        _heroOpen = false;
         SearchValue = string.Empty;
         ProcessHistory.Clear();
         Errors.Clear();
