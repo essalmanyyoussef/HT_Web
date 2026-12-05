@@ -212,64 +212,35 @@
 
 
 
-<!-- Loading overlay: dark cinematic v2 (ld-a-v2) -->
+<!-- Search progress loader (shared design: .ldx styles live in wwwroot/app.css) -->
 <MudOverlay Visible="@IsLoading" DarkBackground="false" Absolute="false" ZIndex="9999">
-    @{ var ldNames = new[] { "Validate", "Process history", "Defect records" }; }
-    <div class="ld-a-v2">
-        <div class="ld-a-wrap">
-            <div class="ld-a-eye"><i></i>SEWS-E HARNESS TRACEABILITY SYSTEM</div>
-            <div class="ld-a-pct"><HT_Web.Components.Shared.LoaderPct Step="@_loadingStep" /></div>
-            <div class="ld-a-title">@_loadingTitle</div>
-            <div class="ld-a-sub">@_loadingSubtitle</div>
-            <div class="ld-a-pipe">
-                @for (var k = 1; k <= 3; k++)
-                {
-                    var st = _loadingStep > k ? "done" : _loadingStep == k ? "now" : "";
-                    <div class="ld-n @st">
-                        <b>@(_loadingStep > k ? "✓" : k.ToString())</b><span>@ldNames[k - 1]</span>
-                    </div>
-                    @if (k < 3) { <div class="@("ld-ln " + (_loadingStep > k ? "on" : ""))"></div> }
-                }
-            </div>
-        </div>
-    </div>
+ @{ var ldNames = new[] { "Validate", "Process history", "Defect records" }; }
+ <div class="ldx">
+ <div class="ldx-card">
+ <div class="ldx-eye"><i></i>SEWS-E HARNESS TRACEABILITY SYSTEM</div>
+ <div class="ldx-ring">
+ <svg viewBox="0 0 128 128" width="128" height="128">
+ <defs><linearGradient id="ldxgB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4F46E5" /><stop offset="1" stop-color="#06B6D4" /></linearGradient></defs>
+ <circle class="ldx-track" cx="64" cy="64" r="56" />
+ <circle class="ldx-arc" cx="64" cy="64" r="56" style="stroke: url(#ldxgB);" />
+ </svg>
+ <div class="ldx-pct"><HT_Web.Components.Shared.LoaderPct Step="@_loadingStep" /></div>
+ </div>
+ <div class="ldx-title">@_loadingTitle</div>
+ <div class="ldx-sub">@_loadingSubtitle</div>
+ <div class="ldx-pipe">
+ @for (var k = 1; k <= 3; k++)
+ {
+ var st = _loadingStep > k ? "done" : _loadingStep == k ? "now" : "";
+ <div class="ldx-n @st">
+ <b>@(_loadingStep > k ? "\u2713" : k.ToString())</b><span>@ldNames[k - 1]</span>
+ </div>
+ @if (k < 3) { <div class="@("ldx-ln " + (_loadingStep > k ? "on" : ""))"></div> }
+ }
+ </div>
+ </div>
+ </div>
 </MudOverlay>
-<style>
- .ld-a-v2{position:fixed;inset:0;display:grid;place-items:center;color:#e2e8f0;
-   background:radial-gradient(700px 420px at 50% 45%,#0b122a99,#0b122a55 70%);
-   backdrop-filter:blur(12px) saturate(1.1);-webkit-backdrop-filter:blur(12px) saturate(1.1)}
- .ld-a-wrap{position:relative;text-align:center;width:480px;max-width:92vw;padding:30px 26px;
-   border-radius:26px;background:#0a1020c8;box-shadow:0 30px 80px -20px #000a,0 0 60px -20px #22d3ee55}
- .ld-a-wrap::before{content:"";position:absolute;inset:0;padding:1.5px;border-radius:inherit;
-   background:linear-gradient(135deg,#22d3ee,#6366f1);pointer-events:none;
-   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
-   -webkit-mask-composite:xor;mask-composite:exclude}
- .ld-a-eye{font-size:10px;letter-spacing:.26em;color:#38bdf8;display:flex;gap:9px;
-   justify-content:center;align-items:center}
- .ld-a-eye i{width:6px;height:6px;border-radius:50%;background:#22d3ee;
-   box-shadow:0 0 10px #22d3ee;animation:ldbl 1.2s infinite}
- .ld-a-pct{font-size:68px;font-weight:200;line-height:1.1;margin-top:6px;color:transparent;
-   font-variant-numeric:tabular-nums;filter:drop-shadow(0 0 22px #38bdf855);
-   background:linear-gradient(180deg,#fff,#7dd3fc 60%,#6366f1);
-   -webkit-background-clip:text;background-clip:text}
- .ld-a-pct small{font-size:24px;opacity:.6}
- .ld-a-title{font-size:16px;font-weight:600;color:#fff;margin-top:2px}
- .ld-a-sub{font-size:11.5px;color:#8b9ab5;margin-top:3px;font-family:ui-monospace,Consolas,monospace}
- .ld-a-pipe{display:flex;align-items:center;justify-content:center;margin-top:24px}
- .ld-n{display:flex;flex-direction:column;align-items:center;gap:7px;width:92px;
-   font-size:10.5px;color:#64748b}
- .ld-n b{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;
-   border:1.5px solid #475569;font-size:12px}
- .ld-n.now{color:#e0f2fe}
- .ld-n.now b{border-color:#22d3ee;color:#22d3ee;box-shadow:0 0 20px #22d3ee88;
-   animation:ldgl 1.4s infinite}
- .ld-n.done{color:#94a3b8}
- .ld-n.done b{background:linear-gradient(135deg,#22d3ee,#6366f1);border-color:transparent;color:#fff}
- .ld-ln{height:2px;width:60px;background:#334155;margin-bottom:20px}
- .ld-ln.on{background:linear-gradient(90deg,#22d3ee,#6366f1);box-shadow:0 0 8px #22d3ee}
- @@keyframes ldbl{50%{opacity:.3}}
- @@keyframes ldgl{50%{box-shadow:0 0 0 8px #22d3ee00,0 0 28px #22d3eecc}}
-</style>
 
 <MudStack Spacing="4">
     @if (AppState.CurrentUser is not null && AvailableSites.Count == 0)
@@ -457,21 +428,7 @@ else
             </div>
 
             <div class="sc-step"><i>1</i>PLANT</div>
-            <div class="sc-pills sc-boxes">
-                @foreach (var grp in PlantNames.GroupByCountry(AvailableSites))
-                {
-                    <div class="sc-box" data-c="@grp.Country">
-                        @if (grp.Country.Length > 0) { <div class="sc-lg">@grp.Country</div> }
-                        <div class="sc-ps">
-                            @foreach (var site in grp.Plants)
-                            {
-                                var siteName = site;
-                                <button type="button" class="sc-pill @(SelectedSite == siteName ? "on" : "")" @onclick="@(() => SelectedSite = siteName)">@(SelectedSite == siteName ? "\u2713 " : "")<PlantName Value="@siteName" /></button>
-                            }
-                        </div>
-                    </div>
-                }
-            </div>
+            <PlantPicker Sites="@AvailableSites" Value="@SelectedSite" ValueChanged="@(v => SelectedSite = v)" />
 
             <div class="sc-step"><i>2</i>HARNESS CODE</div>
             <div class="sc-big">

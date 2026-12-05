@@ -101,16 +101,10 @@
                                Margin="Margin.Dense"
                                DateFormat="dd/MM/yyyy" />
             </MudItem>
-            <MudItem xs="12" sm="4" md="3">
-                <MudSelect T="string" @bind-Value="_selectedSite" ToStringFunc="@PlantNames.DisplayOrAll" Label="Plant Scope" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
-                           Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Rounded.LocationOn">
-                    <MudSelectItem T="string" Value="@("ALL")">All Authorized Plants (@AvailableSites.Count)</MudSelectItem>
-                    @foreach (var site in AvailableSites)
-                    {
-                        <MudSelectItem T="string" Value="@site"><PlantName Value="@site" /></MudSelectItem>
-                    }
-                </MudSelect>
-            </MudItem>
+            <MudItem xs="12">
+ <PlantPicker Sites="@AvailableSites" Value="@_selectedSite" ValueChanged="@(v => _selectedSite = v)"
+ ShowAll="true" AllLabel="@($"All Authorized Plants ({AvailableSites.Count})")" />
+ </MudItem>
             <MudItem xs="12" md="3" Class="d-flex justify-end">
                 <MudButton Variant="Variant.Filled"
                            Color="Color.Primary"

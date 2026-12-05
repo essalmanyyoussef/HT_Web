@@ -607,12 +607,14 @@
                         <button type="button" class="@(_finderBarcodeMode == "REF" ? "on" : "")" @onclick="@(() => _finderBarcodeMode = "REF")">Reference</button>
                     </div>
                     <div class="gp-fld">
-                        @if (AvailableSites.Count > 1)
-                        {
-                            <MudSelect T="string" @bind-Value="_finderSite" ToStringFunc="@PlantNames.Display" Label="Site" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Class="gp-site">
-                                @foreach (var s in AvailableSites) { <MudSelectItem T="string" Value="@s"><PlantName Value="@s" /></MudSelectItem> }
-                            </MudSelect>
-                        }
+                        </div>
+ @if (AvailableSites.Count > 1)
+ {
+ <div style="margin: 2px 0 10px;">
+ <PlantPicker Sites="@AvailableSites" Value="@_finderSite" ValueChanged="@(v => _finderSite = v)" />
+ </div>
+ }
+ <div class="gp-fld">
                         <MudTextField T="string" @bind-Value="_finderBarcodeValue" Label="@(_finderBarcodeMode == "TT" ? "Travel Ticket" : _finderBarcodeMode == "REF" ? "Reference" : "Harness S/N")"
                                       Placeholder="Scan or type here..." Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" Class="gp-in" />
                         <MudButton Variant="Variant.Filled" Class="gp-btn"
@@ -646,10 +648,7 @@
                     <div class="gp-d">Follow the steps from left to right. Each step unlocks the next.</div>
                     <div class="gp-steps">
                         <div class="gp-c @gpCls(1)"><div class="o">@gpDot(1)</div><div class="t2">Site</div>
-                            <MudSelect T="string" Value="_bankFinderSite" ValueChanged="OnBankFinderSiteChangedAsync"
-                                       ToStringFunc="@PlantNames.Display" Placeholder="Select" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
-                                @foreach (var s in AvailableSites) { <MudSelectItem T="string" Value="@s"><PlantName Value="@s" /></MudSelectItem> }
-                            </MudSelect>
+                            <PlantPicker Sites="@AvailableSites" Value="@_bankFinderSite" ValueChanged="OnBankFinderSiteChangedAsync" />
                         </div>
                         <div class="gp-c @gpCls(2)"><div class="o">@gpDot(2)</div><div class="t2">Customer</div>
                             <MudSelect T="string" Value="_fCustomer" ValueChanged="@(v => { _fCustomer = v; _fProject = "ALL"; _fFamily = "ALL"; _fLine = "ALL"; })"

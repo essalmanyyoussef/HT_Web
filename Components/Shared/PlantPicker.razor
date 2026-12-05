@@ -1,0 +1,39 @@
+@* One shared plant picker for the whole app: plants grouped by country, one soft tinted box
+per country (the look the Traceability page already had). Value is the raw plant code. *@
+@namespace HT_Web.Components.Shared
+
+<div class="ht-plants@(Large ? " lg" : "")">
+@if (ShowAll)
+{
+<div class="ht-box">
+<div class="ht-ps">
+<button type="button" class="ht-pill @(Value == "ALL" ? "on" : "")" @onclick="@(() => Pick("ALL"))">@AllLabel</button>
+</div>
+</div>
+}
+@foreach (var grp in PlantNames.GroupByCountry(Sites))
+{
+<div class="ht-box" data-c="@grp.Country">
+@if (grp.Country.Length > 0) { <div class="ht-lg">@grp.Country</div> }
+<div class="ht-ps">
+@foreach (var site in grp.Plants)
+{
+var s = site;
+<button type="button" class="ht-pill @(Value == s ? "on" : "")" @onclick="@(() => Pick(s))"><PlantName Value="@s" /></button>
+}
+</div>
+</div>
+}
+</div>
+
+@code {
+[Parameter] public IReadOnlyList<string> Sites { get; set; } = new List<string>();
+[Parameter] public string? Value { get; set; }
+[Parameter] public EventCallback<string> ValueChanged { get; set; }
+[Parameter] public bool ShowAll { get; set; }
+[Parameter] public string AllLabel { get; set; } = "All plants";
+[Parameter] public bool Large { get; set; }
+
+private Task Pick(string site) => ValueChanged.InvokeAsync(site);
+}
+

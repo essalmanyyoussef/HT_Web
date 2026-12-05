@@ -254,19 +254,12 @@
         <MudPaper Elevation="0" Class="pa-4 bento-card sc-filter sc-red">
             <div class="sc-row" style="padding-top: 6px;">
                 @if (AvailableSites.Count > 1)
-                {
-                    <div style="min-width: 170px;">
-                        <div class="sc-step"><i>1</i>SITE</div>
-                        <MudSelect T="string" @bind-Value="_selectedSite"
-                                   ToStringFunc="@PlantNames.Display" Label="Site" Placeholder="Select Site..." Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
-                                   Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Rounded.LocationOn">
-                            @foreach (var site in AvailableSites)
-                            {
-                                <MudSelectItem T="string" Value="@site"><PlantName Value="@site" /></MudSelectItem>
-                            }
-                        </MudSelect>
-                    </div>
-                }
+ {
+ <div style="width: 100%;">
+ <div class="sc-step"><i>1</i>SITE</div>
+ <PlantPicker Sites="@AvailableSites" Value="@_selectedSite" ValueChanged="@(v => _selectedSite = v)" />
+ </div>
+ }
                 <div class="sc-grow">
                     <div class="sc-step"><i>@(AvailableSites.Count > 1 ? "2" : "1")</i>MACHINE</div>
                     <div class="sc-find">

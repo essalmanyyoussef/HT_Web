@@ -15,48 +15,26 @@
 <MudDialogProvider CloseButton="true" CloseOnEscapeKey="true" MaxWidth="MaxWidth.Medium" />
 <MudSnackbarProvider AnchorOrigin="SnackbarOrigin.BottomRight" />
 
-<!-- Initial Access & Site Verification Overlay (loader v2) -->
+<!-- Initial access verification loader (shared design: .ldx styles live in wwwroot/app.css) -->
 <MudOverlay Visible="@AppState.IsCheckingAccess" DarkBackground="false" Absolute="false" ZIndex="9999">
-    <div class="ld-b-v2">
-        <div class="ld-b-wrap">
-            <div class="ld-b-eye"><i></i>SEWS-E HARNESS TRACEABILITY SYSTEM</div>
-            <div class="ld-b-pct"><HT_Web.Components.Shared.LoaderPct Cap="90" /></div>
-            <div class="ld-b-title">Verifying user access</div>
-            <div class="ld-b-sub">@AppState.AccessStatusMessage</div>
-            <div class="ld-b-ind"><span></span></div>
-            <div class="ld-b-hint">You will be signed in automatically with your Windows account</div>
-        </div>
-    </div>
+ <div class="ldx">
+ <div class="ldx-card">
+ <div class="ldx-eye"><i></i>SEWS-E HARNESS TRACEABILITY SYSTEM</div>
+ <div class="ldx-ring">
+ <svg viewBox="0 0 128 128" width="128" height="128">
+ <defs><linearGradient id="ldxgA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4F46E5" /><stop offset="1" stop-color="#06B6D4" /></linearGradient></defs>
+ <circle class="ldx-track" cx="64" cy="64" r="56" />
+ <circle class="ldx-arc" cx="64" cy="64" r="56" style="stroke: url(#ldxgA);" />
+ </svg>
+ <div class="ldx-pct"><HT_Web.Components.Shared.LoaderPct Cap="90" /></div>
+ </div>
+ <div class="ldx-title">Verifying your access</div>
+ <div class="ldx-sub">@AppState.AccessStatusMessage</div>
+ <div class="ldx-bar"><span></span></div>
+ <div class="ldx-hint">You are signed in automatically with your Windows account</div>
+ </div>
+ </div>
 </MudOverlay>
-<style>
- .ld-b-v2{position:fixed;inset:0;display:grid;place-items:center;color:#e2e8f0;
-   background:radial-gradient(700px 420px at 50% 45%,#0b122a99,#0b122a55 70%);
-   backdrop-filter:blur(12px) saturate(1.1);-webkit-backdrop-filter:blur(12px) saturate(1.1)}
- .ld-b-wrap{position:relative;text-align:center;width:480px;max-width:92vw;padding:30px 26px;
-   border-radius:26px;background:#0a1020c8;box-shadow:0 30px 80px -20px #000a,0 0 60px -20px #22d3ee55}
- .ld-b-wrap::before{content:"";position:absolute;inset:0;padding:1.5px;border-radius:inherit;
-   background:linear-gradient(135deg,#22d3ee,#6366f1);pointer-events:none;
-   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
-   -webkit-mask-composite:xor;mask-composite:exclude}
- .ld-b-eye{font-size:10px;letter-spacing:.26em;color:#38bdf8;display:flex;gap:9px;
-   justify-content:center;align-items:center}
- .ld-b-eye i{width:6px;height:6px;border-radius:50%;background:#22d3ee;
-   box-shadow:0 0 10px #22d3ee;animation:ldbl2 1.2s infinite}
- .ld-b-pct{font-size:68px;font-weight:200;line-height:1.1;margin-top:6px;color:transparent;
-   font-variant-numeric:tabular-nums;filter:drop-shadow(0 0 22px #38bdf855);
-   background:linear-gradient(180deg,#fff,#7dd3fc 60%,#6366f1);
-   -webkit-background-clip:text;background-clip:text}
- .ld-b-pct small{font-size:24px;opacity:.6}
- .ld-b-title{font-size:16px;font-weight:600;color:#fff;margin-top:2px}
- .ld-b-sub{font-size:11.5px;color:#8b9ab5;margin-top:3px;font-family:ui-monospace,Consolas,monospace}
- .ld-b-ind{height:3px;border-radius:99px;background:#1e293b;margin-top:22px;overflow:hidden}
- .ld-b-ind span{display:block;height:100%;width:38%;border-radius:99px;
-   background:linear-gradient(90deg,#22d3ee,#6366f1);box-shadow:0 0 12px #22d3eeaa;
-   animation:ldslide 1.6s ease-in-out infinite}
- .ld-b-hint{font-size:10px;color:#475569;margin-top:14px;letter-spacing:.04em}
- @@keyframes ldbl2{50%{opacity:.3}}
- @@keyframes ldslide{0%{transform:translateX(-110%)}100%{transform:translateX(290%)}}
-</style>
 
 <MudLayout>
     <MudAppBar Elevation="1" Dense="false" Class="px-4">

@@ -5,6 +5,7 @@ using HT_Web.Services.State;
 using HT_Web.Services.Authentication;
 using HT_Web.Services.Traceability;
 using HT_Web.Repositories;
+using HT_Web.Services.Live;
 using HT_Web.Data;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -25,6 +26,11 @@ builder.Services.AddScoped<ITraceabilityRepository,
 builder.Services.AddScoped<ITraceabilityService,
     TraceabilityService>();
 builder.Services.AddScoped<VisionReportService>();
+
+// Live plant dashboard (step 38): read-only collector, queries a plant only while a screen watches it.
+builder.Services.AddScoped<LiveRepository>();
+builder.Services.AddSingleton<LiveCollector>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<LiveCollector>());
 
 // Add services to the container.
 builder.Services.AddRazorComponents()

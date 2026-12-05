@@ -210,7 +210,18 @@
         <div class="mes-section-label">Production & Quality</div>
     }
 
-    @if (AppState.CurrentUser?.CanViewProduction == true)
+     @if (AppState.CurrentUser?.CanViewProduction == true)
+ {
+ <a href="/live" @onclick="@(() => NavigateTo("/live"))" @onclick:preventDefault="true" class="mes-nav-item @(IsActive("/live") ? "active" : "")">
+ <div class="mes-icon-tile">
+ <MudIcon Icon="@Icons.Material.Rounded.Bolt" Size="Size.Small" />
+ </div>
+ @if (!IsCollapsed) { <span class="mes-nav-label">Live Dashboard</span> }
+ <span class="mes-tooltip">Live Dashboard</span>
+ </a>
+ }
+
+ @if (AppState.CurrentUser?.CanViewProduction == true)
     {
         <a href="/production" @onclick="@(() => NavigateTo("/production"))" @onclick:preventDefault="true" class="mes-nav-item @(IsActive("/production") ? "active" : "")">
             <div class="mes-icon-tile">
