@@ -38,7 +38,12 @@ background: var(--bg); color: var(--txt); font-family: inherit; transform-origin
 .lvt-lg b { color: var(--acc2); }
 .lvt-chip { margin-left: 14px; background: var(--chipbg); border: 1px solid var(--brd); color: var(--mut); border-radius: 99px; padding: 5px 14px; font-size: 13px; font-weight: 600; }
 .lvt-scope { margin-left: 14px; background: var(--scopbg); border: 1px solid var(--scopbd); color: var(--acc); border-radius: 99px; padding: 5px 14px; font-size: 13px; font-weight: 700; }
-.lvt-shift { margin-left: 14px; background: var(--shiftbg); border: 1px solid var(--shiftbd); color: var(--up); border-radius: 99px; padding: 5px 14px; font-size: 13px; font-weight: 700; }
+.lvt-main.lvt-dim52 { position: relative; }
+ .lvt-dim52 > .lvt-col { opacity: .28; }
+ .lvt-off52 { position: absolute; left: 50%; top: 60px; transform: translateX(-50%); z-index: 5; background: var(--card); border: 1px solid var(--brd); border-radius: 18px; padding: 22px 40px; box-shadow: 0 10px 40px rgba(15,23,42,.12); text-align: center; }
+ .lvt-off52 b { display: block; font-size: 30px; font-weight: 800; color: var(--txt); }
+ .lvt-off52 span { display: block; font-size: 16px; color: var(--mut); margin-top: 6px; }
+ .lvt-shift { margin-left: 14px; background: var(--shiftbg); border: 1px solid var(--shiftbd); color: var(--up); border-radius: 99px; padding: 5px 14px; font-size: 13px; font-weight: 700; }
 .lvt-sp { flex: 1; }
 .lvt-live { display: flex; align-items: center; color: var(--up); font-size: 13px; font-weight: 700; }
 .lvt-dot { width: 9px; height: 9px; border-radius: 99px; background: #10B981; margin-right: 7px; box-shadow: 0 0 0 4px rgba(16, 185, 129, .18); }
@@ -86,11 +91,51 @@ background: var(--bg); color: var(--txt); font-family: inherit; transform-origin
 .lvt-fq { margin-left: auto; text-align: right; }
 .lvt-fq b { font-size: 20px; font-weight: 800; color: var(--txt); }
 .lvt-fq i { display: block; font-style: normal; font-size: 11.5px; color: var(--mut); }
+ .lvt-fl { flex: 1 1 auto; min-height: 0; position: relative; overflow: hidden; } /* lv-fl46 */
+ .lvt-fl:not(.lvt-sc) { overflow-y: auto; }
+ .lvt-fli { position: relative; }
+ .lvt-sc .lvt-fli { animation: lvfs 26s ease-in-out infinite alternate; }
+ .lvt-fl:hover .lvt-fli { animation-play-state: paused; }
+ @@keyframes lvfs { 0%, 10% { top: 0; transform: translateY(0); } 90%, 100% { top: 100%; transform: translateY(-100%); } }
+ .lvt-sm .lvt-donut { width: 140px; height: 140px; }
+ /* lv-dl50 */
+ .lvt-donut.lvt-dlb { width: 100%; height: 172px; }
+ .lvt-sm .lvt-donut.lvt-dlb { height: 156px; }
+ .lvt-dl { font-size: 15px; font-weight: 800; fill: var(--txt); }
+ .lvt-dp { font-size: 11.5px; font-weight: 600; fill: var(--mut); }
+ .lvt-cp .lvt-fam.mud-button-root { padding: 3px 2px; line-height: 1.2; }
+ .lvt-cp .lvt-fn { font-size: 13.5px; line-height: 1.2; }
+ .lvt-cp .lvt-fn i { font-size: 10.5px; line-height: 1.2; }
+ .lvt-cp .lvt-fq b { font-size: 16px; line-height: 1.2; }
+ .lvt-cp .lvt-fq i { font-size: 10.5px; line-height: 1.2; }
+ .lvt-cp .lvt-fdot { margin-right: 10px; }
 .lvt-att { display: flex; align-items: flex-start; margin-bottom: 9px; background: var(--sub); border: 1px solid var(--brd); border-radius: 10px; padding: 8px 12px; }
 .lvt-att .ic { width: 8px; height: 8px; border-radius: 99px; margin: 6px 10px 0 0; flex: 0 0 auto; }
 .lvt-att .tx { font-size: 13px; line-height: 1.35; color: var(--txt); }
 .lvt-att .tx b { font-weight: 700; }
 .lvt-att .tx i { display: block; font-style: normal; font-size: 11.5px; color: var(--mut); margin-top: 1px; }
+ /* lv-rep47 */
+ .lvt-rp { margin: 5px 0 2px 0; padding: 6px 10px; background: var(--sub); border: 1px solid var(--brd); border-radius: 10px; }
+ .lvt-rpt { font-size: 10.5px; font-weight: 700; color: var(--mut); text-transform: uppercase; letter-spacing: .05em; margin-right: 8px; }
+ .lvt-hw { font-size: 11px; font-weight: 700; color: #B45309; background: rgba(245, 158, 11, .14); border: 1px solid rgba(245, 158, 11, .45); border-radius: 99px; padding: 1px 8px; }
+ .lvt-rpi { display: flex; font-size: 12.5px; color: var(--txt); margin-top: 3px; }
+ .lvt-rpi .k { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+ /* lv-fit48 */
+ .lvt-td .lvt-rk { margin-bottom: 5px; }
+ .lvt-td .lvt-rp { margin: 3px 0 0 0; padding: 3px 10px; }
+ .lvt-td .lvt-rpi { margin-top: 1px; }
+ .lvt-td .lvt-ch { margin-bottom: 6px; }
+ .lvt-nb { overflow: hidden !important; }
+ .lvt-rpi .n { font-weight: 800; color: var(--txt); }
+ .lvt-qh { display: flex; font-size: 10.5px; font-weight: 700; color: var(--mut); text-transform: uppercase; letter-spacing: .04em; }
+ .lvt-qh span { flex: 1; text-align: right; }
+ .lvt-qh span:first-child { flex: 2; }
+ .lvt-qt { width: 100%; border-collapse: collapse; font-size: 12.5px; color: var(--txt); }
+ .lvt-qt td { width: 20%; text-align: right; padding: 3px 0; border-top: 1px solid var(--brd); font-weight: 700; }
+ .lvt-qt td:first-child { width: 40%; text-align: left; font-weight: 600; }
+ .lvt-qt td:nth-child(2) { color: #F97316; }
+ .lvt-qt td:nth-child(3) { color: #84A30C; }
+ .lvt-qt td:nth-child(4) { color: #CA8A04; }
 .lvt-ftr { flex: 0 0 auto; margin-top: 14px; background: var(--card); border: 1px solid var(--brd); border-radius: 16px; padding: 10px 18px; display: flex; align-items: center; box-shadow: var(--shadow); }
 .lvt-ftr .t { font-size: 13px; font-weight: 800; margin-right: 16px; white-space: nowrap; color: var(--txt); }
 .lvt-ref { display: flex; align-items: center; margin-right: 22px; white-space: nowrap; }
@@ -126,18 +171,191 @@ background: var(--bg); color: var(--txt); font-family: inherit; transform-origin
 .lv-dbtns .c { color: var(--mut); background: transparent; }
 .lv-dbtns .s { color: #FFFFFF; background: var(--acc); }
 .lv-dlg .mud-input-control { margin-bottom: 6px; }
+ .lv-seg .lvb { min-width: 0; text-transform: none; letter-spacing: normal; border-radius: 99px; padding: 6px 16px; font-size: 12px; font-weight: 600; line-height: 1.5; color: var(--mut); background: var(--trk); }
+ .lv-seg .lvb.on { background: var(--acc); color: #FFFFFF; }
+ .lv-dbtns .lvb { min-width: 0; text-transform: none; letter-spacing: normal; padding: 8px 18px; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--mut); }
+ .lv-dbtns .lvb.sv { color: #FFFFFF; background: var(--acc); }
+ .lvt-rot.mud-button-root, .lvt-gear.mud-button-root, .lvt-fam.mud-button-root { min-width: 0; text-transform: none; letter-spacing: normal; font-family: inherit; }
+ .lvt-gear.mud-button-root { padding: 0; }
+ .lvt-fam.mud-button-root { display: flex; width: 100%; justify-content: flex-start; border-radius: 0; padding: 9px 2px; text-align: left; font-weight: inherit; font-size: inherit; color: inherit; }
+ .lvt-fam .mud-button-label { display: flex; align-items: center; width: 100%; }
+ @@font-face { font-family: 'Manrope'; font-style: normal; font-weight: 200 800; font-display: swap; src: url('/fonts/Manrope-latin.woff2') format('woff2'); }
+ .lv-outer, .lv-outer *, .lv-ov, .lv-ov * { font-family: 'Manrope', 'Segoe UI', Arial, sans-serif !important; }
+ .lvt-lg { font-size: 20px; }
+ .lvt-kpi, .lvt-card, .lvt-ftr { border-radius: 22px; box-shadow: 0 8px 24px -12px rgba(30, 58, 138, .18); }
+ .lvt-kpi { padding: 16px 22px 14px; }
+ .lvt-card { padding: 16px 22px; }
+ .lvt-kpi .l { font-size: 13px; letter-spacing: .04em; text-transform: none; }
+ .lvt-kpi .v { font-size: 54px; font-weight: 800; letter-spacing: -.03em; line-height: 1.05; }
+ .lvt-kpi .s { font-size: 14px; font-weight: 500; }
+ .lvt-ch b { font-size: 18px; }
+ .lvt-ch small, .lvt-ch .r { font-size: 13.5px; font-weight: 500; }
+ .lvt-rkh { font-size: 14.5px; font-weight: 500; }
+ .lvt-fn { font-size: 16px; }
+ .lvt-fq b { font-size: 22px; }
+ .lvt-att, .lvt-mst > div { border-radius: 14px; }
+ .lvt-att .tx { font-size: 14px; font-weight: 500; }
+ .lvt-d3 .lvt-dr { display: flex; align-items: center; background: var(--sub); border: 1px solid var(--brd); border-radius: 12px; padding: 5px 12px; margin-bottom: 6px; }
+ .lvt-d3 .lvt-dra { background: rgba(245, 158, 11, .12); border-color: rgba(245, 158, 11, .45); }
+ .lvt-d3 .a { width: 150px; font-size: 14px; color: var(--txt); }
+ .lvt-d3 .a b { font-weight: 700; }
+ .lvt-d3 .a i, .lvt-d3 .c i { display: block; font-style: normal; font-size: 11.5px; font-weight: 500; color: var(--mut); }
+ .lvt-d3 .b { width: 80px; font-size: 20px; font-weight: 800; color: var(--txt); }
+ .lvt-d3 .c { width: 120px; font-size: 13px; font-weight: 700; }
+ .lvt-d3 .e { flex: 1; text-align: right; }
+ .lvt-chp { display: inline-block; border-radius: 99px; padding: 2px 9px; font-size: 12px; font-weight: 700; margin-left: 6px; }
+ .lvt-chp-ok { background: rgba(16, 185, 129, .16); color: #059669; }
+ .lvt-chp-low { background: rgba(245, 158, 11, .2); color: #B45309; }
+ .lvt-chp-na { background: var(--trk); color: var(--mut2); }
+ .lvt-d3n { font-size: 11.5px; color: var(--mut); margin-top: 2px; }
+ .lvt-d3 .lvt-dr { padding: 3px 12px; margin-bottom: 5px; } /* lv-d346 */
+ .lvt-d3 .lvt-ch { margin-bottom: 6px; }
+ /* lx-ux53 */
+ .lv-outer { position: relative; overflow: hidden; }
+ .lv-frame { margin: 0; }
+ .lv-stage { position: relative; padding: 14px 20px 12px; }
+ .lvt-kpis { margin-top: 10px; gap: 14px; }
+ .lvt-main { margin-top: 12px; gap: 14px; }
+ .lvt-col { gap: 14px; }
+ .lvt-ftr { margin-top: 10px; padding: 8px 18px; border-radius: 14px; }
+ .lvt-kpi .v { font-size: 46px; font-weight: 700; letter-spacing: -.02em; }
+ .lvt-kpi .l { font-weight: 600; }
+ .lvt-card { position: relative; padding: 0 16px 12px; overflow: hidden; border-radius: 18px; }
+ .lvt-card.lx-open { overflow: visible; z-index: 30; }
+ .lvt-ch { align-items: center; gap: 9px; padding: 11px 0 8px; margin-bottom: 0; min-width: 0; }
+ .lvt-ch b { font-weight: 700; white-space: nowrap; color: var(--h, var(--txt)); }
+ .lvt-ch small { margin-left: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+ .lvt-ch .r { white-space: nowrap; font-weight: 700; color: var(--txt); }
+ .lx-bd { width: 26px; height: 26px; border-radius: 8px; background: var(--h, var(--acc)); color: #FFFFFF; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; flex: 0 0 auto; }
+ .lx-inf { margin-left: auto; width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 1.5px solid var(--mut2); background: transparent; color: var(--mut); font-size: 13px; font-weight: 700; line-height: 1; cursor: pointer; flex: 0 0 auto; font-family: inherit; }
+ .lvt-ch .r + .lx-inf, .lvt-ch .lvt-lgd + .lx-inf { margin-left: 8px; }
+ .lx-pop { display: none; outline: none; position: absolute; top: 46px; right: 10px; width: 330px; max-width: 92%; z-index: 40; background: var(--card); color: var(--txt); border: 1px solid var(--brd); border-radius: 14px; box-shadow: 0 12px 40px rgba(15, 23, 42, .28); padding: 14px 16px; font-size: 13px; line-height: 1.4; }
+ .lx-pop b { display: block; font-size: 15px; font-weight: 700; margin-bottom: 6px; color: var(--txt); }
+ .lx-pop p { margin: 0 0 6px; }
+ .lx-bk { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 25; }
+ /* lx-fix54: popups open by focus, no server round trip */
+ .lvt-card:has(.lx-inf:focus, .lx-pop:focus) { overflow: visible; z-index: 30; }
+ .lvt-card:has(.lx-inf:focus, .lx-pop:focus) .lx-pop { display: block; }
+ .lx-inf:focus { outline: none; background: var(--h, var(--acc)); border-color: var(--h, var(--acc)); color: #FFFFFF; }
+ .lx-att .lx-pop, .lx-inv .lx-pop, .lx-shf .lx-pop, .lx-day .lx-pop, .lx-qat .lx-pop, .lx-qcl .lx-pop { top: auto; bottom: 8px; }
+ .lvt-fl { scrollbar-width: none; }
+ .lvt-fl::-webkit-scrollbar { display: none; }
+ .lx-fam .lvt-fam.mud-button-root { padding: 3px 2px; line-height: 1.2; }
+ .lx-fam .lvt-fn { font-size: 14px; line-height: 1.2; }
+ .lx-fam .lvt-fn i { font-size: 10.5px; line-height: 1.2; }
+ .lx-fam .lvt-fq b { font-size: 18px; line-height: 1.2; }
+ .lx-fam .lvt-fq i { font-size: 10.5px; line-height: 1.2; }
+ .lx-out { --h: #4F46E5; } .lx-fam { --h: #0D9488; } .lx-shf { --h: #0284C7; } .lx-day { --h: #7C3AED; } .lx-def { --h: #E11D48; } .lx-inv { --h: #D97706; } .lx-att { --h: #EA580C; }
+ .lx-qty { --h: #E11D48; } .lx-qln { --h: #D97706; } .lx-qwt { --h: #EA580C; } .lx-qcl { --h: #0D9488; } .lx-qat { --h: #7C3AED; }
+ .lvt-kpis > .lvt-kpi:nth-child(1) { --h: #4F46E5; } .lvt-kpis > .lvt-kpi:nth-child(2) { --h: #0284C7; } .lvt-kpis > .lvt-kpi:nth-child(3) { --h: #D97706; }
+ .lvt-kpis > .lvt-kpi:nth-child(4) { --h: #E11D48; } .lvt-kpis > .lvt-kpi:nth-child(5) { --h: #7C3AED; } .lvt-kpis > .lvt-kpi:nth-child(6) { --h: #0D9488; }
+ .lvt-LA .lvt-kpi { border-top: 5px solid var(--h); background: linear-gradient(180deg, color-mix(in srgb, var(--h) 9%, var(--card)), var(--card) 70%); }
+ .lvt-LA .lvt-kpi .v { color: var(--h); }
+ .lvt-LA .lvt-card { border-top: 5px solid var(--h); box-shadow: 0 4px 16px color-mix(in srgb, var(--h) 12%, transparent); }
+ .lvt-LA .lvt-ch { margin: 0 -16px 8px; padding: 10px 16px 8px; border-radius: 13px 13px 0 0; background: linear-gradient(90deg, color-mix(in srgb, var(--h) 14%, var(--card)), var(--card) 80%); }
+ .lvt-LC .lvt-card { border-left: 6px solid var(--h); background: linear-gradient(180deg, color-mix(in srgb, var(--h) 9%, var(--card)), var(--card) 35%); box-shadow: 0 6px 18px rgba(15, 27, 51, .08); }
+ .lx-herocol { flex: 0 0 400px; }
+ .lx-hero { flex: 1; min-height: 0; border-radius: 22px; background: linear-gradient(165deg, #312E81, #1D4ED8 60%, #0EA5E9); color: #FFFFFF; padding: 20px 22px; display: flex; flex-direction: column; box-shadow: 0 10px 30px rgba(49, 46, 129, .35); }
+ .lx-hero .hl { font-size: 14px; font-weight: 600; opacity: .85; }
+ .lx-hero .hv { font-size: 116px; font-weight: 700; line-height: 1.04; letter-spacing: -.02em; }
+ .lx-hero .hs { font-size: 14px; opacity: .95; }
+ .lx-hero .hs b { border-radius: 99px; padding: 3px 10px; margin-left: 6px; font-weight: 700; }
+ .lx-hero .hs b.lx-hu { background: rgba(52, 211, 153, .25); color: #A7F3D0; }
+ .lx-hero .hs b.lx-hd { background: rgba(248, 113, 113, .28); color: #FECACA; }
+ .lx-spk { flex: 1; min-height: 60px; display: flex; align-items: flex-end; gap: 8px; margin: 22px 0 4px; }
+ .lx-spk div { flex: 1; position: relative; background: linear-gradient(#FFFFFF, rgba(255, 255, 255, .35)); border-radius: 7px 7px 3px 3px; }
+ .lx-spk b { position: absolute; top: -17px; left: 0; right: 0; text-align: center; font-size: 12px; font-weight: 700; }
+ .lx-spl { display: flex; gap: 8px; font-size: 11px; opacity: .75; margin-bottom: 10px; }
+ .lx-spl span { flex: 1; text-align: center; }
+ .lx-hg { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: auto; }
+ .lx-hg.fill { flex: 1; grid-auto-rows: 1fr; margin-top: 18px; }
+ .lx-hg > div { background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .22); border-radius: 14px; padding: 9px 13px; }
+ .lx-hg small { display: block; font-size: 12px; opacity: .85; font-weight: 600; }
+ .lx-hg b { display: block; font-size: 32px; font-weight: 700; line-height: 1.1; }
+ .lx-hg b.hot { color: #FCD34D; }
+ .lx-hg em { font-style: normal; font-size: 11.5px; opacity: .85; }
+ .lx-hg > div:last-child:nth-child(odd) { grid-column: 1 / span 2; }
+ .lx-plot { position: relative; flex: 1 1 auto; min-height: 80px; margin: 22px 6px 40px 36px; }
+ .lx-plot .gl { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid var(--brd); }
+ .lx-plot .ax { position: absolute; left: -34px; width: 28px; text-align: right; transform: translateY(50%); font-size: 11.5px; font-weight: 600; color: var(--mut); }
+ .lx-cl { position: absolute; top: 0; bottom: 0; }
+ .lx-br { position: absolute; bottom: 0; left: 22%; right: 22%; border-radius: 8px 8px 3px 3px; background: linear-gradient(var(--acc), var(--acc2)); }
+ .lx-br.cur { background: linear-gradient(var(--accS1), var(--accS2)); }
+ .lx-bv { position: absolute; left: 0; right: 0; text-align: center; font-size: 14px; font-weight: 700; color: var(--txt); margin-bottom: 4px; }
+ .lx-hr { position: absolute; left: 0; right: 0; top: 100%; margin-top: 6px; text-align: center; font-size: 11.5px; font-weight: 600; color: var(--mut); }
+ .lx-pc { position: absolute; left: 0; right: 0; top: 100%; margin-top: 22px; text-align: center; font-size: 10.5px; font-weight: 600; color: var(--mut2); }
+ .lx-ln { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+ .lx-ln polyline { fill: none; stroke: #F59E0B; stroke-width: 2.2; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
+ .lx-dt { position: absolute; width: 9px; height: 9px; border-radius: 50%; background: var(--card); border: 2px solid #F59E0B; transform: translate(-50%, 50%); }
+ .lx-tri { position: absolute; width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom: 10px solid #F59E0B; transform: translate(-50%, -100%); }
+ .lvt-lgd .lx-trs { width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 9px solid #F59E0B; background: transparent; border-radius: 0; }
+ .lx-fam .lvt-donutw { flex: 1 1 0; min-height: 110px; }
+ .lx-fam .lvt-fl { flex: 0 1 auto; }
+ .lx-fam .lvt-donut.lvt-dlb, .lx-fam .lvt-sm .lvt-donut.lvt-dlb { height: 100%; }
+ .lx-pill { display: inline-block; white-space: nowrap; border-radius: 99px; padding: 3px 11px; font-size: 12.5px; font-weight: 700; }
+ .lx-pill.g { background: rgba(16, 185, 129, .18); color: #047857; }
+ .lx-pill.a { background: rgba(245, 158, 11, .2); color: #B45309; }
+ .lx-pill.r { background: rgba(239, 68, 68, .16); color: #B91C1C; }
+ .lx-pill.n { background: var(--trk); color: var(--mut); }
+ .lx-shh { display: flex; align-items: center; gap: 16px; background: linear-gradient(90deg, rgba(2, 132, 199, .14), rgba(2, 132, 199, .03)); border: 1px solid rgba(2, 132, 199, .35); border-radius: 14px; padding: 8px 16px; flex: 0 0 auto; }
+ .lx-shh small { display: block; font-size: 11.5px; color: var(--mut); font-weight: 600; }
+ .lx-shh b { font-size: 34px; font-weight: 700; line-height: 1; color: var(--txt); }
+ .lx-shh .rt strong { font-size: 24px; font-weight: 700; color: var(--txt); }
+ .lx-shh .rt small { display: inline; margin-left: 5px; }
+ .lx-shh .lx-pill { margin-left: auto; }
+ .lx-shl { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-around; }
+ .lx-sr { display: flex; align-items: center; gap: 12px; padding: 4px 2px; }
+ .lx-sr .sn { width: 190px; }
+ .lx-sr .sn b { font-size: 14px; font-weight: 700; display: block; color: var(--txt); }
+ .lx-sr .sn small { font-size: 11px; color: var(--mut); }
+ .lx-sr .sb { flex: 1; }
+ .lx-sr .trk { position: relative; height: 12px; background: var(--trk); border-radius: 99px; border: 1px solid var(--brd); }
+ .lx-sr .fl { height: 100%; border-radius: 99px; }
+ .lx-sr .fl.g { background: linear-gradient(90deg, #10B981, #34D399); }
+ .lx-sr .fl.a { background: #F59E0B; }
+ .lx-sr .fl.r { background: #EF4444; }
+ .lx-sr .fl.n { background: var(--trk2); }
+ .lx-sr u { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--txt); opacity: .6; }
+ .lx-sr .su { width: 92px; text-align: right; }
+ .lx-sr .su strong { font-size: 20px; font-weight: 700; display: block; line-height: 1; color: var(--txt); }
+ .lx-sr .su small { font-size: 11px; color: var(--mut); }
+ .lx-days { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 9px; }
+ .lx-dr { flex: 1; min-height: 0; display: flex; align-items: center; gap: 14px; border: 1px solid var(--brd); border-radius: 14px; padding: 6px 14px; background: var(--sub); }
+ .lx-dr.r { background: linear-gradient(90deg, rgba(239, 68, 68, .10), transparent); border-color: rgba(239, 68, 68, .35); }
+ .lx-dr.a { background: linear-gradient(90deg, rgba(245, 158, 11, .10), transparent); border-color: rgba(245, 158, 11, .35); }
+ .lx-dr .dn2 { width: 150px; }
+ .lx-dr .dn2 b { font-size: 15px; font-weight: 700; display: block; color: var(--txt); }
+ .lx-dr .dn2 small { font-size: 11.5px; color: var(--mut); }
+ .lx-dr .du { font-size: 30px; font-weight: 700; width: 84px; color: var(--txt); }
+ .lx-dr .dp { flex: 1; }
+ .lx-dr .dp small { display: block; font-size: 11px; color: var(--mut); margin-top: 2px; }
+ .lx-dr .cs { display: flex; gap: 6px; }
+ .lx-dr .c { width: 24px; height: 24px; border-radius: 50%; font-style: normal; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; color: #FFFFFF; }
+ .lx-dr .c.ok { background: #10B981; } .lx-dr .c.low { background: #F59E0B; } .lx-dr .c.na { background: var(--trk2); color: var(--mut); }
+ .lx-none { color: var(--mut); font-size: 13px; }
+ .lx-tds { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; }
+ .lx-tr .tl { display: flex; align-items: baseline; gap: 8px; }
+ .lx-tr .tn { flex: 1; font-size: 15px; font-weight: 700; color: var(--txt); }
+ .lx-tr .tc { font-size: 22px; font-weight: 700; color: var(--txt); }
+ .lx-tr .tp { font-size: 12.5px; font-weight: 700; color: var(--h); background: color-mix(in srgb, var(--h) 12%, transparent); border-radius: 99px; padding: 2px 9px; min-width: 42px; text-align: center; }
+ .lx-tr .tb { height: 13px; background: var(--trk); border: 1px solid var(--brd); border-radius: 99px; margin: 4px 0 3px; overflow: hidden; }
+ .lx-tr .tb div { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #E11D48, #F97316); }
+ .lx-tr .rp { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--txt); }
+ .lx-tr .rp .ic { color: #B45309; font-weight: 700; }
+ .lx-tr .rp .k { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--mut); }
+ .lx-tr .rp .n { font-weight: 700; }
+ .lx-tr .tag { font-size: 10.5px; font-weight: 700; color: #B45309; background: rgba(245, 158, 11, .14); border: 1px solid rgba(245, 158, 11, .45); border-radius: 99px; padding: 1px 8px; white-space: nowrap; }
 </style>
 
 <PageTitle>Live Dashboard - SEWS-E Harness Traceability System</PageTitle>
 
-<svg width="0" height="0" style="position: absolute;">
-<defs>
-<linearGradient id="lvbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color: var(--acc);" /><stop offset="1" style="stop-color: var(--acc2);" /></linearGradient>
-<linearGradient id="lvbg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color: var(--accS1);" /><stop offset="1" style="stop-color: var(--accS2);" /></linearGradient>
-</defs>
-</svg>
-
 <div class="lv-theme @(_theme == "Dark" ? "lv-dark" : "")">
+<svg width="0" height="0" style="position: absolute;">
+ <defs>
+ <linearGradient id="lvbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color: var(--acc);" /><stop offset="1" style="stop-color: var(--acc2);" /></linearGradient>
+ <linearGradient id="lvbg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color: var(--accS1);" /><stop offset="1" style="stop-color: var(--accS2);" /></linearGradient>
+ </defs>
+</svg>
 @if (!CanView)
 {
 <div class="lvt-state lvt-page"><h2>No access</h2><div>Your account cannot view production pages. Ask an administrator if you need access.</div></div>
@@ -151,13 +369,13 @@ else if (string.IsNullOrWhiteSpace(_selectedSite))
 <div class="lvt-state lvt-page">
 <h2>Pick a plant to see it live</h2>
 <div>The page refreshes itself every 30 seconds. A plant is only queried while someone watches it.</div>
-<PlantPicker Sites="@AvailableSites" Value="@_selectedSite" ValueChanged="OnSiteChangedAsync" Large="true" />
+<PlantPicker UseMud="true" Sites="@AvailableSites" Value="@_selectedSite" ValueChanged="OnSiteChangedAsync" Large="true" />
 </div>
 }
 else if (_watchFailed)
 {
 <div class="lvt-state lvt-page"><h2>This plant is not set up for live viewing yet</h2><div>Pick another plant, or ask an administrator to enable the live feed for it.</div>
-<PlantPicker Sites="@AvailableSites" Value="@_selectedSite" ValueChanged="OnSiteChangedAsync" Large="true" /></div>
+<PlantPicker UseMud="true" Sites="@AvailableSites" Value="@_selectedSite" ValueChanged="OnSiteChangedAsync" Large="true" /></div>
 }
 else if (_loading && !_hasData)
 {
@@ -172,17 +390,19 @@ else
 <div class="lv-outer">
 <!-- lv-guard-v2 -->
 <div class="lv-frame" id="lv-frame">
-<div class="lv-stage" id="lv-stage">
+<div class="@("lv-stage " + (_layout == "C" ? "lvt-LC" : "lvt-LA"))" id="lv-stage">
+ <!-- lx-fix54 -->
 <div class="lvt-hdr">
 <div class="lvt-lg">SEWS-E <b>Harness Traceability</b></div>
 <span class="lvt-chip"><PlantName Value="@_selectedSite" /></span>
 <span class="lvt-scope">@HeaderScope</span>
 @if (!string.IsNullOrEmpty(_shiftLabel)) { <span class="lvt-shift">@_shiftLabel</span> }
+ @if (!string.IsNullOrEmpty(_waitNote)) { <span class="lvt-chip" style="background: rgba(245,158,11,.14); color: #B45309; border: 1px solid rgba(245,158,11,.45); margin-left: 8px;">@_waitNote</span> }
 <div class="lvt-sp"></div>
 <div class="lvt-live"><span class="lvt-dot"></span>LIVE</div>
 <div class="lvt-clock">@DateTime.Now.ToString("HH:mm")</div>
-<button class="lvt-rot" @onclick="SwitchViewNow" title="Switch now - auto-rotation pauses for 2 minutes when you click">Next: <b>@NextViewLabel</b><span class="lvt-ring"><span style="width: @(RotationPct)%"></span></span></button>
-<button class="lvt-gear" @onclick="OpenSetup" title="Set up what you see">&#9881;</button>
+<MudButton Class="lvt-rot" OnClick="SwitchViewNow" title="Switch now - auto-rotation pauses for 2 minutes when you click">Next: <b>@NextViewLabel</b><span class="lvt-ring"><span style="width: @(RotationPct)%"></span></span></MudButton>
+<MudButton Class="lvt-gear" OnClick="OpenSetup" title="Set up what you see">&#9881;</MudButton>
 </div>
 
 @if (_tab == "PROD")
@@ -193,61 +413,124 @@ else
 <div class="lvt-kpi"><div class="l">@k.Label</div><div class="v" style="@(k.ValueColor != null ? "color: " + k.ValueColor : "")">@k.Value</div><div class="s">@k.Sub@if (!string.IsNullOrEmpty(k.Delta)) { <b class="@(k.DeltaDown ? "lvt-dn" : "lvt-up")">@k.Delta</b> }</div></div>
 }
 </div>
-<div class="lvt-main">
-<div class="lvt-col" style="flex: 1.42;">
-<div class="lvt-card" style="flex: 1.55;">
-<div class="lvt-ch"><b>Output per hour</b><small>units, current shift</small><div class="lvt-lgd"><span><s style="background: linear-gradient(var(--acc), var(--acc2));"></s>Today</span><span><s style="background: #F59E0B;"></s>Same hour yesterday</span></div></div>
-<svg viewBox="0 0 760 260" class="lvt-chart" preserveAspectRatio="xMidYMid meet">@((MarkupString)_svg)</svg>
+<div class="@(_shiftOff ? "lvt-main lvt-dim52" : "lvt-main")">
+ @if (_shiftOff) { <div class="lvt-off52"><b>@_offTitle</b><span>@_offSub</span></div> }
+ @if (_layout == "C")
+ {
+ <div class="lvt-col lx-herocol"><div class="lx-hero">
+ @if (_kpis.Count > 0)
+ {
+ var k0 = _kpis[0];
+ <div class="hl">@k0.Label</div><div class="hv">@k0.Value</div><div class="hs">@k0.Sub@if (!string.IsNullOrEmpty(k0.Delta)) { <b class="@(k0.DeltaDown ? "lx-hd" : "lx-hu")">@k0.Delta</b> }</div>
+ }
+ @if (_sparkPts.Count > 0)
+ {
+ var spm = Math.Max(1, _sparkPts.Max(p => p.Qty));
+ <div class="lx-spk">@foreach (var p in _sparkPts) { <div style="height: @(Math.Max(2, 100 * p.Qty / spm))%;"><b>@p.Qty</b></div> }</div>
+ <div class="lx-spl">@foreach (var p in _sparkPts) { <span>@p.Label</span> }</div>
+ }
+ <div class="@(_sparkPts.Count > 0 ? "lx-hg" : "lx-hg fill")">@foreach (var k in _kpis.Skip(1)) { <div><small>@k.Label</small><b class="@(k.ValueColor != null ? "hot" : "")">@k.Value</b><em>@k.Sub@if (!string.IsNullOrEmpty(k.Delta)) { <span> @k.Delta</span> }</em></div> }</div>
+ </div></div>
+ }
+ <div class="lvt-col" style="flex: 1.42;">
+<div class="@(Cc("out"))" style="flex: 1.55;">
+ <div class="lvt-ch"><span class="lx-bd">&#9638;</span><b>Output per hour</b><small>units, current shift</small><div class="lvt-lgd"><span><s style="background: linear-gradient(var(--acc), var(--acc2));"></s>Today</span><span><s style="background: #F59E0B;"></s>Same hour, @_refShort</span>@if (_anyAbove) { <span><s class="lx-trs"></s>above scale</span> }</div><button type="button" class="lx-inf" title="What is this card?" aria-label="About this card" onmousedown="this.dataset.w = (document.activeElement === this) ? 1 : 0;" onclick="if (this.dataset.w === '1') { this.blur(); }" onfocus="var b = this; clearTimeout(b._t); b._t = setTimeout(function () { b.blur(); }, 20000);" @onfocusin="PauseRot">i</button></div>
+ <div class="lx-pop" tabindex="-1">@((MarkupString)InfoHtml("out"))</div>
+<div class="lx-plot">@((MarkupString)_svg)</div>
 <div class="lvt-mst"><div>Peak hour<b>@_peakLabel</b></div><div>@_slowTitle<b>@_slowLabel</b></div><div>Avg per active hour<b>@_avgHourLabel</b></div></div>
 </div>
-<div class="lvt-card" style="flex: 1;">
-<div class="lvt-ch"><b>Shift comparison</b><small>this shift vs the two previous shifts</small></div>
-@foreach (var sh in _shifts)
-{
-<div class="lvt-rk">
-<div class="lvt-rkh"><span style="font-weight: @(sh.Leader ? "800" : "600");">@sh.Name@(sh.Leader ? " \u2605" : "")<i>@sh.Hours</i></span><b style="color: @(sh.Leader ? "var(--acc)" : "var(--mut)");">@sh.Qty.ToString("N0")</b><i class="r">@sh.Rate</i></div>
-<div class="lvt-rkb"><div style="width: @sh.Width.ToString("0")%; background: @(sh.Leader ? "linear-gradient(90deg, var(--acc), var(--acc2))" : "var(--trk2)");"></div></div>
-</div>
-}
+<div class="@(Cc("shf"))" style="flex: 1;">
+ <div class="lvt-ch"><span class="lx-bd">&#8644;</span><b>Shift comparison</b><small>this shift vs the three previous shifts that ran</small><button type="button" class="lx-inf" title="What is this card?" aria-label="About this card" onmousedown="this.dataset.w = (document.activeElement === this) ? 1 : 0;" onclick="if (this.dataset.w === '1') { this.blur(); }" onfocus="var b = this; clearTimeout(b._t); b._t = setTimeout(function () { b.blur(); }, 20000);" @onfocusin="PauseRot">i</button></div>
+ <div class="lx-pop" tabindex="-1">@((MarkupString)InfoHtml("shf"))</div>
+@if (_shifts.Count > 0)
+ {
+ var sh0 = _shifts[0];
+ <div class="lx-shh"><div><small>This shift so far</small><b>@sh0.Qty.ToString("N0")</b></div><div class="rt"><strong>@sh0.Rate</strong></div>@if (!string.IsNullOrEmpty(sh0.Pill)) { <span class="@("lx-pill " + sh0.Kind)">@sh0.Pill</span> }</div>
+ <div class="lx-shl">
+ @foreach (var sh in _shifts.Skip(1))
+ {
+ <div class="lx-sr"><div class="sn"><b>@sh.Name</b><small>@sh.Hours</small></div><div class="sb"><div class="trk"><div class="@("fl " + sh.Kind)" style="width: @sh.Width.ToString("0")%;"></div>@if (_usualTick >= 0) { <u style="left: @_usualTick.ToString("0")%;"></u> }</div></div><div class="su"><strong>@sh.Qty.ToString("N0")</strong><small>@sh.Rate</small></div></div>
+ }
+ </div>
+ }
 </div>
 </div>
 <div class="lvt-col" style="flex: 1;">
-<div class="lvt-card" style="flex: 1;">
-<div class="lvt-ch"><b>Output per @_dim.ToLowerInvariant()</b><small>@_tilesSub</small></div>
+<div class="@(Cc("fam"))" style="flex: 1;">
+ <div class="lvt-ch"><span class="lx-bd">&#9684;</span><b>Output per @_dim.ToLowerInvariant()</b><small>@_tilesSub</small><button type="button" class="lx-inf" title="What is this card?" aria-label="About this card" onmousedown="this.dataset.w = (document.activeElement === this) ? 1 : 0;" onclick="if (this.dataset.w === '1') { this.blur(); }" onfocus="var b = this; clearTimeout(b._t); b._t = setTimeout(function () { b.blur(); }, 20000);" @onfocusin="PauseRot">i</button></div>
+ <div class="lx-pop" tabindex="-1">@((MarkupString)InfoHtml("fam"))</div>
 @if (!string.IsNullOrEmpty(_famDonut))
-{
-<div class="lvt-donutw"><svg viewBox="0 0 200 200" class="lvt-donut">@((MarkupString)_famDonut)</svg></div>
-}
-@foreach (var t in _tiles)
-{
-<div class="lvt-fam" @onclick="@(() => PickTile(t))" title="Show only this @_dim.ToLowerInvariant()">
-<span class="lvt-fdot" style="background: @t.Color;"></span>
-<div class="lvt-fn">@t.Name<i>@t.Sub</i></div>
-<div class="lvt-fq"><b>@t.Qty.ToString("N0")</b><i>@if (t.Pass != null) { <span>@t.Pass.Value.ToString("0.0")% pass &middot; </span> }@t.Share.ToString("0.0")% of output</i></div>
-</div>
-}
-</div>
-</div>
-<div class="lvt-col" style="flex: 1;">
-<div class="lvt-card" style="flex: 1.25;">
-<div class="lvt-ch"><b>Top defects</b><small>this shift</small><span class="r">@_defects.Sum(d => d.Count) total</span></div>
-@foreach (var d in _defects)
-{
-<div class="lvt-rk">
-<div class="lvt-rkh"><span>@ErrorTypes.Name(d.Type)</span><b style="color: @ErrorTypes.Hex(d.Type);">@d.Count</b><i>@d.Share.ToString("0")%</i></div>
-<div class="lvt-rkb"><div style="width: @d.Width.ToString("0")%; background: @ErrorTypes.Hex(d.Type);"></div></div>
-</div>
-}
-@if (_defects.Count == 0) { <div style="color: var(--mut); font-size: 13px;">No defects this shift.</div> }
-</div>
-<div class="lvt-card" style="flex: 1.35;">
-<div class="lvt-ch"><b>Needs attention</b></div>
-@foreach (var a in _attention)
-{
-<div class="lvt-att"><span class="ic" style="background: @a.Color;"></span><div class="tx"><b>@a.Title</b><i>@a.Sub</i></div></div>
-}
-@if (_attention.Count == 0) { <div style="color: var(--mut); font-size: 13px;">Nothing needs attention right now.</div> }
-</div>
+ {
+ <div class="@(_tiles.Count > 5 ? "lvt-donutw lvt-sm" : "lvt-donutw")"><svg viewBox="0 0 400 @(_tiles.Count > 5 ? 156 : 172)" class="lvt-donut lvt-dlb">@((MarkupString)_famDonut)</svg></div>
+ }
+ <div class="@(_tiles.Count > 5 ? "lvt-fl lvt-cp lvt-sc" : _tiles.Count > 4 ? "lvt-fl lvt-cp" : "lvt-fl")"><div class="lvt-fli">
+ @foreach (var t in _tiles)
+ {
+ <MudButton Class="lvt-fam" OnClick="@(() => PickTile(t))" title="@("Show only this " + _dim.ToLowerInvariant())">
+ <span class="lvt-fdot" style="background: @t.Color;"></span>
+ <div class="lvt-fn">@t.Name<i>@t.Sub</i></div>
+ <div class="lvt-fq"><b>@t.Qty.ToString("N0")</b><i>@if (t.Pass != null) { <span>@t.Pass.Value.ToString("0.0")% pass &middot; </span> }@t.Share.ToString("0.0")% of output</i></div>
+ </MudButton>
+ }
+ </div></div>
+ </div>
+ <div class="@(Cc("day"))" style="flex: 1;">
+ <div class="lvt-ch"><span class="lx-bd">&#9783;</span><b>Last 3 days</b><small>vs the same weekday, last 4 weeks</small><button type="button" class="lx-inf" title="What is this card?" aria-label="About this card" onmousedown="this.dataset.w = (document.activeElement === this) ? 1 : 0;" onclick="if (this.dataset.w === '1') { this.blur(); }" onfocus="var b = this; clearTimeout(b._t); b._t = setTimeout(function () { b.blur(); }, 20000);" @onfocusin="PauseRot">i</button></div>
+ <div class="lx-pop" tabindex="-1">@((MarkupString)InfoHtml("day"))</div>
+ @if (_days.Count == 0) { <div class="lx-none">@_daysNote</div> }
+ <div class="lx-days">
+ @foreach (var d in _days)
+ {
+ <div class="@("lx-dr " + d.VsKind)"><div class="dn2"><b>@d.Title</b><small>@d.Sub</small></div><strong class="du">@d.Total</strong><div class="dp"><span class="@("lx-pill " + d.VsKind)">@d.Vs</span><small>vs usual</small></div><div class="cs">@foreach (var c in d.Chips) { <i class="@("c " + c.Kind)" title="@c.Name">@c.Name.Substring(0, 1)</i> }</div></div>
+ }
+ </div>
+ </div>
+ </div>
+ <div class="lvt-col" style="flex: 1;">
+ <div class="@(Cc("def"))" style="flex: 2.6;">
+ <div class="lvt-ch"><span class="lx-bd">&#9888;</span><b>Top defects</b><small>this shift</small><span class="r">@_defects.Sum(d => d.Count) total</span><button type="button" class="lx-inf" title="What is this card?" aria-label="About this card" onmousedown="this.dataset.w = (document.activeElement === this) ? 1 : 0;" onclick="if (this.dataset.w === '1') { this.blur(); }" onfocus="var b = this; clearTimeout(b._t); b._t = setTimeout(function () { b.blur(); }, 20000);" @onfocusin="PauseRot">i</button></div>
+ <div class="lx-pop" tabindex="-1">@((MarkupString)InfoHtml("def"))</div>
+ <div class="lx-tds">
+ @foreach (var d in _defects)
+ {
+ <div class="lx-tr">
+ <div class="tl"><span class="tn">@ErrorTypes.Name(d.Type)</span><span class="tc">@d.Count.ToString("N0")</span><span class="tp">@d.Share.ToString("0")%</span></div>
+ <div class="tb"><div style="width: @Math.Max(5.0, d.Width).ToString("0.#")%;"></div></div>
+ @if (_repeats.TryGetValue(d.Type, out var rp))
+ {
+ <div class="rp"><span class="ic">&#8635;</span><span class="k">@(rp.PairLabel ?? "same spot again and again")</span>@if (rp.PairLabel != null) { <span class="n">@(rp.PairCount)x</span> }@if (rp.HwText != null) { <span class="tag">@HwTag(rp)</span> }</div>
+ }
+ </div>
+ }
+ </div>
+ @if (_defects.Count == 0) { <div style="color: var(--mut); font-size: 13px;">No defects this shift.</div> }
+ </div>
+ <div class="@(Cc("inv"))" style="flex: 0.9;">
+ <div class="lvt-ch"><span class="lx-bd">&#8645;</span><b>Inversions and Bad End</b><small>by @_dim.ToLowerInvariant(), this shift</small>@if (_inv.Count > 0) { <span class="r">@_invTot</span> }<button type="button" class="lx-inf" title="What is this card?" aria-label="About this card" onmousedown="this.dataset.w = (document.activeElement === this) ? 1 : 0;" onclick="if (this.dataset.w === '1') { this.blur(); }" onfocus="var b = this; clearTimeout(b._t); b._t = setTimeout(function () { b.blur(); }, 20000);" @onfocusin="PauseRot">i</button></div>
+ <div class="lx-pop" tabindex="-1">@((MarkupString)InfoHtml("inv"))</div>
+ @if (_inv.Count == 0) { <div style="color: var(--mut); font-size: 13px;">No inversions or bad ends this shift.</div> }
+ else
+ {
+ <div class="lvt-qh"><span></span><span>Inversion</span><span>Possible</span><span>Bad End</span></div>
+ <div class="@(_inv.Count > 3 ? "lvt-fl lvt-sc" : "lvt-fl")"><div class="lvt-fli"><table class="lvt-qt">
+ @foreach (var r in _inv)
+ {
+ <tr><td>@r.Name</td><td>@(r.Inv > 0 ? r.Inv.ToString() : "-")</td><td>@(r.Poss > 0 ? r.Poss.ToString() : "-")</td><td>@(r.Bad > 0 ? r.Bad.ToString() : "-")</td></tr>
+ }
+ </table></div></div>
+ }
+ </div>
+ <div class="@(Cc("att"))" style="flex: 1.2;">
+ <div class="lvt-ch"><span class="lx-bd">&#9679;</span><b>Needs attention</b><button type="button" class="lx-inf" title="What is this card?" aria-label="About this card" onmousedown="this.dataset.w = (document.activeElement === this) ? 1 : 0;" onclick="if (this.dataset.w === '1') { this.blur(); }" onfocus="var b = this; clearTimeout(b._t); b._t = setTimeout(function () { b.blur(); }, 20000);" @onfocusin="PauseRot">i</button></div>
+ <div class="lx-pop" tabindex="-1">@((MarkupString)InfoHtml("att"))</div>
+ <div class="@(_attention.Count > 2 ? "lvt-fl lvt-sc" : "lvt-fl")"><div class="lvt-fli">
+ @foreach (var a in _attention)
+ {
+ <div class="lvt-att"><span class="ic" style="background: @a.Color;"></span><div class="tx"><b>@a.Title</b><i>@a.Sub</i></div></div>
+ }
+ @if (_attention.Count == 0) { <div style="color: var(--mut); font-size: 13px;">Nothing needs attention right now.</div> }
+ </div></div>
+ </div>
 </div>
 </div>
 }
@@ -260,9 +543,21 @@ else
 }
 </div>
 <div class="lvt-main">
-<div class="lvt-col" style="flex: 1.05;">
-<div class="lvt-card" style="flex: 1;">
-<div class="lvt-ch"><b>Defects by type</b><small>this shift</small><span class="r">@_qTypes.Sum(t => t.Count) total</span></div>
+ @if (_layout == "C")
+ {
+ <div class="lvt-col lx-herocol"><div class="lx-hero">
+ @if (_qKpis.Count > 0)
+ {
+ var k0 = _qKpis[0];
+ <div class="hl">@k0.Label</div><div class="hv">@k0.Value</div><div class="hs">@k0.Sub@if (!string.IsNullOrEmpty(k0.Delta)) { <b class="@(k0.DeltaDown ? "lx-hd" : "lx-hu")">@k0.Delta</b> }</div>
+ }
+ <div class="@("lx-hg fill")">@foreach (var k in _qKpis.Skip(1)) { <div><small>@k.Label</small><b class="@(k.ValueColor != null ? "hot" : "")">@k.Value</b><em>@k.Sub@if (!string.IsNullOrEmpty(k.Delta)) { <span> @k.Delta</span> }</em></div> }</div>
+ </div></div>
+ }
+ <div class="lvt-col" style="flex: 1.05;">
+<div class="@(Cc("qty"))" style="flex: 1;">
+ <div class="lvt-ch"><span class="lx-bd">&#9684;</span><b>Defects by type</b><small>this shift</small><span class="r">@_qTypes.Sum(t => t.Count) total</span><button type="button" class="lx-inf" title="What is this card?" aria-label="About this card" onmousedown="this.dataset.w = (document.activeElement === this) ? 1 : 0;" onclick="if (this.dataset.w === '1') { this.blur(); }" onfocus="var b = this; clearTimeout(b._t); b._t = setTimeout(function () { b.blur(); }, 20000);" @onfocusin="PauseRot">i</button></div>
+ <div class="lx-pop" tabindex="-1">@((MarkupString)InfoHtml("qty"))</div>
 @if (!string.IsNullOrEmpty(_qDonut))
 {
 <div class="lvt-donutw"><svg viewBox="0 0 200 200" class="lvt-donut">@((MarkupString)_qDonut)</svg></div>
@@ -279,8 +574,9 @@ else
 </div>
 </div>
 <div class="lvt-col" style="flex: 1;">
-<div class="lvt-card" style="flex: 1;">
-<div class="lvt-ch"><b>Defects by line</b><small>this shift</small></div>
+<div class="@(Cc("qln"))" style="flex: 1;">
+ <div class="lvt-ch"><span class="lx-bd">&#9638;</span><b>Defects by line</b><small>this shift</small><button type="button" class="lx-inf" title="What is this card?" aria-label="About this card" onmousedown="this.dataset.w = (document.activeElement === this) ? 1 : 0;" onclick="if (this.dataset.w === '1') { this.blur(); }" onfocus="var b = this; clearTimeout(b._t); b._t = setTimeout(function () { b.blur(); }, 20000);" @onfocusin="PauseRot">i</button></div>
+ <div class="lx-pop" tabindex="-1">@((MarkupString)InfoHtml("qln"))</div>
 @foreach (var l in _qLines)
 {
 <div class="lvt-rk">
@@ -294,8 +590,9 @@ else
 }
 @if (_qLines.Count == 0) { <div style="color: var(--mut); font-size: 13px;">No defects this shift.</div> }
 </div>
-<div class="lvt-card" style="flex: 1;">
-<div class="lvt-ch"><b>Waiting now</b><small>failed, not passed again yet</small><span class="r">@(_qWaiting.Count + _qWaitingMore) waiting</span></div>
+<div class="@(Cc("qwt"))" style="flex: 1;">
+ <div class="lvt-ch"><span class="lx-bd">&#9679;</span><b>Waiting now</b><small>failed, not passed again yet</small><span class="r">@(_qWaiting.Count + _qWaitingMore) waiting</span><button type="button" class="lx-inf" title="What is this card?" aria-label="About this card" onmousedown="this.dataset.w = (document.activeElement === this) ? 1 : 0;" onclick="if (this.dataset.w === '1') { this.blur(); }" onfocus="var b = this; clearTimeout(b._t); b._t = setTimeout(function () { b.blur(); }, 20000);" @onfocusin="PauseRot">i</button></div>
+ <div class="lx-pop" tabindex="-1">@((MarkupString)InfoHtml("qwt"))</div>
 <table class="lvt-tbl">
 <thead><tr><th>Ticket</th><th>Line</th><th>Defect</th><th>Waiting</th></tr></thead>
 <tbody>
@@ -309,8 +606,9 @@ else
 </div>
 </div>
 <div class="lvt-col" style="flex: 1.15;">
-<div class="lvt-card" style="flex: 1;">
-<div class="lvt-ch"><b>Latest cleared defects</b><small>newest first</small></div>
+<div class="@(Cc("qcl"))" style="flex: 1;">
+ <div class="lvt-ch"><span class="lx-bd">&#10003;</span><b>Latest cleared defects</b><small>newest first</small><button type="button" class="lx-inf" title="What is this card?" aria-label="About this card" onmousedown="this.dataset.w = (document.activeElement === this) ? 1 : 0;" onclick="if (this.dataset.w === '1') { this.blur(); }" onfocus="var b = this; clearTimeout(b._t); b._t = setTimeout(function () { b.blur(); }, 20000);" @onfocusin="PauseRot">i</button></div>
+ <div class="lx-pop" tabindex="-1">@((MarkupString)InfoHtml("qcl"))</div>
 <table class="lvt-tbl">
 <thead><tr><th>Time</th><th>Ticket</th><th>Defect</th><th>Line</th><th>Cleared in</th></tr></thead>
 <tbody>
@@ -322,8 +620,9 @@ else
 </table>
 @if (_qCleared.Count == 0) { <div style="color: var(--mut); font-size: 13px;">No defects cleared yet today.</div> }
 </div>
-<div class="lvt-card" style="flex: .62;">
-<div class="lvt-ch"><b>Quality attention</b></div>
+<div class="@(Cc("qat"))" style="flex: .62;">
+ <div class="lvt-ch"><span class="lx-bd">&#9679;</span><b>Quality attention</b><button type="button" class="lx-inf" title="What is this card?" aria-label="About this card" onmousedown="this.dataset.w = (document.activeElement === this) ? 1 : 0;" onclick="if (this.dataset.w === '1') { this.blur(); }" onfocus="var b = this; clearTimeout(b._t); b._t = setTimeout(function () { b.blur(); }, 20000);" @onfocusin="PauseRot">i</button></div>
+ <div class="lx-pop" tabindex="-1">@((MarkupString)InfoHtml("qat"))</div>
 @foreach (var a in _qAttention)
 {
 <div class="lvt-att"><span class="ic" style="background: @a.Color;"></span><div class="tx"><b>@a.Title</b><i>@a.Sub</i></div></div>
@@ -350,14 +649,15 @@ else
 
 @if (_setupOpen)
 {
-<div class="lv-ov lv-theme @(_theme == "Dark" ? "lv-dark" : "")">
-<div class="lv-dlg">
+<div class="lv-ov lv-theme @(_theme == "Dark" ? "lv-dark" : "")" @onclick="CancelSetup">
+@* lv-fix43 *@
+ <div class="lv-dlg" @onclick:stopPropagation="true">
 <h3>Set up your live view</h3>
 <p>Pick what this page shows. Only the live moment is displayed, nothing else.</p>
 @if (AvailableSites.Count > 1)
 {
 <div class="lv-gl">PLANT</div>
-<PlantPicker Sites="@AvailableSites" Value="@_selectedSite" ValueChanged="OnSiteChangedAsync" />
+<PlantPicker UseMud="true" Sites="@AvailableSites" Value="@_selectedSite" ValueChanged="OnSiteChangedAsync" />
 }
 <div class="lv-gl">SHOW ONLY</div>
 <MudSelect T="string" Value="_fltCustomer" ValueChanged="OnFltCustomer" Label="Customer" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
@@ -383,17 +683,37 @@ else
 </MudSelect>
 <div class="lv-gl">GROUP TILES BY</div>
 <div class="lv-seg">
-<button class="@(_dim == "Customer" ? "on" : "")" @onclick="@(() => SetDim("Customer"))">Customer</button>
-<button class="@(_dim == "Project" ? "on" : "")" @onclick="@(() => SetDim("Project"))">Project</button>
-<button class="@(_dim == "Family" ? "on" : "")" @onclick="@(() => SetDim("Family"))">Family</button>
+<MudButton Class="@("lvb" + (_dim == "Customer" ? " on" : ""))" OnClick="@(() => SetDim("Customer"))">Customer</MudButton>
+ <MudButton Class="@("lvb" + (_dim == "Project" ? " on" : ""))" OnClick="@(() => SetDim("Project"))">Project</MudButton>
+ <MudButton Class="@("lvb" + (_dim == "Family" ? " on" : ""))" OnClick="@(() => SetDim("Family"))">Family</MudButton>
 </div>
 <div class="lv-gl">DESIGN</div>
 <div class="lv-seg">
-<button class="@(_theme == "Light" ? "on" : "")" @onclick="@(() => SetTheme("Light"))">Light</button>
-<button class="@(_theme == "Dark" ? "on" : "")" @onclick="@(() => SetTheme("Dark"))">Dark</button>
+<MudButton Class="@("lvb" + (_theme == "Light" ? " on" : ""))" OnClick="@(() => SetTheme("Light"))">Light</MudButton>
+ <MudButton Class="@("lvb" + (_theme == "Dark" ? " on" : ""))" OnClick="@(() => SetTheme("Dark"))">Dark</MudButton>
 </div>
-<div class="note">Your choice is remembered on this device. Open this setup again anytime with the gear at the top right of the page.</div>
-<div class="lv-dbtns"><button class="c" @onclick="CancelSetup">Cancel</button><button class="s" @onclick="SaveSetupAsync">Save</button></div>
+<div class="lv-gl">LAYOUT</div>
+ <div class="lv-seg">
+ <MudButton Class="@("lvb" + (_layout == "A" ? " on" : ""))" OnClick="@(() => SetLayout("A"))">Colored cards</MudButton>
+ <MudButton Class="@("lvb" + (_layout == "C" ? " on" : ""))" OnClick="@(() => SetLayout("C"))">Hero panel</MudButton>
+ </div>
+ <div class="lv-gl">SWITCH BETWEEN PRODUCTION AND QUALITY</div>
+ <div class="lv-seg">
+ <MudButton Class="@("lvb" + (_rotOn ? " on" : ""))" OnClick="@(() => SetRot(true))">Automatic</MudButton>
+ <MudButton Class="@("lvb" + (!_rotOn ? " on" : ""))" OnClick="@(() => SetRot(false))">Off</MudButton>
+ </div>
+ @if (_rotOn)
+ {
+ <div class="lv-gl">SWITCH EVERY</div>
+ <div class="lv-seg">
+ <MudButton Class="@("lvb" + (_rotSec == 15 ? " on" : ""))" OnClick="@(() => SetRotSec(15))">15 s</MudButton>
+ <MudButton Class="@("lvb" + (_rotSec == 30 ? " on" : ""))" OnClick="@(() => SetRotSec(30))">30 s</MudButton>
+ <MudButton Class="@("lvb" + (_rotSec == 60 ? " on" : ""))" OnClick="@(() => SetRotSec(60))">1 min</MudButton>
+ <MudButton Class="@("lvb" + (_rotSec == 120 ? " on" : ""))" OnClick="@(() => SetRotSec(120))">2 min</MudButton>
+ </div>
+ }
+ <div class="note">Your choice is remembered on this device. Open this setup again anytime with the gear at the top right of the page.</div>
+<div class="lv-dbtns"><MudButton Class="lvb" Variant="Variant.Text" OnClick="CancelSetup">Cancel</MudButton><MudButton Class="lvb sv" Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveSetupAsync">Save</MudButton></div>
 </div>
 </div>
 }
@@ -401,6 +721,17 @@ else
 private string _selectedSite = string.Empty;
 private string _dim = "Family";
 private string _theme = "Light";
+ private string _layout = "A"; // lx-ux53
+ private bool _rotOn = true;
+ private int _rotSec = 30;
+ private string? _info;
+ private DateTime _infoAt = DateTime.MinValue;
+ private string _bakLay = "A";
+ private bool _bakRotOn = true;
+ private int _bakRotSec = 30;
+ private List<(string Label, int Qty)> _sparkPts = new();
+ private bool _anyAbove;
+ private double _usualTick = -1;
 private string _fltCustomer = "ALL", _fltProject = "ALL", _fltFamily = "ALL";
 private List<string> _optCustomers = new(), _optProjects = new(), _optFamilies = new();
 private string? _watchKey;
@@ -420,7 +751,9 @@ private DateTime _asOfLocal;
 private DateTime _lastRot = DateTime.Now;
 private DateTime _rotPausedUntil = DateTime.MinValue;
 private string _shiftLabel = string.Empty;
-private const string ProdFooter = "Output is counted when a harness passes electrical test, lines combined \u00B7 refreshes every 30 seconds";
+ private string _waitNote = string.Empty, _offTitle = string.Empty, _offSub = string.Empty, _refShort = "yesterday"; // lv-wait52
+ private bool _shiftOff;
+private const string ProdFooter = "Output is counted when a harness passes electrical test \u00B7 a new shift shows its numbers 15 minutes after it starts \u00B7 refreshes every 30 seconds";
 private const string QFooter = "Electrical test results only, other processes not included \u00B7 tests and defects refresh every 30 seconds \u00B7 shift data only";
 private string _footer = ProdFooter;
 
@@ -433,6 +766,36 @@ private string _bakC = "ALL", _bakP = "ALL", _bakF = "ALL", _bakDim = "Family", 
 private sealed record Kpi(string Label, string Value, string Sub, string? Delta, bool DeltaDown, string? ValueColor);
 private List<Kpi> _kpis = new();
 
+ // Reworked harnesses today (since 00:00), following the customer / project / family filter through the machine's bank. lv-fresh49
+ // Same rule as everywhere: a BC seen 2 to 10 times is reworked, 11 or more is junk and left out of both numbers.
+ private (int Reworked, int Base) ReworkToday(LiveSnapshot snap)
+ {
+ var hostBank = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+ foreach (var r in snap.ProductionRows.OrderBy(r => r.Date).ThenBy(r => r.Hour))
+ {
+ if (!string.IsNullOrWhiteSpace(r.Hostname))
+ hostBank[r.Hostname] = r.Bank;
+ }
+ var keep = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+ int reworked = 0, total = 0;
+ foreach (var perHost in snap.BcHostToday.Values)
+ {
+ var n = 0;
+ foreach (var hv in perHost)
+ {
+ if (!keep.TryGetValue(hv.Key, out var ok))
+ {
+ ok = Match(hostBank.TryGetValue(hv.Key, out var bank) ? bank : null);
+ keep[hv.Key] = ok;
+ }
+ if (ok) n += hv.Value;
+ }
+ if (n >= 2 && n <= 10) { reworked++; total++; }
+ else if (n == 1) total++;
+ }
+ return (reworked, total);
+ }
+
 private string _peakLabel = "-";
 private string _slowTitle = "Slowest full hour";
 private string _slowLabel = "-";
@@ -442,9 +805,9 @@ private sealed record Tile(string Name, string Sub, int Qty, double? Pass, doubl
 private List<Tile> _tiles = new();
 private string _tilesSub = string.Empty;
 private string _famDonut = string.Empty;
-private static readonly string[] FamPalette = { "#6366F1", "#22D3EE", "#F59E0B", "#10B981", "#8B5CF6", "#EC4899" };
+private static readonly string[] FamPalette = { "#6366F1", "#22D3EE", "#F59E0B", "#10B981", "#8B5CF6", "#EC4899", "#14B8A6", "#A855F7", "#84CC16", "#F97316", "#0EA5E9", "#64748B" };
 
-private sealed record ShiftRow(string Name, string Hours, int Qty, string Rate, bool Leader, double Width);
+private sealed record ShiftRow(string Name, string Hours, int Qty, string Rate, bool Leader, double Width, double RateNum = 0, string Kind = "n", string Pill = "");
 private List<ShiftRow> _shifts = new();
 private sealed record RefRow(string Name, string Sub, int Qty, double Share, double Width);
 private List<RefRow> _refs = new();
@@ -452,6 +815,32 @@ private sealed record DefRow(int Type, int Count, double Share, double Width);
 private List<DefRow> _defects = new();
 private sealed record AttRow(string Color, string Title, string Sub);
 private List<AttRow> _attention = new();
+ private Dictionary<int, LiveRepeatInfo> _repeats = new();
+ private sealed record InvRow(string Name, int Inv, int Poss, int Bad);
+ private List<InvRow> _inv = new();
+ private string _invTot = "";
+
+ // Inversion (7), Possible Inversion (8) and Bad End (11) per family, for the shift window.
+ private void ComputeInversions(LiveDayAgg agg, List<int> hours)
+ {
+ var by = new Dictionary<(string C, string P, string F), int[]>();
+ foreach (var bank in agg.DefectsByBankTypeHour)
+ {
+ if (!Match(bank.Key)) continue;
+ var key = DimKey(bank.Key);
+ if (!by.TryGetValue(key, out var v)) { v = new int[3]; by[key] = v; }
+ foreach (var tp in bank.Value)
+ {
+ var ix = tp.Key == 7 ? 0 : tp.Key == 8 ? 1 : tp.Key == 11 ? 2 : -1;
+ if (ix < 0) continue;
+ for (var h = 0; h < 24; h++) if (hours.Contains(h)) v[ix] += tp.Value[h];
+ }
+ }
+ _inv = by.Where(x => x.Value.Sum() > 0)
+ .Select(x => new InvRow(_dim == "Customer" ? x.Key.C : _dim == "Project" ? x.Key.P : x.Key.F, x.Value[0], x.Value[1], x.Value[2]))
+ .OrderByDescending(r => r.Inv + r.Poss + r.Bad).ThenBy(r => r.Name, StringComparer.OrdinalIgnoreCase).ToList();
+ _invTot = _inv.Sum(r => r.Inv) + " / " + _inv.Sum(r => r.Poss) + " / " + _inv.Sum(r => r.Bad);
+ }
 
 // Quality view.
 private List<Kpi> _qKpis = new();
@@ -487,15 +876,16 @@ private string NextViewLabel
 {
 get
 {
-if (DateTime.Now < _rotPausedUntil) return "rotation paused";
-var secs = Math.Max(0, 30 - (int)(DateTime.Now - _lastRot).TotalSeconds);
+if (!_rotOn) return (_tab == "PROD" ? "Quality" : "Production") + " view (click)";
+ if (DateTime.Now < _rotPausedUntil) return "rotation paused";
+ var secs = Math.Max(0, _rotSec - (int)(DateTime.Now - _lastRot).TotalSeconds);
 return (_tab == "PROD" ? "Quality" : "Production") + " view in " + secs + "s";
 }
 }
 
-private int RotationPct => DateTime.Now < _rotPausedUntil
-? 100
-: Math.Clamp(100 - (int)((DateTime.Now - _lastRot).TotalSeconds * 100 / 30), 0, 100);
+private int RotationPct => !_rotOn ? 0 : DateTime.Now < _rotPausedUntil
+ ? 100
+ : Math.Clamp(100 - (int)((DateTime.Now - _lastRot).TotalSeconds * 100 / _rotSec), 0, 100);
 
 protected override async Task OnAfterRenderAsync(bool firstRender)
 {
@@ -512,6 +902,9 @@ var setup = await LoadSetupAsync();
 if (setup != null)
 {
 _theme = setup.Theme == "Dark" ? "Dark" : "Light";
+ _layout = setup.Layout == "C" ? "C" : "A";
+ _rotOn = setup.RotOn ?? true;
+ _rotSec = setup.RotSec is >= 10 and <= 600 ? setup.RotSec.Value : 30;
 _dim = setup.Dim is "Customer" or "Project" ? setup.Dim! : "Family";
 _fltCustomer = setup.Customer ?? "ALL";
 _fltProject = setup.Project ?? "ALL";
@@ -536,15 +929,16 @@ try { await _fitMod.InvokeVoidAsync("fitLive"); } catch { }
 }
 
 private void OnTick()
-{
-try
-{
+ {
+ if (_info != null && (DateTime.Now - _infoAt).TotalSeconds >= 20) _info = null;
+ try
+ {
 if (!string.IsNullOrWhiteSpace(_selectedSite))
 {
 if (_watchKey != null) Collector.Heartbeat(_watchKey);
 RefreshLive();
 if (_hasData && _needsSetup && !_setupOpen) OpenSetup();
-if (_hasData && !_setupOpen && DateTime.Now >= _rotPausedUntil && (DateTime.Now - _lastRot).TotalSeconds >= 30)
+if (_rotOn && _info == null && _hasData && !_setupOpen && DateTime.Now >= _rotPausedUntil && (DateTime.Now - _lastRot).TotalSeconds >= _rotSec)
 {
 _tab = _tab == "PROD" ? "QUAL" : "PROD";
 _lastRot = DateTime.Now;
@@ -560,7 +954,8 @@ StateHasChanged();
 }
 
 private void SwitchViewNow()
-{
+ {
+ _info = null;
 _tab = _tab == "PROD" ? "QUAL" : "PROD";
 _lastRot = DateTime.Now;
 _rotPausedUntil = DateTime.Now.AddMinutes(2);
@@ -642,10 +1037,11 @@ private void ComputeLiveView(LiveSnapshot snap)
 var day = snap.AggDay;
 var agg = snap.Today;
 var prevAgg = snap.Yesterday;
-var now = snap.UpdatedAtLocal ?? day.AddHours(12);
+var nowReal = snap.UpdatedAtLocal ?? day.AddHours(12);
+ var now = ViewNow(nowReal); // lv-wait52: the first 15 minutes of a shift keep showing the previous shift
 var rows = snap.ProductionRows.Where(r => r.Date.Date == day).ToList();
 
-_asOfLocal = now;
+_asOfLocal = nowReal;
 _error = rows.Count == 0 && snap.Error != null ? "error" : null; // marker only: the raw message stays server-side
 
 var windows = ShiftWindows();
@@ -654,21 +1050,70 @@ var win = windows[shiftIx];
 var hours = Enumerable.Range(0, 24).Where(h => InWindow(h, win.Item1, win.Item2)).ToList();
 if (!hours.Contains(now.Hour)) hours.Add(now.Hour);
 
-_shiftLabel = $"Shift {shiftIx + 1} \u00B7 {ShiftHoursLabel(win)}";
+_shiftLabel = ShiftLabelOf(shiftIx);
 _footer = ProdFooter;
 
 // Scope: production rows in the window, honoring the customer / project / family filter.
-ComputeFilterOptions(rows.Select(r => r.Bank));
+ComputeFilterOptions(snap.KnownBanks.Count > 0 ? (IEnumerable<string?>)snap.KnownBanks : rows.Select(r => r.Bank));
 var dayRowsF = rows.Where(r => Match(r.Bank)).ToList();
-var scopeRows = dayRowsF.Where(r => hours.Contains(r.Hour)).ToList();
-var scopeQty = scopeRows.Sum(r => r.TotalQty);
+var rawScopeRows = dayRowsF.Where(r => hours.Contains(r.Hour)).ToList();
+ // Grace after shift end: the first minutes of the shift belong to the previous shift, and the same minutes after the shift end belong to this one.
+ var gm = 0; // lv-wait52: no grace on shift edges, the 15 minute wait replaces it
+ var endHour = win.Item2 % 24;
+ double HourWeight(int h) => gm == 0 ? 1.0 : h == win.Item1 ? (60 - gm) / 60.0 : (!hours.Contains(h) && h == endHour) ? gm / 60.0 : 1.0;
+ List<LiveProductionRow> Weighted(IEnumerable<LiveProductionRow> src) => src
+ .Where(r => hours.Contains(r.Hour) || (gm > 0 && r.Hour == endHour))
+ .Select(r => HourWeight(r.Hour) >= 1.0 ? r : new LiveProductionRow { Date = r.Date, Hour = r.Hour, Hostname = r.Hostname, Bank = r.Bank, Ref = r.Ref, TotalQty = (int)Math.Round(r.TotalQty * HourWeight(r.Hour)) })
+ .ToList();
+ var scopeRows = Weighted(dayRowsF);
+ var scopeQty = scopeRows.Sum(r => r.TotalQty);
+
+ // lv-wait52: waiting note, "shift not running", and the reference day (last day this shift really produced), same elapsed time.
+ var inv52 = System.Globalization.CultureInfo.InvariantCulture;
+ var waiting52 = IsWaiting(nowReal);
+ var realIx = CurrentShiftIndex(nowReal);
+ _waitNote = waiting52 ? ShiftName(realIx).Replace(" Shift", " shift") + " starting, numbers at " + ShiftStartOf(realIx, nowReal).AddMinutes(WaitMin).ToString("HH:mm") + " - showing " + ShiftName(shiftIx).Replace(" Shift", " shift") : string.Empty;
+ var cmpRows = snap.HistoryRows.Concat(snap.ProductionRows).Where(r => Match(r.Bank)).ToList();
+ var hbAll = BuildHb(cmpRows);
+ var startView = ShiftStartOf(shiftIx, now);
+ var shiftLen = ShiftLength(win);
+ _shiftOff = !waiting52 && snap.Error == null && !hbAll.Any(kv => kv.Key >= startView && kv.Key <= now && kv.Value > 0);
+ _offTitle = _shiftOff ? ShiftName(shiftIx).Replace(" Shift", " shift") + " is not running" : string.Empty;
+ _offSub = _shiftOff ? "No harness has finished since " + startView.ToString("HH:mm") + ". Numbers appear as soon as one does." : string.Empty;
+ if (_shiftOff) _waitNote = ShiftName(shiftIx).Replace(" Shift", " shift") + " not running";
+ const double minUnits52 = 20;
+ var firstDay52 = cmpRows.Count > 0 ? cmpRows.Min(r => r.Date.Date) : day;
+ var fullByBack = new Dictionary<int, double>();
+ for (var back = 1; back <= 28; back++)
+ {
+ var o = startView.AddDays(-back);
+ if (o.Date < firstDay52) break;
+ fullByBack[back] = WindowQty(hbAll, o, o.AddHours(shiftLen));
+ }
+ var median52 = fullByBack.Count >= 3 ? Median(fullByBack.Values.ToList()) : 0;
+ var lowLimit52 = Math.Max(minUnits52, Math.Clamp(_lowPct, 1, 90) / 100.0 * median52);
+ DateTime? refOcc = null;
+ for (var back = 1; back <= 14; back++)
+ if (fullByBack.TryGetValue(back, out var fq) && fq >= lowLimit52) { refOcc = startView.AddDays(-back); break; }
+ var elapsedMin = Math.Max(0, (now - startView).TotalMinutes);
+ var refQty = 0;
+ var refByHour = new Dictionary<int, int>();
+ _refShort = "no reference day";
+ if (refOcc != null)
+ {
+ var ro = refOcc.Value;
+ refQty = (int)Math.Round(WindowQty(hbAll, ro, ro.AddMinutes(elapsedMin)));
+ for (var i = 0; i < shiftLen; i++) refByHour[startView.AddHours(i).Hour] = (int)Math.Round(hbAll.GetValueOrDefault(ro.AddHours(i)));
+ _refShort = ro.Date == day.AddDays(-1) ? "yesterday" : ro.ToString("ddd d MMM", inv52);
+ }
+ var curCmp = (int)Math.Round(hbAll.Where(kv => kv.Key >= startView && kv.Key <= now).Sum(kv => kv.Value));
 
 // Quality sums in the window, from the hour buckets.
 long ok = 0, nok = 0, clearSum = 0; int defects = 0;
 var byType = new Dictionary<int, int>();
-foreach (var kv in agg.OkTestsByBankHour) { if (!Match(kv.Key)) continue; for (var h = 0; h < 24; h++) if (hours.Contains(h)) ok += kv.Value[h]; }
-foreach (var kv in agg.NokTestsByBankHour) { if (!Match(kv.Key)) continue; for (var h = 0; h < 24; h++) if (hours.Contains(h)) nok += kv.Value[h]; }
-foreach (var kv in agg.ClearTimeSumByBankHour) { if (!Match(kv.Key)) continue; for (var h = 0; h < 24; h++) if (hours.Contains(h)) clearSum += kv.Value[h]; }
+ok = scopeQty; // lv-pass51: passed = output of the same window (grace included); failed = failed tests, check tests left out
+ foreach (var kv in agg.NokTestsByBankHour) { if (!Match(kv.Key)) continue; for (var h = 0; h < 24; h++) if (hours.Contains(h)) nok += kv.Value[h]; }
+ foreach (var kv in agg.ClearTimeSumByBankHour) { if (!Match(kv.Key)) continue; for (var h = 0; h < 24; h++) if (hours.Contains(h)) clearSum += kv.Value[h]; }
 foreach (var bank in agg.DefectsByBankTypeHour)
 {
 if (!Match(bank.Key)) continue;
@@ -681,33 +1126,35 @@ var tests = ok + nok;
 var pass = tests > 0 ? 100.0 * ok / tests : 0;
 
 // Same window yesterday, for the delta lines.
-double passPrev = 0; int qtyPrevSameHours = 0;
-if (prevAgg != null)
-{
-long pok = 0, pnok = 0;
-foreach (var kv in prevAgg.OkTestsByBankHour) { if (!Match(kv.Key)) continue; for (var h = 0; h < 24; h++) if (hours.Contains(h)) pok += kv.Value[h]; }
-foreach (var kv in prevAgg.NokTestsByBankHour) { if (!Match(kv.Key)) continue; for (var h = 0; h < 24; h++) if (hours.Contains(h)) pnok += kv.Value[h]; }
-if (pok + pnok > 0) passPrev = 100.0 * pok / (pok + pnok);
-qtyPrevSameHours = snap.ProductionRows.Where(r => r.Date.Date == day.AddDays(-1) && hours.Contains(r.Hour) && Match(r.Bank)).Sum(r => r.TotalQty);
-}
+double passPrev = 0; int qtyPrevSameHours = refQty;
+ if (prevAgg != null && refOcc != null && refOcc.Value.Date == day.AddDays(-1) && win.Item1 < win.Item2)
+ {
+ long pok = refQty, pnok = 0;
+ foreach (var kv in prevAgg.NokTestsByBankHour) { if (!Match(kv.Key)) continue; for (var h = 0; h < 24; h++) if (hours.Contains(h) && h <= now.Hour) pnok += (long)Math.Round(kv.Value[h] * (h == now.Hour ? now.Minute / 60.0 : 1.0)); }
+ if (pok + pnok > 0) passPrev = 100.0 * pok / (pok + pnok);
+ }
 
-_kpis = new List<Kpi>
-{
-new("Output this shift", scopeQty.ToString("N0"), "units so far",
-qtyPrevSameHours > 0 ? DeltaText(scopeQty, qtyPrevSameHours) + " vs yesterday" : null, scopeQty < qtyPrevSameHours, null),
-new("Tests run", tests.ToString("N0"), $"{ok.ToString("N0")} passed", null, false, null),
-new("Test pass rate", tests > 0 ? pass.ToString("0.0") + "%" : "-",
-passPrev > 0 ? $"vs {passPrev:0.0}% yesterday" : "no tests in this window",
+var rwc = ReworkToday(snap);
+ _kpis = new List<Kpi>
+ {
+ new("Output this shift", scopeQty.ToString("N0"), "units so far",
+qtyPrevSameHours > 0 ? DeltaText(curCmp, qtyPrevSameHours) + "% vs " + _refShort : null, curCmp < qtyPrevSameHours, null),
+new("Tests run", tests.ToString("N0"), $"{ok.ToString("N0")} passed \u00B7", tests > 0 ? $"{nok.ToString("N0")} failed ({100.0 * nok / tests:0.0}%)" : null, nok > 0, null),
+ new("Test pass rate", tests > 0 ? pass.ToString("0.0") + "%" : "-",
+ passPrev > 0 ? $"vs {passPrev:0.0}% yesterday" : (tests > 0 ? "this shift" : "no tests in this window"),
 passPrev > 0 ? DeltaText(pass, passPrev) + " pts" : null, pass < passPrev, tests > 0 && pass >= 97 ? "#059669" : null),
 new("Defects cleared", defects.ToString("N0"), "this shift", null, false, defects > 0 ? "#B45309" : null),
+ new("Reworked harnesses", rwc.Base > 0 ? rwc.Reworked.ToString("N0") : "-",
+ rwc.Base > 0 ? $"{(100.0 * rwc.Reworked / rwc.Base):0.0}% of {rwc.Base.ToString("N0")} harnesses" : "no harnesses yet", null, false, null),
 new("Avg clear time", defects > 0 ? (clearSum / defects) + "s" : "-", "per defect", null, false, null),
 };
 
-// Hourly chart with the same hours of yesterday overlaid.
-var byHour = scopeRows.GroupBy(r => r.Hour).ToDictionary(g => g.Key, g => g.Sum(r => r.TotalQty));
-var prevByHour = snap.ProductionRows.Where(r => r.Date.Date == day.AddDays(-1) && hours.Contains(r.Hour) && Match(r.Bank))
-.GroupBy(r => r.Hour).ToDictionary(g => g.Key, g => g.Sum(r => r.TotalQty));
-BuildBars(hours.Select(h => (Label: $"{h:00}h", Qty: byHour.GetValueOrDefault(h), Prev: prevByHour.GetValueOrDefault(h), IsCurrent: h == now.Hour)).ToList(), scopeQty);
+if (_shiftOff) _kpis = new[] { "Output this shift", "Tests run", "Test pass rate", "Defects cleared", "Reworked harnesses", "Avg clear time" }.Select(n => new Kpi(n, "-", "shift not running", null, false, null)).ToList();
+
+ // Hourly chart with the same hours of the reference day overlaid.
+var byHour = rawScopeRows.GroupBy(r => r.Hour).ToDictionary(g => g.Key, g => g.Sum(r => r.TotalQty));
+var prevByHour = refByHour;
+BuildBars(hours.Select(h => (Label: $"{h:00}h", Qty: byHour.GetValueOrDefault(h), Prev: prevByHour.GetValueOrDefault(h), IsCurrent: h == now.Hour)).ToList(), rawScopeRows.Sum(r => r.TotalQty));
 
 var full = hours.Where(h => h != now.Hour).ToList();
 var peakH = byHour.Count > 0 ? byHour.OrderByDescending(kv => kv.Value).First() : new KeyValuePair<int, int>(-1, 0);
@@ -715,21 +1162,269 @@ _peakLabel = peakH.Key >= 0 ? $"{peakH.Key:00}h \u00B7 {peakH.Value.ToString("N0
 var slowH = full.Select(h => new KeyValuePair<int, int>(h, byHour.GetValueOrDefault(h))).Where(kv => kv.Value > 0).OrderBy(kv => kv.Value).FirstOrDefault();
 _slowLabel = slowH.Key > 0 || slowH.Value > 0 ? $"{slowH.Key:00}h \u00B7 {slowH.Value.ToString("N0")}" : "-";
 var activeHours = byHour.Count(kv => kv.Value > 0);
-_avgHourLabel = activeHours > 0 ? (scopeQty / activeHours).ToString("N0") : "-";
+_avgHourLabel = activeHours > 0 ? (rawScopeRows.Sum(r => r.TotalQty) / activeHours).ToString("N0") : "-";
 
 // Top defects.
 var top = byType.OrderByDescending(kv => kv.Value).Take(4).ToList();
 var maxDef = top.Count > 0 ? top[0].Value : 1;
 _defects = top.Select(kv => new DefRow(kv.Key, kv.Value, defects > 0 ? 100.0 * kv.Value / defects : 0, 100.0 * kv.Value / maxDef)).ToList();
+ _repeats = LiveRepeats.Compute(agg, b => Match(b), h => hours.Contains(h), byType); // lv-rep47
+ ComputeInversions(agg, hours);
 
 ComputeTiles(scopeRows, agg, hours, now, scopeQty);
-ComputeShiftCompare(snap.ProductionRows.Where(r => Match(r.Bank)).ToList(), windows, now, shiftIx);
+ComputeShiftCompare52(hbAll, windows, now, shiftIx, scopeQty);
 ComputeRefs(scopeRows, scopeQty);
-ComputeAttention(snap, agg, dayRowsF, hours, now, scopeQty, qtyPrevSameHours, byType, defects);
+ComputeAttention(snap, agg, dayRowsF, hours, nowReal, curCmp, qtyPrevSameHours, byType, defects);
+ ComputeDays(snap, now);
 _hasData = true;
 }
 
-private static string DeltaText(double cur, double prev)
+ // ---- step 52: waiting after a shift change, reference day, same elapsed time ----
+ private const int WaitMin = 15; // lv-wait52
+
+ private DateTime ShiftStartOf(int shiftIx, DateTime t)
+ {
+ var w = ShiftWindows()[shiftIx];
+ return (w.Start > w.End && t.Hour < w.End) ? t.Date.AddDays(-1).AddHours(w.Start) : t.Date.AddHours(w.Start);
+ }
+
+ private bool IsWaiting(DateTime t)
+ {
+ var d = (t - ShiftStartOf(CurrentShiftIndex(t), t)).TotalMinutes;
+ return d >= 0 && d < WaitMin;
+ }
+
+ // During the first minutes of a shift the screen keeps showing the previous shift, as it was at the shift change.
+ private DateTime ViewNow(DateTime t) => IsWaiting(t) ? ShiftStartOf(CurrentShiftIndex(t), t).AddMinutes(-1) : t;
+
+ private void ComputeShiftCompare52(Dictionary<DateTime, double> hb, (int Start, int End)[] windows, DateTime now, int shiftIx, int thisShiftQty)
+ {
+ var inv = System.Globalization.CultureInfo.InvariantCulture;
+ var names = new[] { "This shift so far", "Previous shift", "Shift before that", "Earlier shift" };
+ var tmp = new List<(string Name, string Hours, int Qty, string Rate, bool Leader, double RateNum)>();
+ var w0 = windows[shiftIx];
+ var startK = ShiftStartOf(shiftIx, now);
+ var elapsed = Math.Max(0, (now - startK).TotalHours);
+ tmp.Add((names[0], ShiftName(shiftIx) + " \u00B7 " + ShiftInfo.Hours(w0.Start, w0.End), thisShiftQty,
+ elapsed > 0.25 ? ((int)Math.Round(thisShiftQty / elapsed)).ToString("N0") + "/hr" : "starting", true, elapsed > 0.25 ? thisShiftQty / elapsed : 0));
+ var wi = shiftIx;
+ var found = 0;
+ for (var step = 0; step < 15 && found < 3; step++)
+ {
+ wi = ((wi - 1) % 3 + 3) % 3;
+ var w = windows[wi];
+ startK = startK.AddHours(-ShiftLength(w));
+ var q = (int)Math.Round(OccQty(hb, wi, startK));
+ if (q < 20) continue; // that shift did not run
+ found++;
+ var dayTag = startK.Date == now.Date ? string.Empty : startK.Date == now.Date.AddDays(-1) ? ", yesterday" : ", " + startK.ToString("ddd d MMM", inv);
+ tmp.Add((names[found], ShiftName(wi) + dayTag + " \u00B7 " + ShiftInfo.Hours(w.Start, w.End), q,
+ ((int)Math.Round(q / (double)ShiftLength(w))).ToString("N0") + "/hr avg", false, q / (double)ShiftLength(w)));
+ }
+ // lx-ux53: "usual" = average rate of the previous shifts that ran; colors are against it
+ var usual = tmp.Count > 1 ? tmp.Skip(1).Average(t => t.RateNum) : 0;
+ var maxR = Math.Max(1.0, Math.Max(tmp.Max(t => t.RateNum), usual));
+ _usualTick = usual > 0 ? 100.0 * usual / maxR : -1;
+ _shifts = tmp.Select((t, i) => new ShiftRow(t.Name, t.Hours, t.Qty, t.Rate, t.Leader, 100.0 * t.RateNum / maxR, t.RateNum,
+ usual > 0 && t.RateNum > 0 ? RateKind(t.RateNum, usual) : "n",
+ i == 0 && usual > 0 && t.RateNum > 0 ? SignedPct(t.RateNum, usual) + " vs usual (" + usual.ToString("0.#", inv) + " / hr)" : string.Empty)).ToList();
+ }
+
+ // ---- step 45: shift names, grace after shift end, last 3 days ----
+ private string _s1Name = string.Empty, _s2Name = string.Empty, _s3Name = string.Empty;
+ private int _graceMin = 30, _lowPct = 25;
+
+ private string ShiftName(int i)
+ => i == 0 ? ShiftInfo.NameOf(_s1Name, _s1Start) : i == 1 ? ShiftInfo.NameOf(_s2Name, _s2Start) : ShiftInfo.NameOf(_s3Name, _s3Start);
+
+ private string ShiftLabelOf(int i)
+ {
+ var w = ShiftWindows()[i];
+ return ShiftName(i) + " \u00B7 " + ShiftInfo.Hours(w.Start, w.End);
+ }
+
+ private static Dictionary<DateTime, double> BuildHb(IEnumerable<LiveProductionRow> rows)
+ {
+ var hb = new Dictionary<DateTime, double>();
+ foreach (var row in rows)
+ {
+ var t = row.Date.Date.AddHours(row.Hour);
+ hb[t] = hb.GetValueOrDefault(t) + row.TotalQty;
+ }
+ return hb;
+ }
+
+ // Output finished in [a, b): each hourly bucket is spread evenly over its hour.
+ private static double WindowQty(Dictionary<DateTime, double> hb, DateTime a, DateTime b)
+ {
+ double total = 0;
+ for (var t = a.Date.AddHours(a.Hour); t < b; t = t.AddHours(1))
+ {
+ if (!hb.TryGetValue(t, out var v)) continue;
+ var lo = t > a ? t : a;
+ var hi = t.AddHours(1) < b ? t.AddHours(1) : b;
+ if (hi > lo) total += v * (hi - lo).TotalMinutes / 60.0;
+ }
+ return total;
+ }
+
+ // One shift occurrence, with the grace window: harnesses finishing up to GraceMin after the shift end count in it,
+ // and the first GraceMin minutes of the shift belong to the previous shift.
+ private double OccQty(Dictionary<DateTime, double> hb, int shiftIx, DateTime occStart)
+ {
+ var w = ShiftWindows()[shiftIx];
+ var g = 0; // lv-wait52: shifts are counted from their start to their end
+ return WindowQty(hb, occStart.AddMinutes(g), occStart.AddHours(ShiftLength(w)).AddMinutes(g));
+ }
+
+ private static double Median(List<double> v)
+ {
+ if (v.Count == 0) return 0;
+ var s = v.OrderBy(x => x).ToList();
+ var m = s.Count / 2;
+ return s.Count % 2 == 1 ? s[m] : (s[m - 1] + s[m]) / 2.0;
+ }
+
+ private sealed record DayChip(string Name, string Kind);
+ private sealed record DayRow(string Title, string Sub, string Total, string Vs, string VsColor, List<DayChip> Chips, bool Alert, string VsKind = "n");
+ private List<DayRow> _days = new();
+ private string _daysNote = string.Empty;
+
+ // Last 3 days against the same weekday of the 4 weeks before, per shift. Plain rules, no guessing:
+ // a shift is "normally active" only if it produced in at least 3 of those 4 weeks, and it is flagged low
+ // when it is under the chosen share of its usual (median) output.
+ private void ComputeDays(LiveSnapshot snap, DateTime now)
+ {
+ _days = new List<DayRow>();
+ _daysNote = "Not enough history yet (needs 3 weeks of the same weekday)";
+ var rows = snap.HistoryRows.Concat(snap.ProductionRows).Where(row => Match(row.Bank)).ToList();
+ if (rows.Count == 0) return;
+ var inv = System.Globalization.CultureInfo.InvariantCulture;
+ var windows = ShiftWindows();
+ var g = 0; // lv-wait52
+ var low = Math.Clamp(_lowPct, 1, 90) / 100.0;
+ const double minUnits = 20;
+ var today = now.Date;
+ var firstDay = rows.Min(row => row.Date.Date);
+ var hb = BuildHb(rows);
+ var lineHb = new Dictionary<string, Dictionary<DateTime, double>>(StringComparer.OrdinalIgnoreCase);
+ foreach (var grp in rows.GroupBy(row => ParseBank(row.Bank).Line, StringComparer.OrdinalIgnoreCase))
+ lineHb[grp.Key] = BuildHb(grp);
+ var dayTot = rows.GroupBy(row => row.Date.Date).ToDictionary(x => x.Key, x => (double)x.Sum(row => row.TotalQty));
+ var avgDay = dayTot.Where(x => x.Key < today && x.Key >= today.AddDays(-28)).Select(x => x.Value).DefaultIfEmpty(0).Average(); // lv-tiny46
+
+ var weeks = 0;
+ for (var k = 1; k <= 4; k++) if (today.AddDays(-7 * k) >= firstDay) weeks++;
+ if (weeks < 3) return;
+
+ var alerts = new List<(DateTime Occ, AttRow Row)>();
+ for (var back = 0; back < 3; back++)
+ {
+ var d = today.AddDays(-back);
+ var title = back == 0 ? "Today, " + d.ToString("ddd", inv) : back == 1 ? "Yesterday, " + d.ToString("ddd", inv) : d.ToString("ddd d MMM", inv);
+ var sub = back == 0 ? "until " + now.ToString("HH:mm") : "full day";
+ var tot = dayTot.GetValueOrDefault(d);
+ var usualDays = new List<double>();
+ for (var k = 1; k <= 4; k++)
+ {
+ var pd = d.AddDays(-7 * k);
+ if (pd < firstDay) continue;
+ if (back == 0)
+ {
+ double part = 0;
+ for (var x = 0; x < now.Hour; x++) part += hb.GetValueOrDefault(pd.AddHours(x));
+ part += hb.GetValueOrDefault(pd.AddHours(now.Hour)) * now.Minute / 60.0;
+ usualDays.Add(part);
+ }
+ else usualDays.Add(dayTot.GetValueOrDefault(pd));
+ }
+ var vs = "-";
+ var vsColor = "var(--mut)";
+ var vsKind = "n"; // lx-ux53
+ if (usualDays.Count >= 3)
+ {
+ var usual = Median(usualDays);
+ if (usual >= (back == 0 ? minUnits : Math.Max(minUnits, 0.1 * avgDay)))
+ {
+ var pct = (tot - usual) / usual * 100.0;
+ vs = (pct >= 0 ? "+" : "") + pct.ToString("0", inv) + "%";
+ vsColor = pct <= -(100.0 - _lowPct) ? "#B45309" : pct >= 0 ? "#059669" : "var(--mut)";
+ vsKind = DayKind(tot / usual);
+ }
+ else if (back > 0) vs = "Usually off";
+ }
+
+ var chips = new List<DayChip>();
+ var anyLow = false;
+ for (var i = 0; i < 3; i++)
+ {
+ var occ = d.AddHours(windows[i].Start);
+ var aStart = occ.AddMinutes(g);
+ var aEnd = occ.AddHours(ShiftLength(windows[i])).AddMinutes(g);
+ var qty = OccQty(hb, i, occ);
+ var prior = new List<double>();
+ for (var k = 1; k <= 4; k++)
+ {
+ var po = occ.AddDays(-7 * k);
+ if (po.Date < firstDay) continue;
+ prior.Add(OccQty(hb, i, po));
+ }
+ var active = prior.Count >= 3 && prior.Count(v => v >= minUnits) >= 3;
+ var med = Median(prior);
+ var kind = "ok";
+ var share = 1.0;
+ var judged = false;
+ if (aStart > now) kind = "na";
+ else if (!active) kind = qty >= minUnits ? "ok" : "na";
+ else
+ {
+ var done = aEnd <= now;
+ share = done ? 1.0 : (now - aStart).TotalMinutes / (aEnd - aStart).TotalMinutes;
+ judged = done || (now - aStart).TotalHours >= 2;
+ if (judged && qty < low * med * share) kind = "low";
+ }
+ chips.Add(new DayChip(ShiftName(i).Replace(" Shift", string.Empty), kind));
+ if (kind == "low") anyLow = true;
+ if (!judged || share <= 0) continue;
+
+ // Worst line of this shift, for the detail line.
+ string? worstLine = null;
+ double wq = 0, wm = 0, wratio = double.MaxValue;
+ foreach (var kv in lineHb)
+ {
+ var lp = new List<double>();
+ for (var k = 1; k <= 4; k++)
+ {
+ var po = occ.AddDays(-7 * k);
+ if (po.Date < firstDay) continue;
+ lp.Add(OccQty(kv.Value, i, po));
+ }
+ if (lp.Count < 3 || lp.Count(v => v >= 10) < 3) continue;
+ var lm = Median(lp) * share;
+ if (lm <= 0) continue;
+ var lq = OccQty(kv.Value, i, occ);
+ var ratio = lq / lm;
+ if (ratio < low && ratio < wratio) { worstLine = kv.Key; wq = lq; wm = lm; wratio = ratio; }
+ }
+ var when = d.ToString("ddd d MMM", inv);
+ if (kind == "low")
+ {
+ var pctUsual = med * share > 0 ? 100.0 * qty / (med * share) : 0;
+ alerts.Add((occ, new AttRow("#EF4444", $"Low production: {ShiftName(i)}, {when}, {pctUsual:0}% of usual",
+ worstLine != null ? $"Line {worstLine}: {wq:N0} vs usual {wm:N0}. Check if the line ran" : "Check if the lines ran")));
+ }
+ else if (worstLine != null)
+ {
+ alerts.Add((occ, new AttRow("#F59E0B", $"Low production on line {worstLine}: {ShiftName(i)}, {when}", $"{wq:N0} vs usual {wm:N0}")));
+ }
+ }
+ _days.Add(new DayRow(title, sub, tot.ToString("N0", inv), vs, vsColor, chips, anyLow, vsKind));
+ }
+ _daysNote = string.Empty;
+ _attention.InsertRange(0, alerts.OrderByDescending(a => a.Occ).Take(2).Select(a => a.Row));
+ }
+
+ private static string DeltaText(double cur, double prev)
 {
 if (prev <= 0) return string.Empty;
 var d = (cur - prev) / prev * 100.0;
@@ -773,6 +1468,8 @@ if (cfg != null)
 _s1Start = cfg.S1Start; _s1End = cfg.S1End;
 _s2Start = cfg.S2Start; _s2End = cfg.S2End;
 _s3Start = cfg.S3Start; _s3End = cfg.S3End;
+ _s1Name = cfg.S1Name ?? ""; _s2Name = cfg.S2Name ?? ""; _s3Name = cfg.S3Name ?? "";
+ _graceMin = Math.Clamp(cfg.GraceMinutes, 0, 60); _lowPct = Math.Clamp(cfg.LowPercent, 1, 90);
 }
 }
 }
@@ -788,6 +1485,9 @@ public string? Project { get; set; }
 public string? Family { get; set; }
 public string? Dim { get; set; }
 public string? Theme { get; set; }
+ public string? Layout { get; set; }
+ public bool? RotOn { get; set; }
+ public int? RotSec { get; set; }
 }
 
 private async Task<LiveSetup?> LoadSetupAsync()
@@ -803,13 +1503,13 @@ return null;
 
 private void OpenSetup()
 {
-_bakC = _fltCustomer; _bakP = _fltProject; _bakF = _fltFamily; _bakDim = _dim; _bakTheme = _theme;
+_bakC = _fltCustomer; _bakP = _fltProject; _bakF = _fltFamily; _bakDim = _dim; _bakTheme = _theme; _bakLay = _layout; _bakRotOn = _rotOn; _bakRotSec = _rotSec;
 _setupOpen = true;
 }
 
 private void CancelSetup()
 {
-_fltCustomer = _bakC; _fltProject = _bakP; _fltFamily = _bakF; _dim = _bakDim; _theme = _bakTheme;
+_fltCustomer = _bakC; _fltProject = _bakP; _fltFamily = _bakF; _dim = _bakDim; _theme = _bakTheme; _layout = _bakLay; _rotOn = _bakRotOn; _rotSec = _bakRotSec;
 _setupOpen = false;
 _needsSetup = false;
 RefreshLive();
@@ -817,10 +1517,11 @@ StateHasChanged();
 }
 
 private async Task SaveSetupAsync()
-{
-_setupOpen = false;
-_needsSetup = false;
-var s = new LiveSetup { Plant = _selectedSite, Customer = _fltCustomer, Project = _fltProject, Family = _fltFamily, Dim = _dim, Theme = _theme };
+ {
+ _setupOpen = false;
+ _needsSetup = false;
+ StateHasChanged();
+var s = new LiveSetup { Plant = _selectedSite, Customer = _fltCustomer, Project = _fltProject, Family = _fltFamily, Dim = _dim, Theme = _theme, Layout = _layout, RotOn = _rotOn, RotSec = _rotSec };
 try { await JS.InvokeVoidAsync("localStorage.setItem", "ht_live_setup", JsonSerializer.Serialize(s)); } catch { }
 StateHasChanged();
 }
@@ -834,11 +1535,107 @@ StateHasChanged();
 }
 
 private void SetTheme(string theme)
-{
-if (_theme == theme) return;
-_theme = theme;
-StateHasChanged();
-}
+ {
+ if (_theme == theme) return;
+ _theme = theme;
+ StateHasChanged();
+ }
+
+ // ---- step 53: layouts, info popups, rotation settings, helpers ----
+ private void SetLayout(string l) { _layout = l == "C" ? "C" : "A"; StateHasChanged(); }
+ private void SetRot(bool on) { _rotOn = on; _lastRot = DateTime.Now; StateHasChanged(); }
+ private void SetRotSec(int s) { _rotSec = s; _lastRot = DateTime.Now; StateHasChanged(); }
+ private void ToggleInfo(string key) { if (_info == key) _info = null; else { _info = key; _infoAt = DateTime.Now; } StateHasChanged(); }
+ private void CloseInfo() { _info = null; StateHasChanged(); }
+ private void PauseRot() { _rotPausedUntil = DateTime.Now.AddSeconds(30); }
+ private string Cc(string key) => "lvt-card lx-" + key + (_info == key ? " lx-open" : "");
+
+ private static string HwTag(LiveRepeatInfo rp)
+ {
+ if (rp.HwText == null) return string.Empty;
+ var p = rp.HwText.Split(new[] { ": " }, StringSplitOptions.None);
+ return p.Length > 1 ? p[0] + " \u00B7 " + p[1].Split(' ')[0] : (rp.HwName ?? string.Empty);
+ }
+
+ // Axis maximum: 4 equal steps of a round size, sized to today's tallest bar.
+ // The reference line only counts up to 1.3 times today's tallest bar, so one big day cannot flatten today.
+ private static int NiceAxis(int todayMax, int refMax)
+ {
+ double basis = todayMax > 0 ? Math.Max(todayMax, Math.Min(refMax, todayMax * 1.3)) : refMax;
+ var want = Math.Max(20.0, basis * 1.10);
+ foreach (var s in new[] { 1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 80, 100, 120, 150, 200, 250, 300, 400, 500, 600, 800, 1000, 1500, 2000 })
+ if (s * 4 >= want) return s * 4;
+ return (int)Math.Ceiling(want / 4000.0) * 4000;
+ }
+
+ private static string RateKind(double rate, double usual) => usual <= 0 ? "n" : rate >= usual ? "g" : rate >= 0.9 * usual ? "a" : "r";
+ private static string DayKind(double ratio) => ratio >= 0.9 ? "g" : ratio >= 0.5 ? "a" : "r";
+ private static string SignedPct(double cur, double prev)
+ {
+ var d = prev > 0 ? (cur - prev) / prev * 100.0 : 0;
+ return (d >= 0 ? "+" : "") + d.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "%";
+ }
+
+ private string InfoHtml(string key)
+ {
+ string t; string[] l;
+ switch (key)
+ {
+ case "out":
+ t = "Output per hour";
+ l = new[] { "Finished harnesses counted in each hour of this shift. The percent under an hour is its share of the shift.", "The orange dashed line is the same hour on the reference day, the last day this shift really produced. A triangle at the top means that hour was above the scale." };
+ break;
+ case "fam":
+ t = "Output split";
+ l = new[] { "Units finished this shift, split by " + _dim.ToLowerInvariant() + ". Pass % is passed tests out of all tests for it.", "Click a row to show only that " + _dim.ToLowerInvariant() + ". Change the grouping with the gear." };
+ break;
+ case "shf":
+ t = "Shift comparison";
+ l = new[] { "This shift so far against the three previous shifts that ran. Shifts with under 20 units are skipped.", "Usual is the average units per hour of those shifts, shown as the black tick. Green is at or above usual, amber up to 10% below, red 10% or more below." };
+ break;
+ case "day":
+ t = "Last 3 days";
+ l = new[] { "Total of each day against the usual for the same weekday over the last 4 weeks. Today is compared up to the same time of day.", "Green is 90% of usual or more, amber 50 to 90%, red under 50%. Usually off means that weekday normally has no production.", "The circles are Morning, Afternoon and Night. Amber means that shift is under " + _lowPct + "% of its usual, grey means it does not normally run that day." };
+ break;
+ case "def":
+ t = "Top defects";
+ l = new[] { "The most frequent defect types this shift, with how many times each was cleared and its share of all defects. Each bar is sized against the biggest one.", "The repeat symbol marks the same pair failing again and again, with how many times. The small tag is the hardware spot and how many objects or partners it touches: check the hardware there." };
+ break;
+ case "inv":
+ t = "Inversions and Bad End";
+ l = new[] { "Inversion, Possible and Bad End defects this shift, split by " + _dim.ToLowerInvariant() + ". The three numbers at the top are the totals in the same order." };
+ break;
+ case "att":
+ t = "Needs attention";
+ l = new[] { "Things worth a look now: a shift or line producing far less than usual, or output well above or below the same hours on the reference day." };
+ break;
+ case "qty":
+ t = "Defects by type";
+ l = new[] { "How many defects of each type were cleared this shift, and their share of the total." };
+ break;
+ case "qln":
+ t = "Defects by line";
+ l = new[] { "Defects per production line this shift. Each bar is sized against the line with the most defects." };
+ break;
+ case "qwt":
+ t = "Waiting now";
+ l = new[] { "Tests that failed and have not passed again yet, with how long each one has been waiting." };
+ break;
+ case "qcl":
+ t = "Latest cleared defects";
+ l = new[] { "The newest defects that were cleared, with how long the repair took." };
+ break;
+ case "qat":
+ t = "Quality attention";
+ l = new[] { "Quality points that need a look now." };
+ break;
+ default:
+ t = "About this card";
+ l = new string[0];
+ break;
+ }
+ return "<b>" + t + "</b>" + string.Concat(l.Select(x => "<p>" + x + "</p>"));
+ }
 
 // Customer / project / family filter.
 private bool Match(string? bank)
@@ -859,9 +1656,9 @@ _optProjects = parsed.Where(p => _fltCustomer == "ALL" || p.Customer.Equals(_flt
 _optFamilies = parsed.Where(p => (_fltCustomer == "ALL" || p.Customer.Equals(_fltCustomer, StringComparison.OrdinalIgnoreCase))
 && (_fltProject == "ALL" || p.Project.Equals(_fltProject, StringComparison.OrdinalIgnoreCase)))
 .Select(p => p.Family).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x).ToList();
-if (_fltCustomer != "ALL" && !_optCustomers.Contains(_fltCustomer, StringComparer.OrdinalIgnoreCase)) _fltCustomer = "ALL";
-if (_fltProject != "ALL" && !_optProjects.Contains(_fltProject, StringComparer.OrdinalIgnoreCase)) _fltProject = "ALL";
-if (_fltFamily != "ALL" && !_optFamilies.Contains(_fltFamily, StringComparer.OrdinalIgnoreCase)) _fltFamily = "ALL";
+if (_fltCustomer != "ALL" && !_optCustomers.Contains(_fltCustomer, StringComparer.OrdinalIgnoreCase)) _optCustomers.Add(_fltCustomer);
+if (_fltProject != "ALL" && !_optProjects.Contains(_fltProject, StringComparer.OrdinalIgnoreCase)) _optProjects.Add(_fltProject);
+if (_fltFamily != "ALL" && !_optFamilies.Contains(_fltFamily, StringComparer.OrdinalIgnoreCase)) _optFamilies.Add(_fltFamily);
 }
 
 private void Refilter()
@@ -893,16 +1690,13 @@ private void ComputeTiles(List<LiveProductionRow> scopeRows, LiveDayAgg agg, Lis
 {
 var groups = scopeRows.GroupBy(r => DimKey(r.Bank)).ToList();
 // Live pass rate per group: tests are bucketed per bank, so map each bank to the same dimension.
-var okBy = new Dictionary<(string C, string P, string F), long>();
 var nokBy = new Dictionary<(string C, string P, string F), long>();
-foreach (var kv in agg.OkTestsByBankHour)
-{ if (!Match(kv.Key)) continue; var d = DimKey(kv.Key); for (var h = 0; h < 24; h++) if (hours.Contains(h)) okBy[d] = okBy.GetValueOrDefault(d) + kv.Value[h]; }
-foreach (var kv in agg.NokTestsByBankHour)
+ foreach (var kv in agg.NokTestsByBankHour)
 { if (!Match(kv.Key)) continue; var d = DimKey(kv.Key); for (var h = 0; h < 24; h++) if (hours.Contains(h)) nokBy[d] = nokBy.GetValueOrDefault(d) + kv.Value[h]; }
 _tiles = groups.Select(g =>
 {
 var qty = g.Sum(r => r.TotalQty);
-var ok = okBy.GetValueOrDefault(g.Key); var nok = nokBy.GetValueOrDefault(g.Key);
+long ok = qty; var nok = nokBy.GetValueOrDefault(g.Key);
 var tests = ok + nok;
 var pass = tests > 0 ? 100.0 * ok / tests : (double?)null;
 var share = scopeQty > 0 ? 100.0 * qty / scopeQty : 0;
@@ -917,21 +1711,9 @@ _tilesSub = $"{_tiles.Count} {_dim.ToLowerInvariant()}{(_tiles.Count == 1 ? "" :
 }
 
 // This shift vs the two previous shifts, crossing midnight into yesterday when needed.
-private void ComputeShiftCompare(List<LiveProductionRow> rows, (int Start, int End)[] windows, DateTime now, int shiftIx)
+private void ComputeShiftCompare(List<LiveProductionRow> rows, (int Start, int End)[] windows, DateTime now, int shiftIx, int thisShiftQty)
 {
-var qtyByOcc = new Dictionary<(int W, DateTime Start), int>();
-foreach (var r in rows)
-{
-for (var i = 0; i < 3; i++)
-{
-var w = windows[i];
-if (!InWindow(r.Hour, w.Start, w.End)) continue;
-var sd = (w.Start > w.End && r.Hour < w.End) ? r.Date.Date.AddDays(-1) : r.Date.Date;
-var key = (i, sd.AddHours(w.Start));
-qtyByOcc[key] = qtyByOcc.GetValueOrDefault(key) + r.TotalQty;
-break;
-}
-}
+var hb = BuildHb(rows);
 var w0 = windows[shiftIx];
 var start0 = (w0.Start > w0.End && now.Hour < w0.End) ? now.Date.AddDays(-1).AddHours(w0.Start) : now.Date.AddHours(w0.Start);
 var names = new[] { "This shift so far", "Previous shift", "Shift before that" };
@@ -943,7 +1725,7 @@ for (var k = 0; k < 3; k++)
 var wi = ((shiftIx - k) % 3 + 3) % 3;
 var w = windows[wi];
 if (k > 0) startK = startK.AddHours(-ShiftLength(w));
-var q = qtyByOcc.GetValueOrDefault((wi, startK));
+var q = k == 0 ? thisShiftQty : (int)Math.Round(OccQty(hb, wi, startK)); // lv-same46: same number as the Output card
 maxQ = Math.Max(maxQ, q);
 var dayTag = startK.Date < now.Date ? ", yesterday" : "";
 string rate;
@@ -953,7 +1735,7 @@ var elapsed = Math.Max(0, (now - startK).TotalHours);
 rate = elapsed > 0.25 ? ((int)Math.Round(q / elapsed)).ToString("N0") + "/hr" : "starting";
 }
 else rate = ((int)Math.Round(q / (double)ShiftLength(w))).ToString("N0") + "/hr avg";
-tmp.Add((names[k], $"Shift {wi + 1}{dayTag} \u00B7 {ShiftHoursLabel(w)}", q, rate, k == 0));
+tmp.Add((names[k], ShiftName(wi) + dayTag + " \u00B7 " + ShiftInfo.Hours(w.Start, w.End), q, rate, k == 0));
 }
 _shifts = tmp.Select(t => new ShiftRow(t.Name, t.Hours, t.Qty, t.Rate, t.Leader, 100.0 * t.Qty / maxQ)).ToList();
 }
@@ -1011,7 +1793,7 @@ if (qtyPrevSameHours > 0 && scopeQty > 0)
 var up = scopeQty >= qtyPrevSameHours;
 var best = dayRows.Where(r => hours.Contains(r.Hour)).GroupBy(r => r.Hour).Select(g => (h: g.Key, q: g.Sum(r => r.TotalQty))).OrderByDescending(x => x.q).FirstOrDefault();
 _attention.Add(new AttRow(up ? "#10B981" : "#F59E0B",
-$"Output {Math.Abs((scopeQty - qtyPrevSameHours) / (double)qtyPrevSameHours * 100):0}% {(up ? "above" : "below")} yesterday, same hours",
+$"Output {Math.Abs((scopeQty - qtyPrevSameHours) / (double)qtyPrevSameHours * 100):0}% {(up ? "above" : "below")} {_refShort}, same hours",
 best.q > 0 ? $"best hour: {best.h:00}h with {best.q.ToString("N0")}" : string.Empty));
 }
 }
@@ -1025,83 +1807,130 @@ return "Electrical Test - " + (string.IsNullOrWhiteSpace(line) ? "L1" : line);
 private string _svg = string.Empty;
 
 private void BuildBars(List<(string Label, int Qty, int Prev, bool IsCurrent)> pts, int scopeQty)
-{
-var sb = new System.Text.StringBuilder();
-if (pts.Count == 0) { _svg = string.Empty; return; }
-static string N(double d) => d.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
-const double cw = 760, ch = 260, pl = 36, pb = 40, pt = 14;
-var max = Math.Max(100, pts.Max(p => Math.Max(p.Qty, p.Prev)));
-max = (int)(Math.Ceiling(max * 1.1 / 50.0) * 50);
-for (var i = 0; i <= 4; i++)
-{
-var gv = max * i / 4;
-var y = ch - pb - (ch - pb - pt) * gv / max;
-sb.Append($"<line x1=\"{N(pl)}\" x2=\"{N(cw - 6)}\" y1=\"{N(y)}\" y2=\"{N(y)}\" style=\"stroke:var(--brd)\" stroke-width=\"1\" />");
-sb.Append($"<text x=\"{N(pl - 8)}\" y=\"{N(y + 3)}\" text-anchor=\"end\" class=\"lvt-ax\">{gv.ToString("N0")}</text>");
-}
-var bw = (cw - pl - 10) / pts.Count;
-var linePts = new List<string>();
-var dots = new List<(double X, double Y)>();
-for (var i = 0; i < pts.Count; i++)
-{
-var p = pts[i];
-var x = pl + i * bw + bw * .22;
-var bh = (ch - pb - pt) * p.Qty / max;
-var y = ch - pb - bh;
-var cx = x + bw * .28;
-sb.Append($"<rect x=\"{N(x)}\" y=\"{N(y)}\" width=\"{N(bw * .56)}\" height=\"{N(Math.Max(bh, 0))}\" rx=\"7\" fill=\"url(#{(p.IsCurrent ? "lvbg2" : "lvbg")})\" />");
-sb.Append($"<text x=\"{N(cx)}\" y=\"{N(y - 6)}\" text-anchor=\"middle\" class=\"lvt-bv\">{p.Qty.ToString("N0")}</text>");
-sb.Append($"<text x=\"{N(cx)}\" y=\"238\" text-anchor=\"middle\" class=\"lvt-ax\">{p.Label}</text>");
-if (scopeQty > 0)
-sb.Append($"<text x=\"{N(cx)}\" y=\"252\" text-anchor=\"middle\" class=\"lvt-ap\">{(100.0 * p.Qty / scopeQty):0}%</text>");
-var py = ch - pb - (ch - pb - pt) * p.Prev / max;
-dots.Add((cx, py));
-linePts.Add($"{N(cx)},{N(py)}");
-}
-if (dots.Count > 1)
-{
-sb.Append($"<polyline points=\"{string.Join(' ', linePts)}\" fill=\"none\" stroke=\"#F59E0B\" stroke-width=\"2\" stroke-dasharray=\"5 4\" />");
-foreach (var d in dots)
-sb.Append($"<circle cx=\"{N(d.X)}\" cy=\"{N(d.Y)}\" r=\"3\" style=\"fill:var(--card)\" stroke=\"#F59E0B\" stroke-width=\"2\" />");
-}
-_svg = sb.ToString();
-}
+ {
+ _sparkPts = pts.Select(p => (p.Label, p.Qty)).ToList();
+ _anyAbove = false;
+ if (pts.Count == 0) { _svg = string.Empty; return; }
+ static string N(double d) => d.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+ var max = NiceAxis(pts.Max(p => p.Qty), pts.Max(p => p.Prev));
+ var sb = new System.Text.StringBuilder();
+ for (var i = 0; i <= 4; i++)
+ {
+ var pc = 25.0 * i;
+ sb.Append($"<div class=\"gl\" style=\"bottom: {N(pc)}%;\"></div><span class=\"ax\" style=\"bottom: {N(pc)}%;\">{(max * i / 4).ToString("N0")}</span>");
+ }
+ var n = pts.Count;
+ var linePts = new List<string>();
+ var marks = new System.Text.StringBuilder();
+ for (var i = 0; i < n; i++)
+ {
+ var p = pts[i];
+ var cx = 100.0 * (i + .5) / n;
+ var bh = p.Qty > 0 ? Math.Max(1.0, 100.0 * p.Qty / max) : 0;
+ sb.Append($"<div class=\"lx-cl\" style=\"left: {N(100.0 * i / n)}%; width: {N(100.0 / n)}%;\">");
+ sb.Append($"<div class=\"lx-br{(p.IsCurrent ? " cur" : "")}\" style=\"height: {N(Math.Min(bh, 100))}%;\"></div>");
+ sb.Append($"<span class=\"lx-bv\" style=\"bottom: {N(Math.Min(bh, 100))}%;\">{p.Qty.ToString("N0")}</span>");
+ sb.Append($"<span class=\"lx-hr\">{p.Label}</span>");
+ if (scopeQty > 0) sb.Append($"<span class=\"lx-pc\">{(100.0 * p.Qty / scopeQty):0}%</span>");
+ sb.Append("</div>");
+ var above = p.Prev > max;
+ if (above) _anyAbove = true;
+ var py = above ? 100.0 : 100.0 * p.Prev / max;
+ linePts.Add($"{N(cx)},{N(100 - py)}");
+ marks.Append(above
+ ? $"<span class=\"lx-tri\" style=\"left: {N(cx)}%; bottom: 100%;\"></span>"
+ : $"<span class=\"lx-dt\" style=\"left: {N(cx)}%; bottom: {N(py)}%;\"></span>");
+ }
+ if (n > 1)
+ {
+ sb.Append($"<svg class=\"lx-ln\" viewBox=\"0 0 100 100\" preserveAspectRatio=\"none\"><polyline points=\"{string.Join(' ', linePts)}\" /></svg>");
+ sb.Append(marks);
+ }
+ _svg = sb.ToString();
+ }
 
-private static string BuildFamDonut(List<Tile> tiles)
-{
-var total = tiles.Sum(t => t.Qty);
-if (total <= 0 || tiles.Count == 0) return string.Empty;
-static string N(double d) => d.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
-var sb = new System.Text.StringBuilder();
-const double R = 88, r = 58;
-var a = -90.0;
-foreach (var t in tiles)
-{
-var span = t.Qty * 360.0 / total;
-var a0 = a + .8; var a1 = a + span - .8;
-if (a1 <= a0) { a += span; continue; }
-double Rad(double ang) => ang * Math.PI / 180.0;
-var p1x = 100 + R * Math.Cos(Rad(a0)); var p1y = 100 + R * Math.Sin(Rad(a0));
-var p2x = 100 + R * Math.Cos(Rad(a1)); var p2y = 100 + R * Math.Sin(Rad(a1));
-var p3x = 100 + r * Math.Cos(Rad(a1)); var p3y = 100 + r * Math.Sin(Rad(a1));
-var p4x = 100 + r * Math.Cos(Rad(a0)); var p4y = 100 + r * Math.Sin(Rad(a0));
-var lg = a1 - a0 > 180 ? 1 : 0;
-sb.Append($"<path d=\"M{N(p1x)},{N(p1y)} A{N(R)},{N(R)} 0 {lg} 1 {N(p2x)},{N(p2y)} L{N(p3x)},{N(p3y)} A{N(r)},{N(r)} 0 {lg} 0 {N(p4x)},{N(p4y)}Z\" fill=\"{t.Color}\" />");
-a += span;
-}
-sb.Append($"<text x=\"100\" y=\"104\" text-anchor=\"middle\" class=\"lvt-donutn\">{total.ToString("N0")}</text>");
-sb.Append("<text x=\"100\" y=\"122\" text-anchor=\"middle\" class=\"lvt-ap\">UNITS THIS SHIFT</text>");
-return sb.ToString();
-}
+private sealed class DonutLabel
+ {
+ public double Mid { get; set; }
+ public Tile T { get; set; } = null!;
+ public double Y { get; set; }
+ }
+
+ // Ring with the total in the middle and a leader line from each big slice to a value and % label outside (lv-dl50).
+ // Labels on each side are pushed apart so they never overlap; every family is still in the list below.
+ private static string BuildFamDonut(List<Tile> tiles)
+ {
+ var total = tiles.Sum(t => t.Qty);
+ if (total <= 0 || tiles.Count == 0) return string.Empty;
+ static string N(double d) => d.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+ var big = tiles.Count <= 5;
+ double W = 400, H = big ? 172 : 156, cx = W / 2, cy = H / 2, R = big ? 64 : 54, r = big ? 42 : 35;
+ var sb = new System.Text.StringBuilder();
+ var labs = new List<DonutLabel>();
+ var a = -90.0;
+ double Rad(double ang) => ang * Math.PI / 180.0;
+ foreach (var t in tiles)
+ {
+ var span = t.Qty * 360.0 / total;
+ var a0 = a + .8; var a1 = a + span - .8;
+ if (a1 > a0)
+ {
+ var p1x = cx + R * Math.Cos(Rad(a0)); var p1y = cy + R * Math.Sin(Rad(a0));
+ var p2x = cx + R * Math.Cos(Rad(a1)); var p2y = cy + R * Math.Sin(Rad(a1));
+ var p3x = cx + r * Math.Cos(Rad(a1)); var p3y = cy + r * Math.Sin(Rad(a1));
+ var p4x = cx + r * Math.Cos(Rad(a0)); var p4y = cy + r * Math.Sin(Rad(a0));
+ var lg = a1 - a0 > 180 ? 1 : 0;
+ sb.Append($"<path d=\"M{N(p1x)},{N(p1y)} A{N(R)},{N(R)} 0 {lg} 1 {N(p2x)},{N(p2y)} L{N(p3x)},{N(p3y)} A{N(r)},{N(r)} 0 {lg} 0 {N(p4x)},{N(p4y)}Z\" fill=\"{t.Color}\" />");
+ }
+ labs.Add(new DonutLabel { Mid = a + span / 2, T = t });
+ a += span;
+ }
+ var shown = labs.OrderByDescending(l => l.T.Qty).Take(big ? 8 : 6).ToList();
+ var gap = big ? 29.0 : 27.0;
+ foreach (var side in new[] { 1, -1 })
+ {
+ var group = shown.Where(l => (Math.Cos(Rad(l.Mid)) >= 0) == (side == 1)).ToList();
+ foreach (var l in group) l.Y = cy + (R + 16) * Math.Sin(Rad(l.Mid));
+ group = group.OrderBy(l => l.Y).ToList();
+ for (var pass = 0; pass < 60; pass++)
+ {
+ for (var k = 1; k < group.Count; k++)
+ {
+ var d = group[k].Y - group[k - 1].Y;
+ if (d < gap)
+ {
+ var push = (gap - d) / 2;
+ group[k - 1].Y -= push;
+ group[k].Y += push;
+ }
+ }
+ foreach (var l in group) l.Y = Math.Min(Math.Max(l.Y, 14), H - 14);
+ }
+ foreach (var l in group)
+ {
+ var ang = Rad(l.Mid);
+ var x0 = cx + (R + 2) * Math.Cos(ang); var y0 = cy + (R + 2) * Math.Sin(ang);
+ var xe = cx + (R + 14) * Math.Cos(ang); var ye = cy + (R + 14) * Math.Sin(ang);
+ var lx = cx + side * (R + 36);
+ var anchor = side == 1 ? "start" : "end";
+ sb.Append($"<polyline points=\"{N(x0)},{N(y0)} {N(xe)},{N(ye)} {N(lx - side * 4)},{N(l.Y)}\" fill=\"none\" stroke=\"{l.T.Color}\" stroke-width=\"1.5\" />");
+ sb.Append($"<text x=\"{N(lx)}\" y=\"{N(l.Y + 1)}\" text-anchor=\"{anchor}\" class=\"lvt-dl\">{l.T.Qty.ToString("N0")}</text>");
+ sb.Append($"<text x=\"{N(lx)}\" y=\"{N(l.Y + 14)}\" text-anchor=\"{anchor}\" class=\"lvt-dp\">{(100.0 * l.T.Qty / total).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)}%</text>");
+ }
+ }
+ sb.Append($"<text x=\"{N(cx)}\" y=\"{N(cy + 2)}\" text-anchor=\"middle\" class=\"lvt-donutn\" style=\"font-size: {(big ? 30 : 22)}px;\">{total.ToString("N0")}</text>");
+ sb.Append($"<text x=\"{N(cx)}\" y=\"{N(cy + (big ? 20 : 15))}\" text-anchor=\"middle\" class=\"lvt-ap\" style=\"font-size: {(big ? 9 : 8)}px;\">UNITS THIS SHIFT</text>");
+ return sb.ToString();
+ }
 
 // ---- Quality view ----
 private void ComputeQualityView(LiveSnapshot snap)
 {
 var agg = snap.Today;
 var prevAgg = snap.Yesterday;
-var now = snap.UpdatedAtLocal ?? snap.AggDay.AddHours(12);
-var windows = ShiftWindows();
-var win = windows[CurrentShiftIndex(now)];
+var now = ViewNow(snap.UpdatedAtLocal ?? snap.AggDay.AddHours(12)); // lv-wait52
+ var windows = ShiftWindows();
+ var win = windows[CurrentShiftIndex(now)];
 var hours = Enumerable.Range(0, 24).Where(h => InWindow(h, win.Item1, win.Item2)).ToList();
 
 long ok = 0, nok = 0, clearSum = 0; int defects = 0;
@@ -1109,12 +1938,11 @@ var byType = new Dictionary<int, int>();
 var byLine = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 var okByLine = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
 var nokByLine = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
-foreach (var kv in agg.OkTestsByBankHour)
-{
-if (!Match(kv.Key)) continue;
-var line = LineLabel(kv.Key);
-for (var h = 0; h < 24; h++) if (hours.Contains(h)) { ok += kv.Value[h]; okByLine[line] = okByLine.GetValueOrDefault(line) + kv.Value[h]; }
-}
+foreach (var row in snap.ProductionRows.Where(x => x.Date.Date == snap.AggDay.Date && hours.Contains(x.Hour) && Match(x.Bank)))
+ {
+ var line = LineLabel(row.Bank);
+ ok += row.TotalQty; okByLine[line] = okByLine.GetValueOrDefault(line) + row.TotalQty; // lv-pass51
+ }
 foreach (var kv in agg.NokTestsByBankHour)
 {
 if (!Match(kv.Key)) continue;
@@ -1143,10 +1971,10 @@ double passPrev = 0; int defPrev = 0; long clearPrev = 0;
 if (prevAgg != null)
 {
 long pok = 0, pnok = 0;
-foreach (var kv in prevAgg.OkTestsByBankHour) { if (!Match(kv.Key)) continue; for (var h = 0; h < 24; h++) if (hours.Contains(h)) pok += kv.Value[h]; }
 foreach (var kv in prevAgg.NokTestsByBankHour) { if (!Match(kv.Key)) continue; for (var h = 0; h < 24; h++) if (hours.Contains(h)) pnok += kv.Value[h]; }
-if (pok + pnok > 0) passPrev = 100.0 * pok / (pok + pnok);
-foreach (var kv in prevAgg.ClearTimeSumByBankHour) { if (!Match(kv.Key)) continue; for (var h = 0; h < 24; h++) if (hours.Contains(h)) clearPrev += kv.Value[h]; }
+ pok = snap.ProductionRows.Where(x => x.Date.Date == snap.AggDay.Date.AddDays(-1) && hours.Contains(x.Hour) && Match(x.Bank)).Sum(x => (long)x.TotalQty);
+ if (pok + pnok > 0) passPrev = 100.0 * pok / (pok + pnok);
+ foreach (var kv in prevAgg.ClearTimeSumByBankHour) { if (!Match(kv.Key)) continue; for (var h = 0; h < 24; h++) if (hours.Contains(h)) clearPrev += kv.Value[h]; }
 foreach (var bank in prevAgg.DefectsByBankTypeHour)
 {
 if (!Match(bank.Key)) continue;
@@ -1157,23 +1985,27 @@ for (var h = 0; h < 24; h++) if (hours.Contains(h)) defPrev += tp.Value[h];
 
 // Rework: harnesses whose ticket appears 2+ times, over the days kept by the collector.
 var bcToday = snap.BcDays.LastOrDefault(kv => kv.Key.Date == snap.AggDay).Value;
-var reworked = bcToday?.Count(kv => kv.Value >= 2) ?? 0;
-var tickets = bcToday?.Count ?? 0;
+// A real harness is never tested more than 10 times: BCs seen 11+ times, or shorter than 7 characters, are junk (wrong config) and ignored.
+ var reworked = bcToday?.Count(kv => kv.Value >= 2 && kv.Value <= 10) ?? 0;
+ var tickets = bcToday?.Count(kv => kv.Value <= 10) ?? 0;
 
 var avgClear = defects > 0 ? clearSum / defects : 0;
 var avgPrev = defPrev > 0 ? clearPrev / defPrev : 0;
 var per1000 = tests > 0 ? 1000.0 * defects / tests : 0;
 
 _qKpis = new List<Kpi>
-{
-new("Test pass rate", tests > 0 ? pass.ToString("0.0") + "%" : "-",
-passPrev > 0 ? $"vs {passPrev:0.0}% yesterday" : "no tests in this window",
+ {
+ new("Test pass rate", tests > 0 ? pass.ToString("0.0") + "%" : "-",
+ passPrev > 0 ? $"vs {passPrev:0.0}% yesterday" : (tests > 0 ? "this shift" : "no tests in this window"),
 passPrev > 0 ? DeltaText(pass, passPrev) + " pts" : null, pass < passPrev, tests > 0 && pass >= 97 ? "#059669" : null),
-new("Defects cleared", defects.ToString("N0"), "this shift",
-defPrev > 0 ? (defects - defPrev).ToString("+0;-0;0") + " vs yesterday" : null, defects > defPrev, defects > 0 ? "#B45309" : null),
+new("Failed tests", nok.ToString("N0"), tests > 0 ? $"{(100.0 * nok / tests):0.0}% of {tests.ToString("N0")} tests" : "no tests in this window",
+ passPrev > 0 && tests > 0 ? ((100.0 * nok / tests) - (100 - passPrev)).ToString("+0.0;-0.0;0.0") + " pts vs yesterday" : null,
+ passPrev > 0 && tests > 0 && (100.0 * nok / tests) > (100 - passPrev), nok > 0 ? "#DC2626" : null),
+ new("Defects cleared", defects.ToString("N0"), "this shift",
+ defPrev > 0 ? (defects - defPrev).ToString("+0;-0;0") + " vs yesterday" : null, defects > defPrev, defects > 0 ? "#B45309" : null),
 new("Defects per 1000 tests", tests > 0 ? per1000.ToString("0.0") : "-", "this window", null, false, null),
 new("Reworked harnesses", reworked.ToString("N0"),
-tickets > 0 ? $"{(100.0 * reworked / tickets):0.0}% of tickets, tested 2+ times" : "no tickets yet", null, false, null),
+tickets > 0 ? $"{(100.0 * reworked / tickets):0.0}% of tickets, tested 2 to 10 times" : "no tickets yet", null, false, null),
 new("Avg clear time", defects > 0 ? avgClear + "s" : "-", "per defect",
 avgPrev > 0 && defects > 0 ? DeltaText(avgClear, avgPrev) : null, avgClear > avgPrev, null),
 };

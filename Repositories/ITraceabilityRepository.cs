@@ -2,6 +2,18 @@ using HT_Web.Models.Traceability;
 
 namespace HT_Web.Repositories;
 
+public sealed class TestSummary
+{
+ public int Failed { get; set; }
+ public int Total { get; set; }
+}
+
+public sealed class ReworkSummary
+{
+ public int Reworked { get; set; }
+ public int Harnesses { get; set; }
+}
+
 public interface ITraceabilityRepository
 {
     Task<List<TraceabilityRecord>> GetTraceabilityByFinalLabelAsync(
@@ -49,7 +61,17 @@ public interface ITraceabilityRepository
         DateTime endDate,
         string? siteFilter,
         List<string> allowedSites);
-    Task<List<ProductionRawRecord>> GetProductionDataAsync(
+    Task<TestSummary> GetTestSummaryAsync(
+ string site,
+ DateTime startDate,
+ DateTime endDate,
+ IReadOnlyCollection<string> hostnames);
+ Task<ReworkSummary> GetReworkSummaryAsync(
+ string site,
+ DateTime startDate,
+ DateTime endDate,
+ IReadOnlyCollection<string> hostnames);
+ Task<List<ProductionRawRecord>> GetProductionDataAsync(
         string site,
         DateTime startDate,
         DateTime endDate);

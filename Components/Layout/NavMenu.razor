@@ -232,7 +232,18 @@
         </a>
     }
 
-    @if (AppState.CurrentUser?.CanViewStationHistory == true)
+     @if (AppState.CurrentUser?.CanViewProduction == true)
+ {
+ <a href="/site-errors" @onclick="@(() => NavigateTo("/site-errors"))" @onclick:preventDefault="true" class="mes-nav-item @(IsActive("/site-errors") ? "active" : "")">
+ <div class="mes-icon-tile">
+ <MudIcon Icon="@Icons.Material.Rounded.BugReport" Size="Size.Small" />
+ </div>
+ @if (!IsCollapsed) { <span class="mes-nav-label">Site Errors</span> }
+ <span class="mes-tooltip">Site Errors</span>
+ </a>
+ }
+
+ @if (AppState.CurrentUser?.CanViewStationHistory == true)
     {
         <a href="/station-history" @onclick="@(() => NavigateTo("/station-history"))" @onclick:preventDefault="true" class="mes-nav-item @(IsActive("/station-history") ? "active" : "")">
             <div class="mes-icon-tile">

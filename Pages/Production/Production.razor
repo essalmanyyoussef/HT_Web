@@ -112,7 +112,8 @@
         background: var(--mud-palette-surface);
         transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
-    .kpi-icon-box {
+    @@media (min-width: 960px) { .kpi-row5.mud-grid > .mud-grid-item.mud-grid-item-md-3 { flex-basis: 16.6667%; max-width: 16.6667%; } }
+ .kpi-icon-box {
         width: 44px;
         height: 44px;
         border-radius: 12px;
@@ -234,9 +235,9 @@
                 <MudSelect T="string" Value="_selectedShift" ValueChanged="OnShiftChanged" Label="Shift Filter" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
                            Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Rounded.Schedule">
                     <MudSelectItem T="string" Value="@("ALL")">All Shifts (00h – 23h)</MudSelectItem>
-                    <MudSelectItem T="string" Value="@("S1")">@($"Shift 1 ({_s1Start:00}h – {_s1End:00}h)")</MudSelectItem>
-                    <MudSelectItem T="string" Value="@("S2")">@($"Shift 2 ({_s2Start:00}h – {_s2End:00}h)")</MudSelectItem>
-                    <MudSelectItem T="string" Value="@("S3")">@($"Shift 3 ({_s3Start:00}h – {_s3End:00}h)")</MudSelectItem>
+                    <MudSelectItem T="string" Value="@("S1")">@($"{ShiftInfo.NameOf(_s1Name, _s1Start)} ({_s1Start:00}h – {_s1End:00}h)")</MudSelectItem>
+                    <MudSelectItem T="string" Value="@("S2")">@($"{ShiftInfo.NameOf(_s2Name, _s2Start)} ({_s2Start:00}h – {_s2End:00}h)")</MudSelectItem>
+                    <MudSelectItem T="string" Value="@("S3")">@($"{ShiftInfo.NameOf(_s3Name, _s3Start)} ({_s3Start:00}h – {_s3End:00}h)")</MudSelectItem>
                 </MudSelect>
             </MudItem>
             <MudItem xs="12" sm="6" md="3" Class="d-flex gap-2">
@@ -274,7 +275,22 @@
                 </MudItem>
                 <MudItem xs="6" sm="2">
                     <MudNumericField T="int" Value="_s3End" ValueChanged="@(async v => { _s3End = v; RecomputeDashboard(); await SaveShiftSettingsAsync(); })" Label="Shift 3 End" Min="0" Max="23" Variant="Variant.Outlined" Margin="Margin.Dense" />
-                </MudItem>
+ </MudItem>
+ <MudItem xs="12" sm="4">
+ <MudTextField T="string" Value="_s1Name" ValueChanged="@(async v => { _s1Name = v ?? string.Empty; RecomputeDashboard(); await SaveShiftSettingsAsync(); })" Label="Shift 1 name" Placeholder="@ShiftInfo.DefaultName(_s1Start)" Variant="Variant.Outlined" Margin="Margin.Dense" />
+ </MudItem>
+ <MudItem xs="12" sm="4">
+ <MudTextField T="string" Value="_s2Name" ValueChanged="@(async v => { _s2Name = v ?? string.Empty; RecomputeDashboard(); await SaveShiftSettingsAsync(); })" Label="Shift 2 name" Placeholder="@ShiftInfo.DefaultName(_s2Start)" Variant="Variant.Outlined" Margin="Margin.Dense" />
+ </MudItem>
+ <MudItem xs="12" sm="4">
+ <MudTextField T="string" Value="_s3Name" ValueChanged="@(async v => { _s3Name = v ?? string.Empty; RecomputeDashboard(); await SaveShiftSettingsAsync(); })" Label="Shift 3 name" Placeholder="@ShiftInfo.DefaultName(_s3Start)" Variant="Variant.Outlined" Margin="Margin.Dense" />
+ </MudItem>
+ <MudItem xs="12" sm="4">
+ <MudNumericField T="int" Value="_graceMin" ValueChanged="@(async v => { _graceMin = Math.Clamp(v, 0, 60); await SaveShiftSettingsAsync(); })" Label="Grace after shift end (min)" HelperText="Harnesses finished up to this many minutes after a shift ends count in that shift (live dashboard)" Min="0" Max="60" Variant="Variant.Outlined" Margin="Margin.Dense" />
+ </MudItem>
+ <MudItem xs="12" sm="4">
+ <MudNumericField T="int" Value="_lowPct" ValueChanged="@(async v => { _lowPct = Math.Clamp(v, 1, 90); await SaveShiftSettingsAsync(); })" Label="Low production below (% of usual)" HelperText="Live dashboard flags a shift under this share of its usual output" Min="1" Max="90" Variant="Variant.Outlined" Margin="Margin.Dense" />
+ </MudItem>
             </MudGrid>
         </MudCollapse>
 
@@ -368,7 +384,7 @@
     else if (_hasLoaded)
     {
         <!-- 4. KPI CARDS -->
-        <MudGrid Spacing="3">
+ <MudGrid Spacing="3" Class="kpi-row5">
             <MudItem xs="12" sm="6" md="3">
                 <MudPaper Elevation="0" Class="pa-4 bento-card">
                     <div class="d-flex justify-space-between align-start">
@@ -437,9 +453,59 @@
                     <MudDivider Class="my-2" />
                     <MudText Typo="Typo.caption" Color="Color.Secondary">
                         Hour: <strong>@_peakHourLabel</strong>
-                    </MudText>
-                </MudPaper>
-            </MudItem>
+ </MudText>
+ </MudPaper>
+ </MudItem>
+
+ <MudItem xs="12" sm="6" md="3">
+ <MudPaper Elevation="0" Class="pa-4 bento-card">
+ <div class="d-flex justify-space-between align-start">
+ <div>
+ <MudText Typo="Typo.overline" Color="Color.Secondary">Reworked Harnesses</MudText>
+ <MudText Typo="Typo.h4" Class="font-weight-bold mt-1" Style="color: #8B5CF6;">@(_reworked.HasValue ? _reworked.Value.ToString("N0") : "-")</MudText>
+ </div>
+ <div class="kpi-icon-box" style="background: rgba(139, 92, 246, 0.14); color: #8B5CF6;">
+ <MudIcon Icon="@Icons.Material.Rounded.Autorenew" />
+ </div>
+ </div>
+ <MudDivider Class="my-2" />
+ <MudText Typo="Typo.caption" Color="Color.Secondary">
+ @if (_reworked.HasValue && _reworkBase > 0)
+ {
+ <span><strong>@((100.0 * _reworked.Value / _reworkBase).ToString("0.0"))%</strong> of @_reworkBase.ToString("N0") harnesses, tested 2 to 10 times</span>
+ }
+ else
+ {
+ <span>No harness data for this period</span>
+ }
+ </MudText>
+ </MudPaper>
+ </MudItem>
+
+ <MudItem xs="12" sm="6" md="3">
+ <MudPaper Elevation="0" Class="pa-4 bento-card">
+ <div class="d-flex justify-space-between align-start">
+ <div>
+ <MudText Typo="Typo.overline" Color="Color.Secondary">Failed Tests</MudText>
+ <MudText Typo="Typo.h4" Class="font-weight-bold mt-1" Style="color: #EF4444;">@(_failedTests.HasValue ? _failedTests.Value.ToString("N0") : "-")</MudText>
+ </div>
+ <div class="kpi-icon-box" style="background: rgba(239, 68, 68, 0.14); color: #EF4444;">
+ <MudIcon Icon="@Icons.Material.Rounded.ErrorOutline" />
+ </div>
+ </div>
+ <MudDivider Class="my-2" />
+ <MudText Typo="Typo.caption" Color="Color.Secondary">
+ @if (_failedTests.HasValue && _testsTotal > 0)
+ {
+ <span><strong>@((100.0 * _failedTests.Value / _testsTotal).ToString("0.0"))%</strong> of @_testsTotal.ToString("N0") electrical tests</span>
+ }
+ else
+ {
+ <span>No test data for this period</span>
+ }
+ </MudText>
+ </MudPaper>
+ </MudItem>
         </MudGrid>
 
         <!-- 5. MAIN TREND CHART (BY HOUR / BY DAY) + BREAKDOWN (CUSTOMER / PROJECT / FAMILY) -->
@@ -718,6 +784,8 @@
     private int _s1Start = 6, _s1End = 14;
     private int _s2Start = 14, _s2End = 22;
     private int _s3Start = 22, _s3End = 6;
+ private string _s1Name = "", _s2Name = "", _s3Name = "";
+ private int _graceMin = 30, _lowPct = 25;
 
     private string _selectedCustomer = "ALL";
     private string _selectedProject = "ALL";
@@ -736,6 +804,12 @@
     private int _totalQty = 0;
     private double _avgQtyPerActiveHour = 0;
     private int _activeMachinesCount = 0;
+ private int? _reworked;
+ private int _reworkBase;
+ private string _reworkKey = "";
+ private int _reworkVer;
+ private int? _failedTests;
+ private int _testsTotal;
     private int _peakHourQty = 0;
     private string _peakHourLabel = "-";
 
@@ -931,6 +1005,7 @@
             var end = _endDate ?? DateTime.Today;
 
             _rawRows = await TraceabilityRepository.GetProductionDataAsync(_selectedSite, start, end);
+ _reworkKey = "";
             ResetHierarchyFilters(recompute: false);
             RecomputeDashboard();
             _hasLoaded = true;
@@ -948,7 +1023,39 @@
         }
     }
 
-    private void OnShiftChanged(string shift) { _selectedShift = shift; RecomputeDashboard(); SaveProductionState(); }
+    // Rework follows the page filters through the machines of the selection (one machine runs one family).
+ private async Task RefreshReworkAsync()
+ {
+ var hosts = _filteredRows.Select(r => r.Hostname).Where(h => !string.IsNullOrWhiteSpace(h))
+ .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(h => h, StringComparer.OrdinalIgnoreCase).ToList();
+ var start = (_startDate ?? DateTime.Today).Date;
+ var end = (_endDate ?? DateTime.Today).Date;
+ var key = _selectedSite + "|" + start.ToString("yyyyMMdd") + "|" + end.ToString("yyyyMMdd") + "|" + string.Join(",", hosts);
+ if (key == _reworkKey) return;
+ _reworkKey = key;
+ var ver = ++_reworkVer;
+ _reworked = null;
+ _reworkBase = 0;
+ _failedTests = null;
+ _testsTotal = 0;
+ try
+ {
+ var rw = await TraceabilityRepository.GetReworkSummaryAsync(_selectedSite, start, end, hosts);
+ if (ver != _reworkVer) return;
+ _reworked = rw.Reworked;
+ _reworkBase = rw.Harnesses;
+ try
+ {
+ var ts = await TraceabilityRepository.GetTestSummaryAsync(_selectedSite, start, end, hosts);
+ if (ver == _reworkVer) { _failedTests = ts.Failed; _testsTotal = ts.Total; }
+ }
+ catch { }
+ }
+ catch { }
+ await InvokeAsync(StateHasChanged);
+ }
+
+ private void OnShiftChanged(string shift) { _selectedShift = shift; RecomputeDashboard(); SaveProductionState(); }
     private void OnCustomerChanged(string val) { _selectedCustomer = val; _selectedProject = "ALL"; _selectedFamily = "ALL"; _selectedLine = "ALL"; RecomputeDashboard(); SaveProductionState(); }
     private void OnProjectChanged(string val) { _selectedProject = val; _selectedFamily = "ALL"; _selectedLine = "ALL"; RecomputeDashboard(); SaveProductionState(); }
     private void OnFamilyChanged(string val) { _selectedFamily = val; _selectedLine = "ALL"; RecomputeDashboard(); SaveProductionState(); }
@@ -1027,8 +1134,9 @@
         RecomputeTrendChart();
         RecomputeBreakdownChart();
         RecomputeComparison();
-        RecomputeReferencePareto();
-    }
+ RecomputeReferencePareto();
+ _ = RefreshReworkAsync();
+ }
 
     private void BuildTrendDays()
     {
@@ -1168,9 +1276,9 @@
             var grandTotal = hierarchyRows.Sum(r => r.TotalQty);
             var shifts = new[]
             {
-                ("Shift 1", "S1", $"{_s1Start:00}h – {_s1End:00}h"),
-                ("Shift 2", "S2", $"{_s2Start:00}h – {_s2End:00}h"),
-                ("Shift 3", "S3", $"{_s3Start:00}h – {_s3End:00}h")
+                (ShiftInfo.NameOf(_s1Name, _s1Start), "S1", $"{_s1Start:00}h – {_s1End:00}h"),
+                (ShiftInfo.NameOf(_s2Name, _s2Start), "S2", $"{_s2Start:00}h – {_s2End:00}h"),
+                (ShiftInfo.NameOf(_s3Name, _s3Start), "S3", $"{_s3Start:00}h – {_s3End:00}h")
             };
 
             _compareItems = shifts.Select(s =>
@@ -1308,6 +1416,8 @@
                     _s1Start = cfg.S1Start; _s1End = cfg.S1End;
                     _s2Start = cfg.S2Start; _s2End = cfg.S2End;
                     _s3Start = cfg.S3Start; _s3End = cfg.S3End;
+ _s1Name = cfg.S1Name ?? ""; _s2Name = cfg.S2Name ?? ""; _s3Name = cfg.S3Name ?? "";
+ _graceMin = Math.Clamp(cfg.GraceMinutes, 0, 60); _lowPct = Math.Clamp(cfg.LowPercent, 1, 90);
                 }
             }
         }
@@ -1322,7 +1432,9 @@
             {
                 S1Start = _s1Start, S1End = _s1End,
                 S2Start = _s2Start, S2End = _s2End,
-                S3Start = _s3Start, S3End = _s3End
+                S3Start = _s3Start, S3End = _s3End,
+ S1Name = _s1Name, S2Name = _s2Name, S3Name = _s3Name,
+ GraceMinutes = _graceMin, LowPercent = _lowPct
             };
             var json = JsonSerializer.Serialize(cfg);
             await JS.InvokeVoidAsync("localStorage.setItem", "ht_shifts_default", json);

@@ -1,0 +1,669 @@
+@page "/site-errors"
+@implements IDisposable
+
+@using System.Text
+@using System.Globalization
+@using MudBlazor
+@using Microsoft.JSInterop
+@using HT_Web.Models.Traceability
+@using HT_Web.Repositories
+@using HT_Web.Services.State
+@using HT_Web.Components.Shared
+
+@inject ISiteErrorsRepository SiteErrorsRepository
+@inject ApplicationState AppState
+@inject ISnackbar Snackbar
+@inject IJSRuntime JS
+
+<PageTitle>Site Errors Statistics - SEWS-E Harness Traceability System</PageTitle>
+
+<style>
+.se-hero { background: linear-gradient(135deg, #1F0707 0%, #450A0A 45%, #7F1D1D 75%, #B91C1C 100%); border-radius: 16px; color: #FFFFFF; }
+.se-card { border-radius: 16px; border: 1px solid var(--mud-palette-divider); background: var(--mud-palette-surface); }
+.se-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
+@@media (max-width: 1100px) { .se-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.se-kpi { padding: 16px; }
+.se-kpi .l { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--mud-palette-text-secondary); }
+.se-kpi .v { font-size: 2rem; font-weight: 700; line-height: 1.2; margin-top: 2px; }
+.se-kpi .s { font-size: .78rem; color: var(--mud-palette-text-secondary); margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--mud-palette-divider); }
+.se-toggle { display: inline-flex; gap: 3px; padding: 3px; border-radius: 10px; background: rgba(15, 23, 42, 0.05); border: 1px solid var(--mud-palette-divider); }
+.se-tbl { width: 100%; border-collapse: collapse; font-size: .8rem; }
+.se-tbl th { text-align: left; padding: 7px 8px; font-weight: 600; white-space: nowrap; border-bottom: 2px solid #DC2626; background: rgba(127, 29, 29, 0.05); }
+.se-tbl th.n, .se-tbl td.n { text-align: right; }
+.se-tbl th.srt { cursor: pointer; user-select: none; }
+.se-tbl td { padding: 6px 8px; border-bottom: 1px dashed rgba(148, 163, 184, 0.35); vertical-align: middle; }
+.se-tbl tr:hover td { background: rgba(220, 38, 38, 0.06); }
+.se-rk { display: inline-block; min-width: 24px; text-align: center; font-weight: 700; color: var(--mud-palette-text-secondary); }
+.se-chip { display: inline-block; border-radius: 99px; padding: 1px 9px; font-size: .72rem; font-weight: 600; white-space: nowrap; }
+.se-loc { font-weight: 600; word-break: break-word; }
+.se-bar { height: 6px; border-radius: 99px; background: rgba(148, 163, 184, 0.25); margin-top: 4px; overflow: hidden; }
+.se-bar > div { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #B91C1C, #EF4444); }
+.se-bar.t > div { background: linear-gradient(90deg, #7F1D1D, #F87171); }
+.se-scroll { max-height: 460px; overflow: auto; }
+.se-note { font-size: .78rem; color: var(--mud-palette-text-secondary); }
+.se-plants { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 12px; }
+.se-plants button { border: 1px solid var(--mud-palette-divider); background: var(--mud-palette-surface); border-radius: 12px; padding: 8px 16px; font-weight: 600; cursor: pointer; }
+.se-plants button:hover { border-color: var(--mud-palette-primary); }
+.se-leg { display: flex; flex-direction: column; gap: 5px; font-size: .8rem; min-width: 230px; }
+.se-leg > div { display: flex; align-items: center; gap: 8px; }
+.se-leg i { width: 10px; height: 10px; border-radius: 3px; flex: 0 0 auto; }
+.se-leg span { flex: 1; }
+</style>
+
+<MudStack Spacing="4">
+<MudPaper Elevation="2" Class="pa-5 se-hero">
+<div class="d-flex flex-wrap justify-space-between align-center gap-3">
+<div>
+<div class="d-flex align-center gap-2 mb-1">
+<MudIcon Icon="@Icons.Material.Rounded.ReportProblem" Style="color: #FCA5A5;" />
+<MudText Typo="Typo.overline" Style="color: #FCA5A5; letter-spacing: 0.08em;">
+ET MACHINES DEFECT ANALYSIS
+</MudText>
+</div>
+<MudText Typo="Typo.h5" Class="font-weight-bold" Style="color: #FFFFFF;">
+Site Errors Statistics
+</MudText>
+<MudText Typo="Typo.body2" Style="color: #CBD5E1;">
+See which defects happen most in a plant: top defects by count and by repair time, and a breakdown by station, project, family and line.
+</MudText>
+</div>
+<div class="d-flex flex-wrap align-center gap-2">
+@foreach (var pr in new[] { ("TODAY", "Today"), ("YEST", "Yesterday"), ("LAST_7", "Last 7 Days"), ("LAST_30", "Last 30 Days"), ("THIS_MONTH", "This Month") })
+{
+var key = pr.Item1;
+<MudButton Size="Size.Small" Variant="@(_preset == key ? Variant.Filled : Variant.Outlined)"
+Color="Color.Error" Disabled="@string.IsNullOrWhiteSpace(_selectedSite)"
+OnClick="@(() => ApplyPresetAsync(key))">@pr.Item2</MudButton>
+}
+</div>
+</div>
+</MudPaper>
+
+@if (AppState.CurrentUser != null && !AppState.CurrentUser.CanViewProduction)
+{
+<MudAlert Severity="Severity.Warning" Variant="Variant.Outlined" Class="rounded-xl">Your account cannot view production pages. Ask an administrator if you need access.</MudAlert>
+}
+else
+{
+<MudPaper Elevation="0" Class="pa-4 se-card">
+<MudGrid Spacing="2" AlignItems="Center">
+<MudItem xs="12">
+<PlantPicker Sites="@AvailableSites" Value="@_selectedSite" ValueChanged="OnSiteChangedAsync" />
+</MudItem>
+<MudItem xs="6" sm="4" md="2">
+<MudDatePicker Label="Start Date" Date="_startDate" DateChanged="OnStartChanged" Variant="Variant.Outlined" Margin="Margin.Dense" DateFormat="dd/MM/yyyy" />
+</MudItem>
+<MudItem xs="6" sm="4" md="2">
+<MudDatePicker Label="End Date" Date="_endDate" DateChanged="OnEndChanged" Variant="Variant.Outlined" Margin="Margin.Dense" DateFormat="dd/MM/yyyy" />
+</MudItem>
+<MudItem xs="12" sm="4" md="3">
+<MudButton Variant="Variant.Filled" Color="Color.Error" FullWidth="true"
+StartIcon="@Icons.Material.Rounded.Refresh" OnClick="LoadAsync"
+Disabled="@(_isLoading || string.IsNullOrWhiteSpace(_selectedSite))">
+@(_isLoading ? "Loading..." : "Refresh")
+</MudButton>
+</MudItem>
+<MudItem xs="12" sm="12" md="5" Class="d-flex justify-end">
+<MudButton Variant="Variant.Outlined" Color="Color.Secondary" StartIcon="@Icons.Material.Rounded.Download"
+OnClick="ExportCsvAsync" Disabled="@(!_hasLoaded || _f.Count == 0)">Export CSV</MudButton>
+</MudItem>
+</MudGrid>
+
+@if (_hasLoaded && _rows.Count > 0)
+{
+<MudDivider Class="my-3" />
+<div class="d-flex align-center gap-1 mb-2">
+<MudIcon Icon="@Icons.Material.Rounded.AccountTree" Size="Size.Small" Color="Color.Error" />
+<MudText Typo="Typo.caption" Color="Color.Error" Class="font-weight-bold">Filter by Customer, Project, Family, Line, Station and Defect Type</MudText>
+<MudSpacer />
+@if (FiltersActive)
+{
+<MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Secondary" OnClick="ResetFilters">Reset Filters</MudButton>
+}
+</div>
+<MudGrid Spacing="2">
+<MudItem xs="12" sm="6" md="2">
+<MudSelect T="string" Value="_customer" ValueChanged="OnCustomerChanged" Label="Customer" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
+<MudSelectItem T="string" Value="@("ALL")">All Customers (@AvailableCustomers.Count)</MudSelectItem>
+@foreach (var c in AvailableCustomers) { <MudSelectItem T="string" Value="@c">@c</MudSelectItem> }
+</MudSelect>
+</MudItem>
+<MudItem xs="12" sm="6" md="2">
+<MudSelect T="string" Value="_project" ValueChanged="OnProjectChanged" Label="Project" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
+<MudSelectItem T="string" Value="@("ALL")">All Projects (@AvailableProjects.Count)</MudSelectItem>
+@foreach (var p in AvailableProjects) { <MudSelectItem T="string" Value="@p">@p</MudSelectItem> }
+</MudSelect>
+</MudItem>
+<MudItem xs="12" sm="6" md="2">
+<MudSelect T="string" Value="_family" ValueChanged="OnFamilyChanged" Label="Family" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
+<MudSelectItem T="string" Value="@("ALL")">All Families (@AvailableFamilies.Count)</MudSelectItem>
+@foreach (var f in AvailableFamilies) { <MudSelectItem T="string" Value="@f">@f</MudSelectItem> }
+</MudSelect>
+</MudItem>
+<MudItem xs="12" sm="6" md="2">
+<MudSelect T="string" Value="_line" ValueChanged="OnLineChanged" Label="Line" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
+<MudSelectItem T="string" Value="@("ALL")">All Lines (@AvailableLines.Count)</MudSelectItem>
+@foreach (var l in AvailableLines) { <MudSelectItem T="string" Value="@l">@l</MudSelectItem> }
+</MudSelect>
+</MudItem>
+<MudItem xs="12" sm="6" md="2">
+<MudSelect T="string" Value="_station" ValueChanged="OnStationChanged" Label="Station" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
+<MudSelectItem T="string" Value="@("ALL")">All Stations (@AvailableStations.Count)</MudSelectItem>
+@foreach (var s in AvailableStations) { <MudSelectItem T="string" Value="@s">@s</MudSelectItem> }
+</MudSelect>
+</MudItem>
+<MudItem xs="12" sm="6" md="2">
+<MudSelect T="string" Value="_type" ValueChanged="OnTypeChanged" Label="Defect Type" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
+<MudSelectItem T="string" Value="@("ALL")">All Types (@AvailableTypes.Count)</MudSelectItem>
+@foreach (var t in AvailableTypes) { <MudSelectItem T="string" Value="@t.ToString(CultureInfo.InvariantCulture)">@ErrorTypes.Name(t)</MudSelectItem> }
+</MudSelect>
+</MudItem>
+</MudGrid>
+}
+</MudPaper>
+
+@if (!string.IsNullOrWhiteSpace(_errorMessage))
+{
+<MudAlert Severity="Severity.Warning" Variant="Variant.Outlined" Class="rounded-xl">@_errorMessage</MudAlert>
+}
+
+@if (_isLoading)
+{
+<MudPaper Elevation="0" Class="pa-8 se-card text-center">
+<MudProgressCircular Color="Color.Error" Indeterminate="true" Size="Size.Medium" Class="mb-3" />
+<MudText Typo="Typo.subtitle1" Class="font-weight-bold">Loading defects for @(PlantNames.Display(_selectedSite))...</MudText>
+</MudPaper>
+}
+else if (string.IsNullOrWhiteSpace(_selectedSite))
+{
+<MudPaper Elevation="0" Class="pa-8 se-card text-center">
+<MudIcon Icon="@Icons.Material.Rounded.Factory" Size="Size.Large" />
+<MudText Typo="Typo.h6" Class="font-weight-bold mt-2">Choose a plant to begin</MudText>
+<MudText Typo="Typo.body2" Color="Color.Secondary">Tap one of your plants below, or use the plant list above.</MudText>
+<div class="se-plants">
+@foreach (var site in AvailableSites)
+{
+var siteName = site;
+<button type="button" @onclick="@(() => OnSiteChangedAsync(siteName))"><PlantName Value="@siteName" /></button>
+}
+</div>
+</MudPaper>
+}
+else if (_hasLoaded && _rows.Count == 0)
+{
+<MudPaper Elevation="0" Class="pa-8 se-card text-center">
+<MudText Typo="Typo.subtitle1" Class="font-weight-bold">No defects found</MudText>
+<MudText Typo="Typo.body2" Color="Color.Secondary">Nothing was recorded for this plant in the selected dates.</MudText>
+</MudPaper>
+}
+else if (_hasLoaded)
+{
+@if (_f.Count == 0)
+{
+<MudPaper Elevation="0" Class="pa-8 se-card text-center">
+<MudText Typo="Typo.subtitle1" Class="font-weight-bold">No defects match these filters</MudText>
+<MudButton Variant="Variant.Text" Color="Color.Error" OnClick="ResetFilters">Reset Filters</MudButton>
+</MudPaper>
+}
+else
+{
+<div class="se-kpis">
+<MudPaper Elevation="0" Class="se-card se-kpi">
+<div class="l">Total Defects</div>
+<div class="v">@_totalQty.ToString("N0")</div>
+<div class="s">@_days.Count day@(_days.Count == 1 ? "" : "s") with defects</div>
+</MudPaper>
+<MudPaper Elevation="0" Class="se-card se-kpi">
+<div class="l">Total TimeU</div>
+<div class="v" style="color: #B91C1C; font-size: 1.5rem;" title="@(_totalTime.ToString("N0")) seconds">@DisplayFormat.Duration(_totalTime)</div>
+<div class="s">Avg <b>@DisplayFormat.Duration(_totalQty > 0 ? (double)_totalTime / _totalQty : 0)</b> per defect</div>
+</MudPaper>
+<MudPaper Elevation="0" Class="se-card se-kpi">
+<div class="l">Stations With Defects</div>
+<div class="v" style="color: #0D9488;">@_stationCount.ToString("N0")</div>
+<div class="s">Worst: <b>@(_stationBuckets.Count > 0 ? _stationBuckets.OrderByDescending(b => b.Qty).First().Label : "-")</b></div>
+</MudPaper>
+<MudPaper Elevation="0" Class="se-card se-kpi">
+<div class="l">Different Defects</div>
+<div class="v" style="color: #D97706;">@_defectCount.ToString("N0")</div>
+<div class="s">Same type and place counted once</div>
+</MudPaper>
+<MudPaper Elevation="0" Class="se-card se-kpi">
+<div class="l">Most Common Type</div>
+<div class="v" style="font-size: 1.4rem; color: #B91C1C;">@(_typeItems.Count > 0 ? ErrorTypes.Name(_typeItems[0].Code) : "-")</div>
+<div class="s">@(_typeItems.Count > 0 ? $"{_typeItems[0].Qty:N0} defects, {Pct(_typeItems[0].Qty, _totalQty)}" : "")</div>
+</MudPaper>
+</div>
+
+<MudPaper Elevation="0" Class="pa-4 se-card">
+<div class="d-flex flex-wrap justify-space-between align-center mb-2 gap-2">
+<div>
+<MudText Typo="Typo.subtitle1" Class="font-weight-bold">Top Defects</MudText>
+<MudText Typo="Typo.caption" Color="Color.Secondary">Each type and place is counted on its own, names are not merged. Pick how to rank them.</MudText>
+</div>
+<div class="d-flex flex-wrap gap-2">
+<div class="se-toggle">
+<MudButton Size="Size.Small" Variant="@(_rank == "QTY" ? Variant.Filled : Variant.Text)" Color="Color.Error" OnClick="@(() => SetRank("QTY"))">By Quantity</MudButton>
+<MudButton Size="Size.Small" Variant="@(_rank == "TIME" ? Variant.Filled : Variant.Text)" Color="Color.Error" OnClick="@(() => SetRank("TIME"))">By TimeU</MudButton>
+</div>
+<div class="se-toggle">
+@foreach (var n in new[] { 10, 15, 25 })
+{
+var nn = n;
+<MudButton Size="Size.Small" Variant="@(_topN == nn ? Variant.Filled : Variant.Text)" Color="Color.Error" OnClick="@(() => SetTopN(nn))">Top @nn</MudButton>
+}
+</div>
+</div>
+</div>
+<div class="se-scroll">
+<table class="se-tbl">
+<thead><tr><th>#</th><th>Defect</th><th class="n">Qty</th><th class="n">TimeU</th><th>Station</th></tr></thead>
+<tbody>
+@for (var i = 0; i < _top.Count; i++)
+{
+var d = _top[i];
+<tr>
+<td><span class="se-rk">@(i + 1)</span></td>
+<td>
+<span class="se-chip" style="@SeChip">@ErrorTypes.Name(d.Type)</span>
+<div class="se-loc">@d.Location</div>
+<div class="se-bar @(_rank == "TIME" ? "t" : "")"><div style="width: @(Bar(Metric(d), Metric(_top[0])))%;"></div></div>
+</td>
+<td class="n">@if (_rank == "QTY") { <b>@d.Qty.ToString("N0")</b> } else { @d.Qty.ToString("N0") }<div class="se-note">@Pct(d.Qty, _totalQty)</div></td>
+<td class="n" title="@(d.Time.ToString("N0")) seconds">@if (_rank == "TIME") { <b>@DisplayFormat.Duration(d.Time)</b> } else { @DisplayFormat.Duration(d.Time) }<div class="se-note">@Pct(d.Time, _totalTime)</div></td>
+<td>@d.TopStation</td>
+</tr>
+}
+</tbody>
+</table>
+</div>
+</MudPaper>
+
+<MudPaper Elevation="0" Class="pa-4 se-card">
+<div class="d-flex flex-wrap justify-space-between align-center mb-2 gap-2">
+<div>
+<MudText Typo="Typo.subtitle1" Class="font-weight-bold">Defects Breakdown</MudText>
+<MudText Typo="Typo.caption" Color="Color.Secondary">Pick what to compare: types, lines, stations (top 10) or the daily trend.</MudText>
+</div>
+<div class="se-toggle">
+<MudButton Size="Size.Small" Variant="@(_breakdown == "TYPE" ? Variant.Filled : Variant.Text)" Color="Color.Error" OnClick="@(() => SetBreakdown("TYPE"))">By Type</MudButton>
+<MudButton Size="Size.Small" Variant="@(_breakdown == "LINE" ? Variant.Filled : Variant.Text)" Color="Color.Error" OnClick="@(() => SetBreakdown("LINE"))">By Line</MudButton>
+<MudButton Size="Size.Small" Variant="@(_breakdown == "STATION" ? Variant.Filled : Variant.Text)" Color="Color.Error" OnClick="@(() => SetBreakdown("STATION"))">By Station</MudButton>
+<MudButton Size="Size.Small" Variant="@(_breakdown == "DAY" ? Variant.Filled : Variant.Text)" Color="Color.Error" OnClick="@(() => SetBreakdown("DAY"))">Per Day</MudButton>
+</div>
+</div>
+@if (_breakdown == "TYPE")
+{
+<div class="d-flex flex-wrap align-center justify-center gap-4 mt-2">
+<HT_Web.Components.Shared.DonutChart Labels="@_typeLabels" Values="@_typeValues" Colors="@_typeColors" />
+<div class="se-leg">
+@for (var i = 0; i < _typeItems.Count; i++)
+{
+var t = _typeItems[i];
+<div><i style="background: @SePalette[i % SePalette.Length];"></i><span>@ErrorTypes.Name(t.Code)</span><b>@t.Qty.ToString("N0")</b><small>@Pct(t.Qty, _totalQty)</small></div>
+}
+</div>
+</div>
+}
+else if (_breakdown == "LINE")
+{
+<ValueBars Points="@LinePoints" Colors="@SePalette" ShowStats="false" ShowLegend="false" ShowAverage="false" ShowPercents="true" ShareSuffix="of defects" />
+}
+else if (_breakdown == "STATION")
+{
+<ValueBars Points="@StationPoints" Colors="@SePalette" ShowStats="false" ShowLegend="false" ShowAverage="false" ShowPercents="true" ShareSuffix="of defects" />
+}
+else
+{
+if (_days.Count > 1)
+{
+<ValueBars Points="@DayPoints" Colors="@SePalette" ShowStats="false" ShowLegend="false" ShowPercents="false" LegendLabel="Defects" />
+}
+else
+{
+<MudText Typo="Typo.body2" Color="Color.Secondary" Class="mt-4">Pick more than one day to see the trend.</MudText>
+}
+}
+</MudPaper>
+
+<MudPaper Elevation="0" Class="pa-4 se-card">
+<MudText Typo="Typo.subtitle1" Class="font-weight-bold">All Stations</MudText>
+<MudText Typo="Typo.caption" Color="Color.Secondary">Click a column title to sort.</MudText>
+<div class="se-scroll mt-2">
+<table class="se-tbl">
+<thead>
+<tr>
+<th class="srt" @onclick="@(() => SortStations("NAME"))">Station <span>@SortMark("NAME")</span></th>
+<th>Line</th>
+<th class="n srt" @onclick="@(() => SortStations("QTY"))">Defects <span>@SortMark("QTY")</span></th>
+<th class="n srt" @onclick="@(() => SortStations("TIME"))">TimeU <span>@SortMark("TIME")</span></th>
+<th>Main Type</th>
+<th>Top Defect</th>
+</tr>
+</thead>
+<tbody>
+@foreach (var s in SortedStations)
+{
+<tr>
+<td><b>@s.Label</b></td>
+<td>@s.Sub</td>
+<td class="n"><b>@s.Qty.ToString("N0")</b><div class="se-note">@Pct(s.Qty, _totalQty)</div></td>
+<td class="n" title="@(s.Time.ToString("N0")) seconds">@DisplayFormat.Duration(s.Time)</td>
+<td><span class="se-chip" style="@SeChip">@ErrorTypes.Name(s.TopType)</span></td>
+<td class="se-loc">@s.TopDefect</td>
+</tr>
+}
+</tbody>
+</table>
+</div>
+</MudPaper>
+
+@if (_unmapped.Count > 0)
+{
+<MudPaper Elevation="0" Class="pa-4 se-card">
+<MudText Typo="Typo.subtitle1" Class="font-weight-bold">Unmapped Banks</MudText>
+<MudText Typo="Typo.caption" Color="Color.Secondary">These banks do not follow the customer, project, family and line naming, so they cannot be placed in a project. Their defects are still counted in the totals above.</MudText>
+<div class="se-scroll mt-2">
+<table class="se-tbl">
+<thead><tr><th>Bank</th><th>Stations</th><th class="n">Defects</th><th class="n">TimeU</th></tr></thead>
+<tbody>
+@foreach (var u in _unmapped)
+{
+<tr>
+<td><b>@(string.IsNullOrWhiteSpace(u.Label) ? "(empty)" : u.Label)</b></td>
+<td>@u.Sub</td>
+<td class="n"><b>@u.Qty.ToString("N0")</b></td>
+<td class="n" title="@(u.Time.ToString("N0")) seconds">@DisplayFormat.Duration(u.Time)</td>
+</tr>
+}
+</tbody>
+</table>
+</div>
+</MudPaper>
+}
+}
+}
+}
+</MudStack>
+
+@code {
+private sealed class DefectAgg
+{
+public int Type;
+public string C1 = "";
+public string C2 = "";
+public long Qty;
+public long Time;
+public Dictionary<string, long> Stations = new(StringComparer.Ordinal);
+public string TopStation => Stations.Count == 0 ? "" : Stations.OrderByDescending(x => x.Value).ThenBy(x => x.Key, StringComparer.Ordinal).First().Key;
+public string Location => (C1.Length == 0 && C2.Length == 0) ? "(no location)" : (C1.Length > 0 && C2.Length > 0) ? C1 + " + " + C2 : C1 + C2;
+}
+
+private sealed class Bucket
+{
+public string Label = "";
+public string Sub = "";
+public long Qty;
+public long Time;
+public int TopType;
+public string TopDefect = "";
+}
+
+private sealed record TypeItem(int Code, long Qty, long Time);
+
+private string _selectedSite = string.Empty;
+private DateTime? _startDate = DateTime.Today.AddDays(-6);
+private DateTime? _endDate = DateTime.Today;
+private string _preset = "LAST_7";
+private string _customer = "ALL", _project = "ALL", _family = "ALL", _line = "ALL", _station = "ALL", _type = "ALL";
+private int _topN = 10;
+private string _rank = "QTY";
+private string _breakdown = "TYPE";
+private string _stSort = "QTY";
+private bool _stDesc = true;
+private bool _isLoading;
+private bool _hasLoaded;
+private string? _errorMessage;
+
+private List<SiteErrorRow> _rows = new();
+private List<SiteErrorRow> _f = new();
+private long _totalQty;
+private long _totalTime;
+private int _stationCount;
+private int _defectCount;
+private List<DefectAgg> _top = new();
+private List<TypeItem> _typeItems = new();
+private string[] _typeLabels = Array.Empty<string>();
+private double[] _typeValues = Array.Empty<double>();
+private string[] _typeColors = Array.Empty<string>();
+private List<Bucket> _stationBuckets = new();
+private List<Bucket> _lineBuckets = new();
+private List<Bucket> _unmapped = new();
+private List<(DateTime Day, long Qty)> _days = new();
+
+// Cold red family for this page's bars (defects page: no blue theme). Type colors still come from ErrorTypes.
+private static readonly string[] SePalette =
+{
+"#DC2626", "#7F1D1D", "#EF4444", "#991B1B", "#F87171",
+"#B91C1C", "#FCA5A5", "#E11D48", "#9F1239", "#FB7185"
+};
+
+private List<string> AvailableSites => AppState.CurrentUser?.AccessibleSites ?? new List<string>();
+private bool FiltersActive => _customer != "ALL" || _project != "ALL" || _family != "ALL" || _line != "ALL" || _station != "ALL" || _type != "ALL";
+
+private List<string> AvailableCustomers => _rows.Where(r => r.Mapped).Select(r => r.Customer).Distinct().OrderBy(x => x).ToList();
+private List<string> AvailableProjects => _rows.Where(r => r.Mapped && (_customer == "ALL" || r.Customer == _customer)).Select(r => r.Project).Distinct().OrderBy(x => x).ToList();
+private List<string> AvailableFamilies => _rows.Where(r => r.Mapped && (_customer == "ALL" || r.Customer == _customer) && (_project == "ALL" || r.Project == _project)).Select(r => r.Family).Distinct().OrderBy(x => x).ToList();
+private List<string> AvailableLines => _rows.Where(r => r.Mapped && (_customer == "ALL" || r.Customer == _customer) && (_project == "ALL" || r.Project == _project) && (_family == "ALL" || r.Family == _family)).Select(r => r.Line).Distinct().OrderBy(x => x).ToList();
+private List<string> AvailableStations => _rows.Where(HierMatch).Select(r => r.Hostname).Where(x => x.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList();
+private List<int> AvailableTypes => _rows.Select(r => r.Type).Distinct().OrderBy(x => x).ToList();
+
+private bool HierMatch(SiteErrorRow r)
+=> (_customer == "ALL" || (r.Mapped && r.Customer == _customer))
+&& (_project == "ALL" || (r.Mapped && r.Project == _project))
+&& (_family == "ALL" || (r.Mapped && r.Family == _family))
+&& (_line == "ALL" || (r.Mapped && r.Line == _line));
+
+private IReadOnlyList<ValueBars.BarPoint> LinePoints => _lineBuckets.OrderByDescending(b => b.Qty).Take(10).Select(b => new ValueBars.BarPoint(b.Label, b.Qty, DisplayFormat.Duration(b.Time))).ToList();
+private IReadOnlyList<ValueBars.BarPoint> StationPoints => _stationBuckets.OrderByDescending(b => b.Qty).Take(10).Select(b => new ValueBars.BarPoint(b.Label, b.Qty, DisplayFormat.Duration(b.Time))).ToList();
+private IReadOnlyList<ValueBars.BarPoint> DayPoints => _days.Select(d => new ValueBars.BarPoint(d.Day.ToString("ddd dd", CultureInfo.InvariantCulture), d.Qty)).ToList();
+
+private IEnumerable<Bucket> SortedStations
+{
+get
+{
+IEnumerable<Bucket> q = _stSort switch
+{
+"NAME" => _stDesc ? _stationBuckets.OrderByDescending(b => b.Label, StringComparer.OrdinalIgnoreCase) : _stationBuckets.OrderBy(b => b.Label, StringComparer.OrdinalIgnoreCase),
+"TIME" => _stDesc ? _stationBuckets.OrderByDescending(b => b.Time).ThenByDescending(b => b.Qty) : _stationBuckets.OrderBy(b => b.Time).ThenBy(b => b.Qty),
+_ => _stDesc ? _stationBuckets.OrderByDescending(b => b.Qty).ThenByDescending(b => b.Time) : _stationBuckets.OrderBy(b => b.Qty).ThenBy(b => b.Time)
+};
+return q;
+}
+}
+
+private string SortMark(string key) => _stSort == key ? (_stDesc ? " \u25BC" : " \u25B2") : "";
+
+private void SortStations(string key)
+{
+if (_stSort == key) _stDesc = !_stDesc;
+else { _stSort = key; _stDesc = key != "NAME"; }
+}
+
+private const string SeChip = "background: #7F1D1D; color: #FFFFFF;";
+private long Metric(DefectAgg d) => _rank == "QTY" ? d.Qty : d.Time;
+private static string Pct(long part, long total) => total <= 0 ? "0%" : (100.0 * part / total).ToString("0.0", CultureInfo.InvariantCulture) + "%";
+private static string Bar(long v, long max) => max <= 0 ? "0" : Math.Max(3.0, 100.0 * v / max).ToString("0.#", CultureInfo.InvariantCulture);
+
+protected override async Task OnInitializedAsync()
+{
+AppState.OnChange += HandleStateChanged;
+await AutoLoadIfSingleSiteAsync();
+}
+
+private async void HandleStateChanged()
+{
+if (!_hasLoaded && !_isLoading) await AutoLoadIfSingleSiteAsync();
+await InvokeAsync(StateHasChanged);
+}
+
+private async Task AutoLoadIfSingleSiteAsync()
+{
+if (AvailableSites.Count == 1 && string.IsNullOrWhiteSpace(_selectedSite))
+{
+_selectedSite = AvailableSites[0];
+await LoadAsync();
+}
+}
+
+public void Dispose() => AppState.OnChange -= HandleStateChanged;
+
+private async Task OnSiteChangedAsync(string site)
+{
+if (!AvailableSites.Contains(site, StringComparer.OrdinalIgnoreCase)) return;
+_selectedSite = site;
+await LoadAsync();
+}
+
+private async Task ApplyPresetAsync(string preset)
+{
+_preset = preset;
+var today = DateTime.Today;
+switch (preset)
+{
+case "YEST": _startDate = today.AddDays(-1); _endDate = today.AddDays(-1); break;
+case "LAST_7": _startDate = today.AddDays(-6); _endDate = today; break;
+case "LAST_30": _startDate = today.AddDays(-29); _endDate = today; break;
+case "THIS_MONTH": _startDate = new DateTime(today.Year, today.Month, 1); _endDate = today; break;
+default: _startDate = today; _endDate = today; break;
+}
+if (!string.IsNullOrWhiteSpace(_selectedSite)) await LoadAsync();
+}
+
+private void OnStartChanged(DateTime? d) { _startDate = d; _preset = ""; }
+private void OnEndChanged(DateTime? d) { _endDate = d; _preset = ""; }
+
+private async Task LoadAsync()
+{
+if (string.IsNullOrWhiteSpace(_selectedSite) || !AvailableSites.Contains(_selectedSite, StringComparer.OrdinalIgnoreCase)) return;
+var start = (_startDate ?? DateTime.Today).Date;
+var end = (_endDate ?? DateTime.Today).Date;
+if (end < start) { _errorMessage = "The end date is before the start date."; return; }
+if (end > start.AddMonths(3))
+{
+_errorMessage = "Selected period cannot exceed 3 months (production safety limit).";
+return;
+}
+
+_isLoading = true;
+_errorMessage = null;
+await InvokeAsync(StateHasChanged);
+try
+{
+_rows = await SiteErrorsRepository.GetSiteErrorsAsync(_selectedSite, start, end);
+_customer = _project = _family = _line = _station = _type = "ALL";
+Recompute();
+_hasLoaded = true;
+}
+catch (Exception ex)
+{
+_errorMessage = $"Error loading defects for {_selectedSite}: {ex.Message}";
+Snackbar.Add(_errorMessage, Severity.Error);
+}
+finally
+{
+_isLoading = false;
+await InvokeAsync(StateHasChanged);
+}
+}
+
+private void OnCustomerChanged(string v) { _customer = v; _project = _family = _line = _station = "ALL"; Recompute(); }
+private void OnProjectChanged(string v) { _project = v; _family = _line = _station = "ALL"; Recompute(); }
+private void OnFamilyChanged(string v) { _family = v; _line = _station = "ALL"; Recompute(); }
+private void OnLineChanged(string v) { _line = v; _station = "ALL"; Recompute(); }
+private void OnStationChanged(string v) { _station = v; Recompute(); }
+private void OnTypeChanged(string v) { _type = v; Recompute(); }
+private void SetTopN(int n) { _topN = n; Recompute(); }
+private void SetRank(string r) { _rank = r; Recompute(); }
+private void SetBreakdown(string b) { _breakdown = b; }
+private void ResetFilters() { _customer = _project = _family = _line = _station = _type = "ALL"; Recompute(); }
+
+private static string LineLabel(SiteErrorRow r) => r.Mapped ? r.Customer + " " + r.Project + " " + r.Family + " " + r.Line : "Unmapped banks";
+
+private void Recompute()
+{
+_f = _rows.Where(r => HierMatch(r)
+&& (_station == "ALL" || string.Equals(r.Hostname, _station, StringComparison.OrdinalIgnoreCase))
+&& (_type == "ALL" || r.Type.ToString(CultureInfo.InvariantCulture) == _type))
+.ToList();
+
+_totalQty = _f.Sum(r => (long)r.EntryCount);
+_totalTime = _f.Sum(r => r.TotalTimeU);
+_stationCount = _f.Select(r => r.Hostname).Distinct(StringComparer.OrdinalIgnoreCase).Count();
+
+var defects = _f.GroupBy(r => (r.Type, C1: r.Counterpart1 ?? "", C2: r.Counterpart2 ?? ""))
+.Select(g =>
+{
+var d = new DefectAgg { Type = g.Key.Type, C1 = g.Key.C1, C2 = g.Key.C2, Qty = g.Sum(x => (long)x.EntryCount), Time = g.Sum(x => x.TotalTimeU) };
+foreach (var h in g.GroupBy(x => x.Hostname, StringComparer.Ordinal)) d.Stations[h.Key] = h.Sum(x => (long)x.EntryCount);
+return d;
+}).ToList();
+_defectCount = defects.Count;
+_top = (_rank == "TIME"
+? defects.OrderByDescending(d => d.Time).ThenByDescending(d => d.Qty)
+: defects.OrderByDescending(d => d.Qty).ThenByDescending(d => d.Time))
+.ThenBy(d => d.Location, StringComparer.Ordinal).Take(_topN).ToList();
+
+_typeItems = _f.GroupBy(r => r.Type).Select(g => new TypeItem(g.Key, g.Sum(x => (long)x.EntryCount), g.Sum(x => x.TotalTimeU)))
+.OrderByDescending(t => t.Qty).ToList();
+_typeLabels = _typeItems.Select(t => ErrorTypes.Name(t.Code)).ToArray();
+_typeValues = _typeItems.Select(t => (double)t.Qty).ToArray();
+_typeColors = _typeItems.Select((t, i) => SePalette[i % SePalette.Length]).ToArray();
+
+_stationBuckets = _f.GroupBy(r => r.Hostname, StringComparer.OrdinalIgnoreCase).Select(g =>
+{
+var topT = g.GroupBy(x => x.Type).OrderByDescending(t => t.Sum(x => (long)x.EntryCount)).First().Key;
+var topD = g.GroupBy(x => (x.Type, C1: x.Counterpart1 ?? "", C2: x.Counterpart2 ?? ""))
+.OrderByDescending(t => t.Sum(x => (long)x.EntryCount)).First();
+var loc = (topD.Key.C1.Length == 0 && topD.Key.C2.Length == 0) ? "(no location)" : (topD.Key.C1.Length > 0 && topD.Key.C2.Length > 0) ? topD.Key.C1 + " + " + topD.Key.C2 : topD.Key.C1 + topD.Key.C2;
+return new Bucket
+{
+Label = g.Key,
+Sub = string.Join(", ", g.Select(LineLabel).Distinct().OrderBy(x => x)),
+Qty = g.Sum(x => (long)x.EntryCount),
+Time = g.Sum(x => x.TotalTimeU),
+TopType = topT,
+TopDefect = ErrorTypes.Name(topD.Key.Type) + ": " + loc
+};
+}).ToList();
+
+_lineBuckets = _f.GroupBy(LineLabel).Select(g => new Bucket { Label = g.Key, Qty = g.Sum(x => (long)x.EntryCount), Time = g.Sum(x => x.TotalTimeU) }).ToList();
+
+_unmapped = _f.Where(r => !r.Mapped).GroupBy(r => r.Bank).Select(g => new Bucket
+{
+Label = g.Key,
+Sub = string.Join(", ", g.Select(x => x.Hostname).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x)),
+Qty = g.Sum(x => (long)x.EntryCount),
+Time = g.Sum(x => x.TotalTimeU)
+}).OrderByDescending(b => b.Qty).ToList();
+
+_days = _f.GroupBy(r => r.Date.Date).OrderBy(g => g.Key).Select(g => (g.Key, g.Sum(x => (long)x.EntryCount))).ToList();
+}
+
+private static string Csv(string? s) => "\"" + (s ?? "").Replace("\"", "\"\"") + "\"";
+
+private async Task ExportCsvAsync()
+{
+var sb = new StringBuilder();
+sb.AppendLine("Date,Station,Bank,Customer,Project,Family,Line,Defect Type,Location 1,Location 2,Defects,TimeU (seconds)");
+foreach (var r in _f.OrderBy(x => x.Date).ThenBy(x => x.Hostname, StringComparer.OrdinalIgnoreCase))
+{
+sb.AppendLine(string.Join(",", r.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), Csv(r.Hostname), Csv(r.Bank),
+Csv(r.Customer), Csv(r.Project), Csv(r.Family), Csv(r.Line), Csv(ErrorTypes.Name(r.Type)), Csv(r.Counterpart1), Csv(r.Counterpart2),
+r.EntryCount.ToString(CultureInfo.InvariantCulture), r.TotalTimeU.ToString(CultureInfo.InvariantCulture)));
+}
+var name = $"site-errors_{_selectedSite}_{(_startDate ?? DateTime.Today):yyyyMMdd}_{(_endDate ?? DateTime.Today):yyyyMMdd}.csv";
+await JS.InvokeVoidAsync("htDownloadCsv", name, sb.ToString());
+}
+}
+

@@ -457,7 +457,76 @@ OPTION (RECOMPILE);";
         return rows;
     }
 
-    private static void ParseBankHierarchy(ProductionRawRecord row)
+    // Rework from correlations_trial only: distinct BCs seen 2 to 10 times in the period.
+ // BCs seen 11+ times are junk (a wrong config such as BC "1") and left out of both numbers.
+ public async Task<ReworkSummary> GetReworkSummaryAsync(
+ string site,
+ DateTime startDate,
+ DateTime endDate,
+ IReadOnlyCollection<string> hostnames)
+ {
+ QueryLimits.EnsureMaxRange(startDate, endDate);
+ var sb = new System.Text.StringBuilder();
+ foreach (var h in hostnames)
+ {
+ if (!System.Text.RegularExpressions.Regex.IsMatch(h, "^[A-Za-z0-9_\\-]{1,50}$"))
+ continue;
+ if (sb.Length > 0) sb.Append(',');
+ sb.Append('\'').Append(h).Append('\'');
+ }
+ if (sb.Length == 0)
+ return new ReworkSummary();
+ var sql = @"
+SELECT
+ COALESCE(SUM(CASE WHEN n BETWEEN 2 AND 10 THEN 1 ELSE 0 END), 0) AS Reworked,
+ COALESCE(SUM(CASE WHEN n <= 10 THEN 1 ELSE 0 END), 0) AS Harnesses
+FROM (
+ SELECT BC, COUNT(*) AS n
+ FROM dbo.correlations_trial WITH (NOLOCK)
+ WHERE Hostname IN (" + sb + @")
+ AND DateEnd >= @StartDate AND DateEnd < @EndExclusive
+ AND BC IS NOT NULL AND LEN(BC) > 6
+ GROUP BY BC
+) x
+OPTION (RECOMPILE);";
+ using var connection = _connectionFactory.CreateConnection(site);
+ return await connection.QuerySingleAsync<ReworkSummary>(
+ new CommandDefinition(sql, new { StartDate = startDate.Date, EndExclusive = endDate.Date.AddDays(1) }, commandTimeout: 120));
+ }
+
+ // Electrical tests in the period for the given machines: how many failed (State 1) out of all (State 0 or 1).
+ public async Task<TestSummary> GetTestSummaryAsync(
+ string site,
+ DateTime startDate,
+ DateTime endDate,
+ IReadOnlyCollection<string> hostnames)
+ {
+ QueryLimits.EnsureMaxRange(startDate, endDate);
+ var sb = new System.Text.StringBuilder();
+ foreach (var h in hostnames)
+ {
+ if (!System.Text.RegularExpressions.Regex.IsMatch(h, "^[A-Za-z0-9_\\-]{1,50}$"))
+ continue;
+ if (sb.Length > 0) sb.Append(',');
+ sb.Append('\'').Append(h).Append('\'');
+ }
+ if (sb.Length == 0)
+ return new TestSummary();
+ var sql = @"
+SELECT
+ COALESCE(SUM(CASE WHEN State = 1 THEN 1 ELSE 0 END), 0) AS Failed,
+ COUNT(*) AS Total
+FROM dbo.tests WITH (NOLOCK)
+WHERE Hostname IN (" + sb + @")
+ AND DateEnd >= @StartDate AND DateEnd < @EndExclusive
+ AND State IN (0, 1)
+OPTION (RECOMPILE);";
+ using var connection = _connectionFactory.CreateConnection(site);
+ return await connection.QuerySingleAsync<TestSummary>(
+ new CommandDefinition(sql, new { StartDate = startDate.Date, EndExclusive = endDate.Date.AddDays(1) }, commandTimeout: 120));
+ }
+
+ private static void ParseBankHierarchy(ProductionRawRecord row)
     {
         if (string.IsNullOrWhiteSpace(row.Bank))
             return;

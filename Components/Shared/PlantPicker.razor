@@ -19,7 +19,14 @@ per country (the look the Traceability page already had). Value is the raw plant
 @foreach (var site in grp.Plants)
 {
 var s = site;
-<button type="button" class="ht-pill @(Value == s ? "on" : "")" @onclick="@(() => Pick(s))"><PlantName Value="@s" /></button>
+@if (UseMud)
+ {
+ <MudButton Class="@("ht-pill" + (Value == s ? " on" : ""))" OnClick="@(() => Pick(s))"><PlantName Value="@s" /></MudButton>
+ }
+ else
+ {
+ <button type="button" class="ht-pill @(Value == s ? "on" : "")" @onclick="@(() => Pick(s))"><PlantName Value="@s" /></button>
+ }
 }
 </div>
 </div>
@@ -33,6 +40,7 @@ var s = site;
 [Parameter] public bool ShowAll { get; set; }
 [Parameter] public string AllLabel { get; set; } = "All plants";
 [Parameter] public bool Large { get; set; }
+ [Parameter] public bool UseMud { get; set; }
 
 private Task Pick(string site) => ValueChanged.InvokeAsync(site);
 }

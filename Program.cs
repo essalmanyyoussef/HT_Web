@@ -29,6 +29,7 @@ builder.Services.AddScoped<VisionReportService>();
 
 // Live plant dashboard (step 38): read-only collector, queries a plant only while a screen watches it.
 builder.Services.AddScoped<LiveRepository>();
+builder.Services.AddScoped<ISiteErrorsRepository, SiteErrorsRepository>();
 builder.Services.AddSingleton<LiveCollector>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<LiveCollector>());
 

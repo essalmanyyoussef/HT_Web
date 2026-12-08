@@ -13,6 +13,7 @@ public sealed class LiveCollector : BackgroundService
 private static readonly TimeSpan Cycle = TimeSpan.FromSeconds(30);
 private static readonly TimeSpan WatchTtl = TimeSpan.FromMinutes(15);
 private static readonly TimeSpan ProductionRefresh = TimeSpan.FromMinutes(60);
+ private static readonly TimeSpan HistoryRefresh = TimeSpan.FromHours(3);
 private static readonly TimeSpan RowOverlap = TimeSpan.FromMinutes(2);
 private const long DefectOverlapIds = 2000;
 private const int MaxParallelPlants = 3;
@@ -159,16 +160,45 @@ needProduction = state.LastProductionRefreshLocal == null
 if (needProduction)
 {
 var rows = await repo.GetProductionAsync(site, day.AddDays(-1), day, ct);
+ var banks = await repo.GetBanksAsync(site, day.AddDays(-7), day, ct);
 state.LastProductionRefreshLocal = serverNow;
 lock (snap.Sync)
 {
 snap.ProductionRows.Clear();
 snap.ProductionRows.AddRange(rows);
+ state.AggRows = rows;
+ snap.KnownBanks.Clear();
+ snap.KnownBanks.AddRange(banks);
 snap.ProductionRefreshedAtLocal = serverNow;
 }
 }
 
-List<LiveProductionRow> prodRows;
+// Every 3 hours (and once per new day): hourly output of the 4 weeks before yesterday, for the last 3 days comparison.
+ bool needHistory;
+ lock (snap.Sync)
+ {
+ needHistory = state.LastHistoryRefreshLocal == null
+ || state.LastHistoryDay != day
+ || serverNow - state.LastHistoryRefreshLocal.Value > HistoryRefresh;
+ }
+ if (needHistory)
+ {
+ state.LastHistoryRefreshLocal = serverNow;
+ state.LastHistoryDay = day;
+ try
+ {
+ var hist = await repo.GetProductionHistoryAsync(site, day.AddDays(-30), day.AddDays(-2), ct);
+ lock (snap.Sync)
+ {
+ snap.HistoryRows.Clear();
+ snap.HistoryRows.AddRange(hist);
+ }
+ }
+ catch (OperationCanceledException) { throw; }
+ catch { }
+ }
+
+ List<LiveProductionRow> prodRows;
 lock (snap.Sync)
 {
 prodRows = snap.ProductionRows.ToList();
@@ -180,6 +210,21 @@ state.KnownHosts.Add(h);
 }
 var hosts = state.KnownHosts.ToList();
 
+ // Output of the current and previous hour from the live correlations (the hourly aggregation lags up to an hour).
+ if (hosts.Count > 0)
+ {
+ try
+ {
+ var liveOut = await repo.GetLiveOutputSinceAsync(site, hosts, serverNow.Date.AddHours(serverNow.Hour - 1), ct);
+ lock (snap.Sync)
+ {
+ MergeLiveOutput(snap, state, liveOut);
+ }
+ }
+ catch (OperationCanceledException) { throw; }
+ catch { }
+ }
+
 // New plant-local day: rotate the aggregates and re-anchor the defect watermark.
 if (snap.AggDay != day)
 {
@@ -188,6 +233,7 @@ lock (snap.Sync)
 snap.Yesterday = snap.Today;
 snap.Today = new LiveDayAgg();
 snap.AggDay = day;
+ snap.BcHostToday.Clear();
 }
 state.LastDefectId = 0;
 state.LastTestEnd = DateTime.MinValue;
@@ -265,6 +311,15 @@ else
 map = entry.Value;
 }
 map[c.Bc] = map.TryGetValue(c.Bc, out var n) ? n + 1 : 1;
+ if (c.DateEnd.Date == day && !string.IsNullOrWhiteSpace(c.Hostname))
+ {
+ if (!snap.BcHostToday.TryGetValue(c.Bc, out var hostMap))
+ {
+ hostMap = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+ snap.BcHostToday[c.Bc] = hostMap;
+ }
+ hostMap[c.Hostname] = hostMap.TryGetValue(c.Hostname, out var hostN) ? hostN + 1 : 1;
+ }
 if (c.DateEnd > state.LastCorrEnd)
 {
 state.LastCorrEnd = c.DateEnd;
@@ -311,6 +366,7 @@ var bank = d.Bank ?? "";
 var host = d.Hostname;
 TypeHourBucket(agg.DefectsByBankTypeHour, bank, d.Type)[h]++;
 TypeHourBucket(agg.DefectsByHostTypeHour, host, d.Type)[h]++;
+ LiveRepeats.Add(agg, bank, h, d.Type, d.Counterpart1, d.Counterpart2, d.Object, d.Cpv1, d.Cpv2); // lv-rep47
 LongHourBucket(agg.ClearTimeSumByBankHour, bank)[h] += d.TimeU;
 LongHourBucket(agg.ClearTimeSumByHostHour, host)[h] += d.TimeU;
 snap.LatestCleared.Insert(0, new LiveClearedItem
@@ -358,7 +414,46 @@ Bank = t.Bank
 }
 }
 
-private static void PruneBcDays(LiveSnapshot snap, DateTime day)
+// Aggregated rows plus the live count: for each machine, reference and hour the bigger of the two wins, so a number never goes down.
+ private static void MergeLiveOutput(LiveSnapshot snap, PlantState state, List<LiveOutputRow> live)
+ {
+ var merged = state.AggRows.Select(r => new LiveProductionRow
+ {
+ Date = r.Date, Hour = r.Hour, Hostname = r.Hostname, Bank = r.Bank, Ref = r.Ref, TotalQty = r.TotalQty
+ }).ToList();
+ var hostBank = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+ foreach (var r in state.AggRows.OrderBy(r => r.Date).ThenBy(r => r.Hour))
+ {
+ if (!string.IsNullOrWhiteSpace(r.Hostname) && !string.IsNullOrWhiteSpace(r.Bank))
+ hostBank[r.Hostname] = r.Bank;
+ }
+ foreach (var l in live)
+ {
+ if (string.IsNullOrWhiteSpace(l.Hostname) || l.Qty <= 0)
+ continue;
+ var same = merged.Where(r => r.Date.Date == l.Date.Date && r.Hour == l.Hour
+ && string.Equals(r.Hostname, l.Hostname, StringComparison.OrdinalIgnoreCase)
+ && string.Equals(r.Ref ?? "", l.Ref ?? "", StringComparison.OrdinalIgnoreCase)).ToList();
+ var have = same.Sum(r => r.TotalQty);
+ if (l.Qty <= have)
+ continue;
+ if (same.Count > 0)
+ {
+ same.OrderByDescending(r => r.TotalQty).First().TotalQty += l.Qty - have;
+ }
+ else if (hostBank.TryGetValue(l.Hostname, out var bank))
+ {
+ merged.Add(new LiveProductionRow
+ {
+ Date = l.Date.Date, Hour = l.Hour, Hostname = l.Hostname, Bank = bank, Ref = l.Ref ?? "", TotalQty = l.Qty
+ });
+ }
+ }
+ snap.ProductionRows.Clear();
+ snap.ProductionRows.AddRange(merged);
+ }
+
+ private static void PruneBcDays(LiveSnapshot snap, DateTime day)
 {
 snap.BcDays.RemoveAll(kv => kv.Key < day.AddDays(-6));
 }
@@ -387,7 +482,10 @@ public DateTime LastCorrEnd { get; set; } = DateTime.MinValue;
 public HashSet<long> LastCorrEndIds { get; } = new HashSet<long>();
 public bool BcBackfilled { get; set; }
 public DateTime? LastProductionRefreshLocal { get; set; }
+ public DateTime? LastHistoryRefreshLocal { get; set; }
+ public DateTime LastHistoryDay { get; set; }
 public HashSet<string> KnownHosts { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+ public List<LiveProductionRow> AggRows { get; set; } = new List<LiveProductionRow>(); // lv-fresh49
 public int Failures { get; set; }
 public int SkipCycles { get; set; }
 }
