@@ -15,27 +15,29 @@ public class TraceabilityService : ITraceabilityService
     {
         _repository = repository;
         _logger = logger;
-    }
+     }
 
-    public async Task<TraceabilitySearchResult> SearchAsync(TraceabilitySearchRequest request)
-    {
-        var result = await SearchProcessHistoryAsync(request);
-        result.Errors = await SearchErrorsAsync(request, result.ProcessHistory, result.ErrorSearchKeys, result.EtTestWindows);
-        return result;
-    }
+ public async Task<TraceabilitySearchResult> SearchAsync(TraceabilitySearchRequest request, CancellationToken cancellationToken = default)
+ {
+ var result = await SearchProcessHistoryAsync(request, null, cancellationToken);
+ result.Errors = await SearchErrorsAsync(request, result.ProcessHistory, result.ErrorSearchKeys, result.EtTestWindows, cancellationToken);
+ return result;
+ }
 
-    public async Task<TraceabilitySearchResult> SearchProcessHistoryAsync(TraceabilitySearchRequest request, Action<int>? onStage = null)
-    {
-        var result = new TraceabilitySearchResult();
-        var searchKeys = new List<string>();
+ public async Task<TraceabilitySearchResult> SearchProcessHistoryAsync(TraceabilitySearchRequest request, Action<int>? onStage = null, CancellationToken cancellationToken = default)
+ {
+ cancellationToken.ThrowIfCancellationRequested();
+ var result = new TraceabilitySearchResult();
+ var searchKeys = new List<string>();
 
-        if (request.IsFinalLabel)
-        {
-            var initial = await _repository.GetTraceabilityByFinalLabelAsync(
-                request.Site,
-                request.SearchValue);
+ if (request.IsFinalLabel)
+ {
+ var initial = await _repository.GetTraceabilityByFinalLabelAsync(
+ request.Site,
+ request.SearchValue,
+ cancellationToken);
 
-            if (initial.Count > 0)
+ if (initial.Count > 0)
             {
                 onStage?.Invoke(2);
                 var first = initial[0];
@@ -51,11 +53,12 @@ public class TraceabilityService : ITraceabilityService
 
                 if (searchKeys.Count > 0)
                 {
-                    result.ProcessHistory = await _repository.GetTraceabilityByTravelTicketAsync(
-                        request.Site,
-                        searchKeys[0]);
+                     result.ProcessHistory = await _repository.GetTraceabilityByTravelTicketAsync(
+ request.Site,
+ searchKeys[0],
+ cancellationToken);
 
-                    if (result.ProcessHistory.Count > 15)
+ if (result.ProcessHistory.Count > 15)
                     {
                         result.ProcessHistory = initial;
                     }
@@ -69,11 +72,12 @@ public class TraceabilityService : ITraceabilityService
         else
         {
             onStage?.Invoke(2);
-            result.ProcessHistory = await _repository.GetTraceabilityByTravelTicketAsync(
-                request.Site,
-                request.SearchValue);
+             result.ProcessHistory = await _repository.GetTraceabilityByTravelTicketAsync(
+ request.Site,
+ request.SearchValue,
+ cancellationToken);
 
-            searchKeys.Add(request.SearchValue);
+ searchKeys.Add(request.SearchValue);
 
             // Also gather any IN_Barcode_1..3 from the retrieved rows
             foreach (var row in result.ProcessHistory)
@@ -95,20 +99,31 @@ public class TraceabilityService : ITraceabilityService
             ? result.ProcessHistory.Max(x => x.TestDate).AddDays(1)
             : null;
 
-        // Run HarnessInformation, ET test windows, and Part/Batch dbo.tests (including NOK) IN PARALLEL
-        onStage?.Invoke(3);
-        var familyTask = ResolveHarnessInformationAsync(request.Site, request.SearchValue, distinctEtTargets);
-        var etWindowsTask = FetchEtTestWindowsAsync(request.Site, distinctEtTargets);
+         // Run HarnessInformation, ET test windows, and Part/Batch dbo.tests (including NOK) IN PARALLEL
+ onStage?.Invoke(3);
+ var familyTask = ResolveHarnessInformationAsync(request.Site, request.SearchValue, distinctEtTargets, cancellationToken);
+  var etWindowsTask = FetchEtTestWindowsAsync(request.Site, distinctEtTargets, cancellationToken);
 
-        await Task.WhenAll(familyTask, etWindowsTask);
+ var historyHosts = result.ProcessHistory.Select(x => x.Hostname).Where(h => !string.IsNullOrWhiteSpace(h)).Distinct().ToList();
+ var testsMin = (minTestDate ?? DateTime.Now.AddDays(-7)).AddDays(6);
+ var testsMax = maxTestDate ?? DateTime.Now;
+ var floor = DateTime.Now.AddMonths(-3);
+ if (testsMin < floor) testsMin = floor;
+ var testsByKeysTask = historyHosts.Count > 0 && testsMin <= testsMax
+ ? _repository.GetTestsByKeysAsync(request.Site, searchKeys, historyHosts, testsMin, testsMax, cancellationToken)
+ : Task.FromResult(new List<EtTestOverview>());
 
-        result.HarnessInformation = await familyTask;
-        var allRawTests = await etWindowsTask;
+ await Task.WhenAll(familyTask, etWindowsTask, testsByKeysTask);
+ cancellationToken.ThrowIfCancellationRequested();
 
-        // Resolve ProcessName (Bank _XX -> ProcessHistory Station fallback) and merge duplicate rows except Hostname
-        result.EtTestWindows = await ResolveAndGroupTestsAsync(request.Site, allRawTests, result.ProcessHistory);
+ result.HarnessInformation = await familyTask;
+ // Union with every test row for the part/labels on the history hosts (NOK runs, Clip runs); merged in ResolveAndGroupTestsAsync
+ var allRawTests = (await etWindowsTask).Concat(await testsByKeysTask).ToList();
 
-        var latest = result.EtTestWindows.OrderByDescending(x => x.DateEnd).FirstOrDefault();
+ // Resolve ProcessName (Bank _XX -> ProcessHistory Station fallback) and merge duplicate rows except Hostname
+ result.EtTestWindows = await ResolveAndGroupTestsAsync(request.Site, allRawTests, result.ProcessHistory, cancellationToken);
+
+ var latest = result.EtTestWindows.OrderByDescending(x => x.DateEnd).FirstOrDefault();
         if (latest is not null)
         {
             latest.TotalEtTestsCount = result.EtTestWindows.Count;
@@ -128,16 +143,17 @@ public class TraceabilityService : ITraceabilityService
 
     public async Task<List<SolvedErrorRecord>> SearchErrorsAsync(
         TraceabilitySearchRequest request,
-        List<TraceabilityRecord> processHistory,
-        List<string> searchKeys,
-        List<EtTestOverview>? cachedEtWindows = null)
-    {
-        var testWindows = cachedEtWindows;
-        if (testWindows is null)
-        {
-            var distinctEtTargets = ExtractDistinctEtTargets(processHistory);
-            testWindows = await FetchEtTestWindowsAsync(request.Site, distinctEtTargets);
-        }
+         List<TraceabilityRecord> processHistory,
+ List<string> searchKeys,
+ List<EtTestOverview>? cachedEtWindows = null, CancellationToken cancellationToken = default)
+ {
+ var testWindows = cachedEtWindows;
+ if (testWindows is null)
+ {
+ var distinctEtTargets = ExtractDistinctEtTargets(processHistory);
+ testWindows = await FetchEtTestWindowsAsync(request.Site, distinctEtTargets, cancellationToken);
+ }
+
 
         // Query solvederrors strictly on each exact (Hostname, DateBegin..DateEnd) test window (fast index seek < 1s)
         var targetWindows = testWindows
@@ -151,23 +167,24 @@ public class TraceabilityService : ITraceabilityService
         List<SolvedErrorRecord> combinedRawErrors;
 
         if (targetWindows.Count > 0)
-        {
-            var tasks = targetWindows.Select(w =>
-                _repository.GetErrorsByDateAsync(request.Site, w.Host, w.DateBegin, w.DateEnd));
+         {
+ var tasks = targetWindows.Select(w =>
+ _repository.GetErrorsByDateAsync(request.Site, w.Host, w.DateBegin, w.DateEnd, cancellationToken));
 
-            var results = await Task.WhenAll(tasks);
+ var results = await Task.WhenAll(tasks);
             combinedRawErrors = results.SelectMany(x => x).ToList();
         }
         else
         {
             // Fallback ONLY if dbo.tests returned zero windows (tight 24h bound)
-            DateTime? minDate = processHistory.Count > 0 ? processHistory.Min(x => x.TestDate).AddHours(-12) : null;
-            DateTime? maxDate = processHistory.Count > 0 ? processHistory.Max(x => x.TestDate).AddHours(12) : null;
-            combinedRawErrors = await _repository.GetErrorsByKeysAsync(request.Site, searchKeys, minDate, maxDate);
-        }
+             DateTime? minDate = processHistory.Count > 0 ? processHistory.Min(x => x.TestDate).AddHours(-12) : null;
+ DateTime? maxDate = processHistory.Count > 0 ? processHistory.Max(x => x.TestDate).AddHours(12) : null;
+ combinedRawErrors = await _repository.GetErrorsByKeysAsync(request.Site, searchKeys, minDate, maxDate, cancellationToken);
+ }
 
-        var groupedErrors = GroupErrorRecords(combinedRawErrors)
-            .OrderBy(x => x.StartDate)
+ cancellationToken.ThrowIfCancellationRequested();
+ var groupedErrors = GroupErrorRecords(combinedRawErrors)
+ .OrderBy(x => x.StartDate)
             .ToList();
 
         _ = Task.Run(async () =>
@@ -196,11 +213,12 @@ public class TraceabilityService : ITraceabilityService
     }
 
     private async Task<List<EtTestOverview>> ResolveAndGroupTestsAsync(
-        string site,
-        List<EtTestOverview> rawTests,
-        List<TraceabilityRecord> history)
-    {
-        if (rawTests.Count == 0)
+         string site,
+ List<EtTestOverview> rawTests,
+ List<TraceabilityRecord> history,
+ CancellationToken cancellationToken = default)
+ {
+ if (rawTests.Count == 0)
             return new List<EtTestOverview>();
 
         // Deduplicate raw (Hostname, DateBegin, DateEnd, State) first
@@ -215,11 +233,11 @@ public class TraceabilityService : ITraceabilityService
             .Where(t => string.IsNullOrWhiteSpace(t.Bank))
             .Select(t => (Host: t.Hostname.Trim(), t.DateEnd))
             .Distinct()
-            .Select(async pair =>
-            {
-                var bank = await _repository.GetStationFamilyAsync(site, pair.Host, pair.DateEnd);
-                return (Key: (pair.Host.ToUpperInvariant(), pair.DateEnd), Bank: bank);
-            });
+             .Select(async pair =>
+ {
+ var bank = await _repository.GetStationFamilyAsync(site, pair.Host, pair.DateEnd, cancellationToken);
+ return (Key: (pair.Host.ToUpperInvariant(), pair.DateEnd), Bank: bank);
+ });
 
         var bankResults = await Task.WhenAll(bankLookupTasks);
         var bankMap = bankResults
@@ -312,18 +330,19 @@ public class TraceabilityService : ITraceabilityService
         return "Electrical Test";
     }
 
-    private async Task<List<EtTestOverview>> FetchEtTestWindowsAsync(
-        string site,
-        List<(string Host, DateTime TestDate)> etTargets)
-    {
-        if (etTargets.Count == 0)
-            return new List<EtTestOverview>();
+     private async Task<List<EtTestOverview>> FetchEtTestWindowsAsync(
+ string site,
+ List<(string Host, DateTime TestDate)> etTargets,
+ CancellationToken cancellationToken = default)
+ {
+ if (etTargets.Count == 0)
+ return new List<EtTestOverview>();
 
-        var tasks = etTargets.Select(async target =>
-        {
-            var test = await _repository.GetTestOverviewAsync(site, target.Host, target.TestDate);
-            if (test is null) return null;
-            if ((target.TestDate - test.DateBegin).TotalHours > 5) return null;
+ var tasks = etTargets.Select(async target =>
+ {
+ var test = await _repository.GetTestOverviewAsync(site, target.Host, target.TestDate, cancellationToken);
+ if (test is null) return null;
+ if ((target.TestDate - test.DateBegin).TotalHours > 5) return null;
             if (string.IsNullOrWhiteSpace(test.Hostname)) test.Hostname = target.Host;
             return test;
         });
@@ -344,15 +363,17 @@ public class TraceabilityService : ITraceabilityService
     }
 
     private async Task<HarnessInformation?> ResolveHarnessInformationAsync(
-        string site,
-        string serialNumber,
-        List<(string Host, DateTime TestDate)> etTargets)
-    {
-        if (etTargets.Count == 0)
-            return null;
+         string site,
+ string serialNumber,
+ List<(string Host, DateTime TestDate)> etTargets,
+ CancellationToken cancellationToken = default)
+ {
+ if (etTargets.Count == 0)
+ return null;
 
-        var bankTasks = etTargets.Select(t => _repository.GetStationFamilyAsync(site, t.Host, t.TestDate));
-        var banks = await Task.WhenAll(bankTasks);
+ var bankTasks = etTargets.Select(t => _repository.GetStationFamilyAsync(site, t.Host, t.TestDate, cancellationToken));
+ var banks = await Task.WhenAll(bankTasks);
+
 
         foreach (var bank in banks)
         {

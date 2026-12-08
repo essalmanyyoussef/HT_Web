@@ -16,39 +16,46 @@ public sealed class ReworkSummary
 
 public interface ITraceabilityRepository
 {
-    Task<List<TraceabilityRecord>> GetTraceabilityByFinalLabelAsync(
-        string site,
-        string finalLabel);
+     Task<List<TraceabilityRecord>> GetTraceabilityByFinalLabelAsync(
+ string site,
+ string finalLabel,
+ CancellationToken ct = default);
 
-    Task<List<TraceabilityRecord>> GetTraceabilityByTravelTicketAsync(
-        string site,
-        string travelTicket);
+ Task<List<TraceabilityRecord>> GetTraceabilityByTravelTicketAsync(
+ string site,
+ string travelTicket,
+ CancellationToken ct = default);
 
-    Task<List<SolvedErrorRecord>> GetErrorsAsync(
-        string site,
-        string travelTicket);
+ Task<List<SolvedErrorRecord>> GetErrorsAsync(
+ string site,
+ string travelTicket,
+ CancellationToken ct = default);
 
-    Task<List<ErrorSearchResult>> GetEtStationsAsync(
-        string site,
-        string travelTicket);
+ Task<List<ErrorSearchResult>> GetEtStationsAsync(
+ string site,
+ string travelTicket,
+ CancellationToken ct = default);
 
-    Task<string?> GetStationFamilyAsync(
-        string site,
-        string hostname,
-        DateTime testDate);
+ Task<string?> GetStationFamilyAsync(
+ string site,
+ string hostname,
+ DateTime testDate,
+ CancellationToken ct = default);
 
-    Task<(DateTime DateBegin, DateTime DateEnd)?> GetTestDatesAsync(
-        string site,
-        string hostname,
-        DateTime testDate);
+ Task<(DateTime DateBegin, DateTime DateEnd)?> GetTestDatesAsync(
+ string site,
+ string hostname,
+ DateTime testDate,
+ CancellationToken ct = default);
 
-    Task<List<SolvedErrorRecord>> GetErrorsByDateAsync(
-        string site,
-        string hostname,
-        DateTime dateBegin,
-        DateTime dateEnd);
+ Task<List<SolvedErrorRecord>> GetErrorsByDateAsync(
+ string site,
+ string hostname,
+ DateTime dateBegin,
+ DateTime dateEnd,
+ CancellationToken ct = default);
 
-    Task LogTrackingAsync(
+ Task LogTrackingAsync(
         string serialNumber,
         string site,
         string username,
@@ -90,21 +97,25 @@ public interface ITraceabilityRepository
         string site);
     Task<List<SolvedErrorRecord>> GetErrorsByKeysAsync(
         string site,
-        List<string> travelTickets,
-        DateTime? minDate = null,
-        DateTime? maxDate = null);
-    Task<List<StationDefectRecord>> GetStationDefectsAsync(
-        string site,
-        string hostname,
-        DateTime startDate,
-        DateTime endDate);
-    Task<EtTestOverview?> GetTestOverviewAsync(
-        string site,
-        string hostname,
-        DateTime testDate);
-    Task<List<EtTestOverview>> GetTestsByKeysAsync(
-        string site,
-        List<string> keys,
-        DateTime? minDate = null,
-        DateTime? maxDate = null);
+         List<string> travelTickets,
+ DateTime? minDate = null,
+ DateTime? maxDate = null,
+ CancellationToken ct = default);
+ Task<List<StationDefectRecord>> GetStationDefectsAsync(
+ string site,
+ string hostname,
+ DateTime startDate,
+ DateTime endDate);
+ Task<EtTestOverview?> GetTestOverviewAsync(
+ string site,
+ string hostname,
+ DateTime testDate,
+ CancellationToken ct = default);
+ Task<List<EtTestOverview>> GetTestsByKeysAsync(
+  string site,
+ List<string> keys,
+ List<string> hosts,
+ DateTime minDate,
+ DateTime maxDate,
+ CancellationToken ct = default);
 }

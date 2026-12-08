@@ -206,9 +206,20 @@
     .defect-dot { width: 10px; height: 10px; border-radius: 50%; }
     .defect-name { font-size: 0.82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .defect-pct { font-size: 0.72rem; font-weight: 700; padding: 1px 8px; border-radius: 99px; }
-    .defect-bar { grid-column: 1 / -1; height: 6px; border-radius: 99px; background: #F1F5F7; overflow: hidden; }
-    .defect-bar u { display: block; height: 100%; }
+     .defect-bar { grid-column: 1 / -1; height: 6px; border-radius: 99px; background: #F1F5F7; overflow: hidden; }
+ .defect-bar u { display: block; height: 100%; }
+ .ldx-cancel { margin-top: 20px; display: inline-flex; align-items: center; gap: 8px; padding: 10px 26px; border-radius: 99px;
+ border: 1.5px solid rgba(220,38,38,.45); background: rgba(220,38,38,.07); color: #B91C1C;
+ font-size: .78rem; font-weight: 700; letter-spacing: .10em; cursor: pointer;
+ transition: background .15s ease, border-color .15s ease; }
+ .ldx-cancel:hover { background: rgba(220,38,38,.16); border-color: #B91C1C; }
+ .sb-cancel { display: inline-flex; align-items: center; gap: 6px; padding: 7px 18px; border-radius: 99px;
+ border: 1.5px solid rgba(255,255,255,.55); background: rgba(255,255,255,.14); color: #FFFFFF;
+ font-size: .78rem; font-weight: 700; letter-spacing: .05em; cursor: pointer;
+ transition: background .15s ease, border-color .15s ease; }
+ .sb-cancel:hover { background: rgba(255,255,255,.26); border-color: #FFFFFF; }
 </style>
+
 
 
 
@@ -236,8 +247,11 @@
  <b>@(_loadingStep > k ? "\u2713" : k.ToString())</b><span>@ldNames[k - 1]</span>
  </div>
  @if (k < 3) { <div class="@("ldx-ln " + (_loadingStep > k ? "on" : ""))"></div> }
- }
+  }
  </div>
+ <button type="button" class="ldx-cancel" @onclick="CancelSearch">
+ <MudIcon Icon="@Icons.Material.Rounded.Close" Size="Size.Small" Style="color: #B91C1C;" /> CANCEL SEARCH
+ </button>
  </div>
  </div>
 </MudOverlay>
@@ -377,13 +391,13 @@
     .sc-big .sc-input .mud-input-slot, .sc-big .sc-input input { font-size: 1.35rem !important; font-weight: 600 !important; letter-spacing: .02em; }
     .sc-big .sc-input input::placeholder { font-size: 1rem; font-weight: 600; letter-spacing: .01em; text-transform: none; }
     .sc-big .mud-input-underline:before, .sc-big .mud-input-underline:after { display: none !important; }
-    .sc-big .mud-input-control-input-container { margin: 0; }
-    .sc-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 14px; }
-    .sc-toggle { display: inline-flex; border-radius: 10px; padding: 3px; background: rgba(100, 116, 139, .14); }
-    .sc-toggle button { border: 0; background: transparent; color: var(--mud-palette-text-secondary); font-weight: 700; font-size: .8rem; padding: 7px 16px; border-radius: 8px; cursor: pointer; }
-    .sc-toggle button.on { background: var(--mud-palette-surface); color: var(--mud-palette-text-primary); box-shadow: 0 2px 6px -2px rgba(0, 0, 0, .35); }
-    .sc-recent { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; font-size: .72rem; color: var(--mud-palette-text-secondary); }
-    .sc-recent button { border: 1px solid var(--mud-palette-divider); background: transparent; color: inherit; border-radius: 8px; padding: 3px 10px; font-size: .74rem; font-weight: 600; cursor: pointer; }
+     .sc-big .mud-input-control-input-container { margin: 0; }
+ .sc-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 14px; }
+ .sc-toggle { display: inline-flex; border-radius: 10px; padding: 3px; background: rgba(100, 116, 139, .14); gap: 4px; }
+ .sc-toggle button { border: 0; background: transparent; color: var(--mud-palette-text-secondary); font-weight: 700; font-size: .8rem; padding: 8px 18px; border-radius: 8px; cursor: pointer; }
+ .sc-toggle button.on { background: linear-gradient(135deg, #4F46E5, #06B6D4); color: #FFFFFF; box-shadow: 0 6px 16px -6px rgba(79,70,229,.65); }
+ .sc-recent { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; font-size: .72rem; color: var(--mud-palette-text-secondary); }
+ .sc-recent button { border: 1px solid var(--mud-palette-divider); background: transparent; color: inherit; border-radius: 8px; padding: 3px 10px; font-size: .74rem; font-weight: 600; cursor: pointer; }
     .sc-recent button:hover { border-color: var(--acc); }
 
     .compact-grid .mud-table-body .mud-table-cell { text-align: center !important; }
@@ -519,9 +533,16 @@ else
  </MudText>
  <span style="width: 1px; height: 20px; background: rgba(255,255,255,0.4);"></span>
  <MudText Typo="Typo.body2" Style="color: rgba(255,255,255,0.92);">
- @(_isLoadingErrors ? "Collecting electrical test defect records..." : (Errors.Count > 0 ? $"{Errors.Count} errors on {ProcessHistory.Count} process steps{(string.IsNullOrEmpty(reworkSummary) ? "" : $" · Rework detected: {reworkSummary}")}" : "No defect was found in the test of this harness"))
+  @(_isLoadingErrors ? "Collecting electrical test defect records..." : (Errors.Count > 0 ? $"{Errors.Count} errors on {ProcessHistory.Count} process steps{(string.IsNullOrEmpty(reworkSummary) ? "" : $" · Rework detected: {reworkSummary}")}" : "No defect was found in the test of this harness"))
  </MudText>
+ @if (_isLoadingErrors)
+ {
+ <button type="button" class="sb-cancel" @onclick="CancelSearch">
+ <MudIcon Icon="@Icons.Material.Rounded.Close" Size="Size.Small" Style="color: #FFFFFF;" /> Cancel
+ </button>
+ }
  </MudPaper>
+
 
         <!-- ROW 1: PROCESS & ELECTRICAL TEST OVERVIEW -->
         <div>
@@ -965,9 +986,11 @@ else
     private EtTestOverview? _latestEtTest;
     private List<EtTestOverview> _etTests = new();
     private int? _selectedErrorTypeFilter;
-    private bool IsLoading = false;
-    private bool _isLoadingErrors = false;
-    private bool _hasSearched = false;
+     private bool IsLoading = false;
+ private bool _isLoadingErrors = false;
+ private CancellationTokenSource? _searchCts;
+ private bool _hasSearched = false;
+
 
     private int _loadingStep = 1;
     private string _loadingTitle = "Checking Harness...";
@@ -1145,12 +1168,14 @@ else
         IsLoading = true;
         _loadingTitle = $"Checking {labelType}...";
         _loadingSubtitle = $"{trimmedInput} · Plant {PlantNames.Display(SelectedSite)}";
-        await InvokeAsync(StateHasChanged);
+         await InvokeAsync(StateHasChanged);
 
-        using var cts = new CancellationTokenSource();
-        var progressTask = UpdateLoadingStepsAsync(labelType, trimmedInput, cts.Token);
+ _searchCts?.Dispose();
+ using var cts = _searchCts = new CancellationTokenSource();
+ using var progressCts = CancellationTokenSource.CreateLinkedTokenSource(cts.Token);
+ var progressTask = UpdateLoadingStepsAsync(labelType, trimmedInput, progressCts.Token);
 
-        try
+ try
         {
             var request = new TraceabilitySearchRequest
             {
@@ -1161,11 +1186,12 @@ else
                 Username = AppState.CurrentUser?.DisplayName ?? Environment.UserName
             };
 
-            var sw = System.Diagnostics.Stopwatch.StartNew();
-            var historyResult = await TraceabilityService.SearchProcessHistoryAsync(request);
-            await cts.CancelAsync();
+            
+ var sw = System.Diagnostics.Stopwatch.StartNew();
+ var historyResult = await TraceabilityService.SearchProcessHistoryAsync(request, null, cts.Token);
+ await progressCts.CancelAsync();
 
-            ProcessHistory = historyResult.ProcessHistory ?? new();
+ ProcessHistory = historyResult.ProcessHistory ?? new();
             _harnessInfo = historyResult.HarnessInformation;
             _latestEtTest = historyResult.LatestEtTest;
             _etTests = (historyResult.EtTestWindows ?? new()).OrderBy(x => x.DateBegin).ToList();
@@ -1190,11 +1216,11 @@ else
             SaveTraceabilityState();
             await InvokeAsync(StateHasChanged);
 
-            Snackbar.Add($"Process history loaded in {sw.Elapsed.TotalSeconds:0.0}s — checking defects in background...", Severity.Info);
+             Snackbar.Add($"Process history loaded in {sw.Elapsed.TotalSeconds:0.0}s — checking defects in background...", Severity.Info);
 
-            Errors = await TraceabilityService.SearchErrorsAsync(request, ProcessHistory, historyResult.ErrorSearchKeys, historyResult.EtTestWindows);
-            _isLoadingErrors = false;
-            SaveTraceabilityState();
+ Errors = await TraceabilityService.SearchErrorsAsync(request, ProcessHistory, historyResult.ErrorSearchKeys, historyResult.EtTestWindows, cts.Token);
+ _isLoadingErrors = false;
+ SaveTraceabilityState();
 
             if (Errors.Count > 0)
             {
@@ -1203,14 +1229,27 @@ else
             else
             {
                 Snackbar.Add($"Harness conformant ({ProcessHistory.Count} steps, {sw.Elapsed.TotalSeconds:0.0}s total)", Severity.Success);
-            }
-        }
-        catch (Exception ex)
-        {
-            await cts.CancelAsync();
-            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
-        }
-        finally
+             }
+ }
+ catch (OperationCanceledException) when (cts.IsCancellationRequested)
+ {
+ ResetToStart();
+ Snackbar.Add("Search cancelled.", Severity.Info);
+ }
+ catch (Exception ex)
+ {
+ if (cts.IsCancellationRequested)
+ {
+ ResetToStart();
+ Snackbar.Add("Search cancelled.", Severity.Info);
+ }
+ else
+ {
+ await progressCts.CancelAsync();
+ Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+ }
+ }
+ finally
         {
             IsLoading = false;
             _isLoadingErrors = false;
@@ -1235,14 +1274,37 @@ else
                 ? "Checking electrical test window & defects"
                 : "Checking all recorded defects";
             await InvokeAsync(StateHasChanged);
-        }
-        catch (TaskCanceledException)
-        {
-        }
-    }
+         }
+ catch (TaskCanceledException)
+ {
+ }
+ }
 
-    // ---- Scan hero state (step 26)
-    private bool _heroOpen = false;
+ private void CancelSearch()
+ {
+ try { _searchCts?.Cancel(); }
+ catch (ObjectDisposedException) { }
+ }
+
+ private void ResetToStart()
+ {
+ ProcessHistory.Clear();
+ Errors.Clear();
+ _harnessInfo = null;
+ _latestEtTest = null;
+ _etTests = new();
+ _selectedErrorTypeFilter = null;
+ _processSearchString = string.Empty;
+ _errorSearchString = string.Empty;
+ _hasSearched = false;
+ _heroOpen = true;
+ IsLoading = false;
+ _isLoadingErrors = false;
+ SaveTraceabilityState();
+ }
+
+ // ---- Scan hero state (step 26)
+ private bool _heroOpen = false;
     private List<string> RecentSearches => AppState.Traceability.RecentSearches;
 
     private void NewSearch()
@@ -1448,7 +1510,9 @@ else
     }
 
     public void Dispose()
-    {
-        AppState.OnChange -= HandleStateChanged;
-    }
+     {
+ AppState.OnChange -= HandleStateChanged;
+ try { _searchCts?.Cancel(); } catch (ObjectDisposedException) { }
+ _searchCts?.Dispose();
+ }
 }

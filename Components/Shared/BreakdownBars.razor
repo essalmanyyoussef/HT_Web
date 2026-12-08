@@ -1,0 +1,67 @@
+@using System.Globalization 
+
+<style> 
+.bb-key { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: .68rem; color: var(--mud-palette-text-secondary); margin: 0 0 2px 32px; } 
+.bb-key i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: middle; } 
+.bb-rows { display: grid; font-family: var(--mud-typography-default-family, "Segoe UI", "Roboto", sans-serif); } 
+.bb-row { display: grid; grid-template-columns: 22px minmax(200px, 36%) minmax(80px, 1fr) 52px 46px 92px; gap: 10px; align-items: center; padding: 3px 4px; border-bottom: 1px dashed rgba(148, 163, 184, .30); min-height: 27px; } 
+.bb-row:last-child { border-bottom: 0; } 
+.bb-rk { text-align: center; font-weight: 700; font-size: .72rem; color: var(--mud-palette-text-secondary); } 
+.bb-nm { min-width: 0; line-height: 1.2; font-size: .78rem; overflow-wrap: anywhere; } 
+.bb-nm b { font-weight: 600; } 
+.bb-nm span { font-weight: 600; font-size: .72rem; color: #991B1B; margin-left: 5px; white-space: nowrap; } 
+.bb-tr { height: 9px; border-radius: 99px; background: rgba(148, 163, 184, .22); overflow: hidden; } 
+.bb-tr > div { height: 100%; border-radius: 99px; } 
+.bb-v { display: contents; } 
+.bb-v b { text-align: right; font-size: .8rem; font-weight: 700; } 
+.bb-v small { text-align: right; font-size: .68rem; color: var(--mud-palette-text-secondary); } 
+.bb-t { text-align: right; font-size: .7rem; color: var(--mud-palette-text-secondary); white-space: nowrap; } 
+@@media (max-width: 760px) { 
+.bb-row { grid-template-columns: 22px minmax(0, 1fr) 52px 46px; } 
+.bb-tr, .bb-t { display: none; } 
+} 
+</style> 
+
+@* Compact ranked bars for the Site Errors breakdown. Display only. It never changes the data it is given. 
+Color = severity: by share of all defects, or (Relative) by share of the largest bar. *@ 
+@if (Points.Count > 0) 
+{ 
+var ci = CultureInfo.InvariantCulture; 
+var total = Points.Sum(p => p.Qty); 
+var peak = Points.Max(p => p.Qty); 
+var n = Points.Count; 
+<div> 
+<div class="bb-key"> 
+<span><i style="background:#DC2626"></i>@(Relative ? "80% of the worst day or more" : "15% of defects or more")</span> 
+<span><i style="background:#F97316"></i>@(Relative ? "40% to 80%" : "8% to 15%")</span> 
+<span><i style="background:#F59E0B"></i>@(Relative ? "under 40%" : "under 8%")</span> 
+</div> 
+<div class="bb-rows"> 
+@for (var i = 0; i < n; i++) 
+{ 
+var p = Points[i]; 
+var share = total > 0 ? p.Qty * 100.0 / total : 0; 
+var col = Relative 
+? (p.Qty >= peak * 0.8 ? "#DC2626" : p.Qty >= peak * 0.4 ? "#F97316" : "#F59E0B") 
+: (share >= 15 ? "#DC2626" : share >= 8 ? "#F97316" : "#F59E0B"); 
+<div class="bb-row"> 
+<div class="bb-rk">@(Relative ? "" : (i + 1).ToString(ci))</div> 
+<div class="bb-nm"><b>@p.Label</b>@if (!string.IsNullOrEmpty(p.Paren)) { <span>(@p.Paren)</span> }</div> 
+<div class="bb-tr"><div style="width: @((peak > 0 ? p.Qty * 100.0 / peak : 0).ToString("0.##", ci))%; background: @col;"></div></div> 
+<div class="bb-v"><b>@p.Qty.ToString("N0", ci)</b>@if (ShowPercents) { <small>@Pct(p.Qty, total)</small> } else { <small></small> }</div> 
+<div class="bb-t">@p.Sub</div> 
+</div> 
+} 
+</div> 
+</div> 
+} 
+
+@code { 
+public sealed record Pt(string Label, double Qty, string? Paren = null, string? Sub = null); 
+
+[Parameter] public IReadOnlyList<Pt> Points { get; set; } = Array.Empty<Pt>(); 
+[Parameter] public bool Relative { get; set; } 
+[Parameter] public bool ShowPercents { get; set; } = true; 
+
+private static string Pct(double v, double t) => t > 0 ? (v * 100.0 / t).ToString("0.0", CultureInfo.InvariantCulture) + "%" : "0%"; 
+} 

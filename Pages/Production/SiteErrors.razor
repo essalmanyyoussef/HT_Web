@@ -265,7 +265,7 @@ var d = _top[i];
 <tr>
 <td><span class="se-rk">@(i + 1)</span></td>
 <td>
-<span class="se-chip" style="@SeChip">@ErrorTypes.Name(d.Type)</span>
+ <span class="se-chip" style="@ErrorTypes.ChipStyle(d.Type)">@ErrorTypes.Name(d.Type)</span>
 <div class="se-loc">@d.Location</div>
 <div class="se-bar @(_rank == "TIME" ? "t" : "")"><div style="width: @(Bar(Metric(d), Metric(_top[0])))%;"></div></div>
 </td>
@@ -300,24 +300,24 @@ var d = _top[i];
 @for (var i = 0; i < _typeItems.Count; i++)
 {
 var t = _typeItems[i];
-<div><i style="background: @SePalette[i % SePalette.Length];"></i><span>@ErrorTypes.Name(t.Code)</span><b>@t.Qty.ToString("N0")</b><small>@Pct(t.Qty, _totalQty)</small></div>
+ <div><i style="background: @_typeColors[i];"></i><span>@ErrorTypes.Name(t.Code)</span><b>@t.Qty.ToString("N0")</b><small>@Pct(t.Qty, _totalQty)</small></div>
 }
 </div>
 </div>
 }
 else if (_breakdown == "LINE")
 {
-<ValueBars Points="@LinePoints" Colors="@SePalette" ShowStats="false" ShowLegend="false" ShowAverage="false" ShowPercents="true" ShareSuffix="of defects" />
+<BreakdownBars Points="@LinePoints" />
 }
 else if (_breakdown == "STATION")
 {
-<ValueBars Points="@StationPoints" Colors="@SePalette" ShowStats="false" ShowLegend="false" ShowAverage="false" ShowPercents="true" ShareSuffix="of defects" />
+<BreakdownBars Points="@StationPoints" />
 }
 else
 {
 if (_days.Count > 1)
 {
-<ValueBars Points="@DayPoints" Colors="@SePalette" ShowStats="false" ShowLegend="false" ShowPercents="false" LegendLabel="Defects" />
+<BreakdownBars Points="@DayPoints" Relative="true" ShowPercents="false" />
 }
 else
 {
@@ -349,7 +349,7 @@ else
 <td>@s.Sub</td>
 <td class="n"><b>@s.Qty.ToString("N0")</b><div class="se-note">@Pct(s.Qty, _totalQty)</div></td>
 <td class="n" title="@(s.Time.ToString("N0")) seconds">@DisplayFormat.Duration(s.Time)</td>
-<td><span class="se-chip" style="@SeChip">@ErrorTypes.Name(s.TopType)</span></td>
+ <td><span class="se-chip" style="@ErrorTypes.ChipStyle(s.TopType)">@ErrorTypes.Name(s.TopType)</span></td>
 <td class="se-loc">@s.TopDefect</td>
 </tr>
 }
@@ -403,6 +403,7 @@ private sealed class Bucket
 {
 public string Label = "";
 public string Sub = "";
+public string ProjFam = "";
 public long Qty;
 public long Time;
 public int TopType;
@@ -441,7 +442,7 @@ private List<Bucket> _lineBuckets = new();
 private List<Bucket> _unmapped = new();
 private List<(DateTime Day, long Qty)> _days = new();
 
-// Cold red family for this page's bars (defects page: no blue theme). Type colors still come from ErrorTypes.
+ // Cold red family for this page's bars (defects page: no blue theme). Type colors come from the app-wide ErrorTypes severity palette.
 private static readonly string[] SePalette =
 {
 "#DC2626", "#7F1D1D", "#EF4444", "#991B1B", "#F87171",
@@ -464,9 +465,11 @@ private bool HierMatch(SiteErrorRow r)
 && (_family == "ALL" || (r.Mapped && r.Family == _family))
 && (_line == "ALL" || (r.Mapped && r.Line == _line));
 
-private IReadOnlyList<ValueBars.BarPoint> LinePoints => _lineBuckets.OrderByDescending(b => b.Qty).Take(10).Select(b => new ValueBars.BarPoint(b.Label, b.Qty, DisplayFormat.Duration(b.Time))).ToList();
-private IReadOnlyList<ValueBars.BarPoint> StationPoints => _stationBuckets.OrderByDescending(b => b.Qty).Take(10).Select(b => new ValueBars.BarPoint(b.Label, b.Qty, DisplayFormat.Duration(b.Time))).ToList();
-private IReadOnlyList<ValueBars.BarPoint> DayPoints => _days.Select(d => new ValueBars.BarPoint(d.Day.ToString("ddd dd", CultureInfo.InvariantCulture), d.Qty)).ToList();
+
+private IReadOnlyList<BreakdownBars.Pt> LinePoints => _lineBuckets.OrderByDescending(b => b.Qty).Take(10).Select(b => new BreakdownBars.Pt(b.Label, b.Qty, null, DisplayFormat.Duration(b.Time))).ToList();
+private IReadOnlyList<BreakdownBars.Pt> StationPoints => _stationBuckets.OrderByDescending(b => b.Qty).Take(10).Select(b => new BreakdownBars.Pt(b.ProjFam, b.Qty, b.Label, DisplayFormat.Duration(b.Time))).ToList();
+private IReadOnlyList<BreakdownBars.Pt> DayPoints => _days.Select(d => new BreakdownBars.Pt(d.Day.ToString("ddd dd", CultureInfo.InvariantCulture), d.Qty)).ToList();
+
 
 private IEnumerable<Bucket> SortedStations
 {
@@ -490,7 +493,7 @@ if (_stSort == key) _stDesc = !_stDesc;
 else { _stSort = key; _stDesc = key != "NAME"; }
 }
 
-private const string SeChip = "background: #7F1D1D; color: #FFFFFF;";
+
 private long Metric(DefectAgg d) => _rank == "QTY" ? d.Qty : d.Time;
 private static string Pct(long part, long total) => total <= 0 ? "0%" : (100.0 * part / total).ToString("0.0", CultureInfo.InvariantCulture) + "%";
 private static string Bar(long v, long max) => max <= 0 ? "0" : Math.Max(3.0, 100.0 * v / max).ToString("0.#", CultureInfo.InvariantCulture);
@@ -588,6 +591,18 @@ private void SetRank(string r) { _rank = r; Recompute(); }
 private void SetBreakdown(string b) { _breakdown = b; }
 private void ResetFilters() { _customer = _project = _family = _line = _station = _type = "ALL"; Recompute(); }
 
+
+// "Project Family" of a station (the one with most defects); "+N" when it works on more than one.
+private static string StationProjFam(IEnumerable<SiteErrorRow> rows)
+{
+var groups = rows.Where(r => r.Mapped)
+.GroupBy(r => (r.Project + " " + r.Family).Trim())
+.Select(g => (Name: g.Key, Qty: g.Sum(x => (long)x.EntryCount)))
+.OrderByDescending(x => x.Qty).ToList();
+if (groups.Count == 0) return "Unmapped banks";
+return groups.Count == 1 ? groups[0].Name : groups[0].Name + " +" + (groups.Count - 1).ToString(CultureInfo.InvariantCulture);
+}
+
 private static string LineLabel(SiteErrorRow r) => r.Mapped ? r.Customer + " " + r.Project + " " + r.Family + " " + r.Line : "Unmapped banks";
 
 private void Recompute()
@@ -618,7 +633,7 @@ _typeItems = _f.GroupBy(r => r.Type).Select(g => new TypeItem(g.Key, g.Sum(x => 
 .OrderByDescending(t => t.Qty).ToList();
 _typeLabels = _typeItems.Select(t => ErrorTypes.Name(t.Code)).ToArray();
 _typeValues = _typeItems.Select(t => (double)t.Qty).ToArray();
-_typeColors = _typeItems.Select((t, i) => SePalette[i % SePalette.Length]).ToArray();
+ _typeColors = _typeItems.Select(t => ErrorTypes.Hex(t.Code)).ToArray();
 
 _stationBuckets = _f.GroupBy(r => r.Hostname, StringComparer.OrdinalIgnoreCase).Select(g =>
 {
@@ -629,6 +644,7 @@ var loc = (topD.Key.C1.Length == 0 && topD.Key.C2.Length == 0) ? "(no location)"
 return new Bucket
 {
 Label = g.Key,
+ProjFam = StationProjFam(g),
 Sub = string.Join(", ", g.Select(LineLabel).Distinct().OrderBy(x => x)),
 Qty = g.Sum(x => (long)x.EntryCount),
 Time = g.Sum(x => x.TotalTimeU),

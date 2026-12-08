@@ -18,16 +18,17 @@ public class TraceabilityRepository : ITraceabilityRepository
     }
 
     public async Task<List<TraceabilityRecord>>
-        GetTraceabilityByFinalLabelAsync(
-            string site,
-            string finalLabel)
-    {
-        using var connection =
-            _connectionFactory.CreateConnection(site);
+         GetTraceabilityByFinalLabelAsync(
+ string site,
+ string finalLabel,
+ CancellationToken ct = default)
+ {
+ using var connection =
+ _connectionFactory.CreateConnection(site);
 
-        await connection.OpenAsync();
+ await connection.OpenAsync(ct);
 
-        const string sql =
+ const string sql =
 """
 SELECT DISTINCT
     Ref             AS Reference,
@@ -51,24 +52,25 @@ WHERE OUT_Barcode = @FinalLabel
                     sql,
                     new
                     {
-                        FinalLabel = Ansi(finalLabel)
-                    },
-                    commandTimeout: 300));
+                         FinalLabel = Ansi(finalLabel)
+ },
+ commandTimeout: 300, cancellationToken: ct));
 
-        return result.ToList();
-    }
+ return result.ToList();
+ }
 
-    public async Task<List<TraceabilityRecord>>
-        GetTraceabilityByTravelTicketAsync(
-            string site,
-            string travelTicket)
-    {
-        using var connection =
-            _connectionFactory.CreateConnection(site);
+ public async Task<List<TraceabilityRecord>>
+ GetTraceabilityByTravelTicketAsync(
+ string site,
+ string travelTicket,
+ CancellationToken ct = default)
+ {
+ using var connection =
+ _connectionFactory.CreateConnection(site);
 
-        await connection.OpenAsync();
+ await connection.OpenAsync(ct);
 
-        const string sql =
+ const string sql =
 """
 SELECT DISTINCT
     Ref             AS Reference,
@@ -93,24 +95,25 @@ ORDER BY DateEnd ASC
                     sql,
                     new
                     {
-                        TravelTicket = Ansi(travelTicket)
-                    },
-                    commandTimeout: 300));
+                         TravelTicket = Ansi(travelTicket)
+ },
+ commandTimeout: 300, cancellationToken: ct));
 
-        return result.ToList();
-    }
+ return result.ToList();
+ }
 
-    public async Task<List<SolvedErrorRecord>>
-        GetErrorsAsync(
-            string site,
-            string travelTicket)
-    {
-        using var connection =
-            _connectionFactory.CreateConnection(site);
+ public async Task<List<SolvedErrorRecord>>
+ GetErrorsAsync(
+ string site,
+ string travelTicket,
+ CancellationToken ct = default)
+ {
+ using var connection =
+ _connectionFactory.CreateConnection(site);
 
-        await connection.OpenAsync();
+ await connection.OpenAsync(ct);
 
-        System.Diagnostics.Debug.WriteLine(
+ System.Diagnostics.Debug.WriteLine(
             $"Searching Errors By Key = [{travelTicket}]");
 
         const string sql =
@@ -146,24 +149,25 @@ ORDER BY DateBegin ASC
                     sql,
                     new
                     {
-                        TravelTicket = Ansi(travelTicket)
-                    },
-                    commandTimeout: 300));
+                         TravelTicket = Ansi(travelTicket)
+ },
+ commandTimeout: 300, cancellationToken: ct));
 
-        return result.ToList();
-    }
+ return result.ToList();
+ }
 
-    public async Task<List<ErrorSearchResult>>
-        GetEtStationsAsync(
-            string site,
-            string travelTicket)
-    {
-        using var connection =
-            _connectionFactory.CreateConnection(site);
+ public async Task<List<ErrorSearchResult>>
+ GetEtStationsAsync(
+ string site,
+ string travelTicket,
+ CancellationToken ct = default)
+ {
+ using var connection =
+ _connectionFactory.CreateConnection(site);
 
-        await connection.OpenAsync();
+ await connection.OpenAsync(ct);
 
-        const string sql =
+ const string sql =
 """
 SELECT
     Hostname,
@@ -183,65 +187,69 @@ AND (
                     sql,
                     new
                     {
-                        TravelTicket = Ansi(travelTicket)
-                    },
-                    commandTimeout: 300));
+                         TravelTicket = Ansi(travelTicket)
+ },
+ commandTimeout: 300, cancellationToken: ct));
 
-        return result.ToList();
-    }
+ return result.ToList();
+ }
 
-    public async Task<string?> GetStationFamilyAsync(
-        string site,
-        string hostname,
-        DateTime testDate)
-    {
-        const string sql = @"
-            SELECT TOP (1) Bank
-            FROM AggregatedCorrelations WITH (NOLOCK)
-            WHERE Hostname = @Hostname
-              AND RunTimestamp > @TestDate";
+ public async Task<string?> GetStationFamilyAsync(
+ string site,
+ string hostname,
+ DateTime testDate,
+ CancellationToken ct = default)
+ {
+ const string sql = @"
+ SELECT TOP (1) Bank
+ FROM AggregatedCorrelations WITH (NOLOCK)
+ WHERE Hostname = @Hostname
+ AND RunTimestamp > @TestDate";
 
-        using var connection = _connectionFactory.CreateConnection(site);
-        await connection.OpenAsync();
+ using var connection = _connectionFactory.CreateConnection(site);
+ await connection.OpenAsync(ct);
 
-        return await connection.QueryFirstOrDefaultAsync<string>(
-            new CommandDefinition(
-                sql,
-                new { Hostname = Ansi(hostname), TestDate = testDate },
-                commandTimeout: 300));
-    }
+ return await connection.QueryFirstOrDefaultAsync<string>(
+ new CommandDefinition(
+ sql,
+ new { Hostname = Ansi(hostname), TestDate = testDate },
+ commandTimeout: 300, cancellationToken: ct));
+ }
 
-    public async Task<(DateTime DateBegin, DateTime DateEnd)?> GetTestDatesAsync(
-        string site,
-        string hostname,
-        DateTime testDate)
-    {
-        const string sql = @"
+ public async Task<(DateTime DateBegin, DateTime DateEnd)?> GetTestDatesAsync(
+ string site,
+ string hostname,
+ DateTime testDate,
+ CancellationToken ct = default)
+ {
+ const string sql = @"
             SELECT TOP (1) DateBegin, DateEnd
             FROM dbo.tests WITH (NOLOCK)
             WHERE DateBegin < @TestDate
               AND Hostname = @Hostname
             ORDER BY DateEnd DESC";
 
-        using var connection = _connectionFactory.CreateConnection(site);
-        await connection.OpenAsync();
+        
+ using var connection = _connectionFactory.CreateConnection(site);
+ await connection.OpenAsync(ct);
 
-        var row = await connection.QueryFirstOrDefaultAsync<(DateTime DateBegin, DateTime DateEnd)?>(
-            new CommandDefinition(
-                sql,
-                new { Hostname = Ansi(hostname), TestDate = testDate },
-                commandTimeout: 300));
+ var row = await connection.QueryFirstOrDefaultAsync<(DateTime DateBegin, DateTime DateEnd)?>(
+ new CommandDefinition(
+ sql,
+ new { Hostname = Ansi(hostname), TestDate = testDate },
+ commandTimeout: 300, cancellationToken: ct));
 
-        return row;
-    }
+ return row;
+ }
 
-    public async Task<List<SolvedErrorRecord>> GetErrorsByDateAsync(
-        string site,
-        string hostname,
-        DateTime dateBegin,
-        DateTime dateEnd)
-    {
-        const string sql = @"
+ public async Task<List<SolvedErrorRecord>> GetErrorsByDateAsync(
+ string site,
+ string hostname,
+ DateTime dateBegin,
+ DateTime dateEnd,
+ CancellationToken ct = default)
+ {
+ const string sql = @"
             SELECT
                 Ref AS Reference,
                 Batch,
@@ -268,16 +276,17 @@ AND (
             ORDER BY DateBegin ASC
             OPTION (RECOMPILE)";
 
-        using var connection = _connectionFactory.CreateConnection(site);
-        await connection.OpenAsync();
+        
+ using var connection = _connectionFactory.CreateConnection(site);
+ await connection.OpenAsync(ct);
 
-        var result = await connection.QueryAsync<SolvedErrorRecord>(
-            new CommandDefinition(
-                sql,
-                new { Hostname = Ansi(hostname), DateBegin = dateBegin, DateEnd = dateEnd },
-                commandTimeout: 300));
+ var result = await connection.QueryAsync<SolvedErrorRecord>(
+ new CommandDefinition(
+ sql,
+ new { Hostname = Ansi(hostname), DateBegin = dateBegin, DateEnd = dateEnd },
+ commandTimeout: 300, cancellationToken: ct));
 
-        return result.ToList();
+ return result.ToList();
     }
     public async Task LogTrackingAsync(
         string serialNumber,
@@ -745,11 +754,12 @@ ORDER BY Hostname ASC;";
     }
     public async Task<List<SolvedErrorRecord>> GetErrorsByKeysAsync(
         string site,
-        List<string> travelTickets,
-        DateTime? minDate = null,
-        DateTime? maxDate = null)
-    {
-        var keys = travelTickets
+         List<string> travelTickets,
+ DateTime? minDate = null,
+ DateTime? maxDate = null,
+ CancellationToken ct = default)
+ {
+ var keys = travelTickets
             .Where(k => !string.IsNullOrWhiteSpace(k))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
@@ -788,16 +798,17 @@ WHERE Part IN @Keys
 ORDER BY DateBegin ASC
 OPTION (RECOMPILE);";
 
-        using var connection = _connectionFactory.CreateConnection(site);
-        await connection.OpenAsync();
+        
+ using var connection = _connectionFactory.CreateConnection(site);
+ await connection.OpenAsync(ct);
 
-        var result = await connection.QueryAsync<SolvedErrorRecord>(
-            new CommandDefinition(
-                sql,
-                new { Keys = keys.Select(Ansi).ToList(), MinDate = minDate, MaxDate = maxDate },
-                commandTimeout: 300));
+ var result = await connection.QueryAsync<SolvedErrorRecord>(
+ new CommandDefinition(
+ sql,
+ new { Keys = keys.Select(Ansi).ToList(), MinDate = minDate, MaxDate = maxDate },
+ commandTimeout: 300, cancellationToken: ct));
 
-        return result.ToList();
+ return result.ToList();
     }
     public async Task<List<StationDefectRecord>> GetStationDefectsAsync(
         string site,
@@ -886,15 +897,16 @@ OPTION (RECOMPILE);";
                 commandTimeout: 180));
 
         return result.ToList();
-    }
-    public async Task<EtTestOverview?> GetTestOverviewAsync(
-        string site,
-        string hostname,
-        DateTime testDate)
-    {
-        const string sql = @"
+     }
+ public async Task<EtTestOverview?> GetTestOverviewAsync(
+ string site,
+ string hostname,
+ DateTime testDate,
+ CancellationToken ct = default)
+ {
+ const string sql = @"
 SELECT TOP (1)
-    DateBegin,
+ DateBegin,
     DateEnd,
     ISNULL(State, 0) AS State,
     Hostname,
@@ -904,57 +916,68 @@ WHERE DateBegin < @TestDate
   AND Hostname = @Hostname
 ORDER BY DateEnd DESC;";
 
-        using var connection = _connectionFactory.CreateConnection(site);
-        await connection.OpenAsync();
+        
+ using var connection = _connectionFactory.CreateConnection(site);
+ await connection.OpenAsync(ct);
 
-        return await connection.QueryFirstOrDefaultAsync<EtTestOverview>(
-            new CommandDefinition(
-                sql,
-                new { Hostname = Ansi(hostname), TestDate = testDate },
-                commandTimeout: 120));
-    }
-    public async Task<List<EtTestOverview>> GetTestsByKeysAsync(
-        string site,
-        List<string> keys,
-        DateTime? minDate = null,
-        DateTime? maxDate = null)
-    {
-        var cleanKeys = keys
-            .Where(k => !string.IsNullOrWhiteSpace(k))
+ return await connection.QueryFirstOrDefaultAsync<EtTestOverview>(
+ new CommandDefinition(
+ sql,
+ new { Hostname = Ansi(hostname), TestDate = testDate },
+ commandTimeout: 120, cancellationToken: ct));
+ }
+ public async Task<List<EtTestOverview>> GetTestsByKeysAsync(
+  string site,
+ List<string> keys,
+ List<string> hosts,
+ DateTime minDate,
+ DateTime maxDate,
+ CancellationToken ct = default)
+ {
+ var cleanHosts = hosts
+ .SelectMany(h => (h ?? string.Empty).Split('/', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+ .Distinct(StringComparer.OrdinalIgnoreCase)
+ .ToList();
+ if (cleanHosts.Count == 0)
+ return new List<EtTestOverview>();
+
+ var cleanKeys = keys
+ .Where(k => !string.IsNullOrWhiteSpace(k))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
         if (cleanKeys.Count == 0)
             return new List<EtTestOverview>();
 
-        var ansiKeys = cleanKeys.Select(Ansi).ToList();
-        var dateClause = (minDate.HasValue && maxDate.HasValue)
-            ? "DateBegin BETWEEN @MinDate AND @MaxDate AND"
-            : string.Empty;
+        
+ var ansiKeys = cleanKeys.Select(Ansi).ToList();
+ var ansiHosts = cleanHosts.Select(Ansi).ToList();
 
-        using var connection = _connectionFactory.CreateConnection(site);
-        await connection.OpenAsync();
+ using var connection = _connectionFactory.CreateConnection(site);
+ await connection.OpenAsync(ct);
 
-        var sql = $@"
-SELECT
-    DateBegin,
-    DateEnd,
-    ISNULL(State, 0) AS State,
-    Hostname,
-    Bank
+ var sql = $@"
+SELECT TOP (300)
+ DateBegin,
+ DateEnd,
+ ISNULL(State, 0) AS State,
+ Hostname,
+ Bank
 FROM dbo.tests WITH (NOLOCK)
-WHERE {dateClause}
-  (Part IN @Keys OR Batch IN @Keys)
+WHERE Hostname IN @Hosts
+ AND DateEnd BETWEEN @MinDate AND @MaxDate
+ AND (Part IN @Keys OR Batch IN @Keys)
 ORDER BY DateBegin ASC
 OPTION (RECOMPILE);";
 
-        var results = (await connection.QueryAsync<EtTestOverview>(
-            new CommandDefinition(
-                sql,
-                new { Keys = ansiKeys, MinDate = minDate, MaxDate = maxDate },
-                commandTimeout: 60))).ToList();
+ var results = (await connection.QueryAsync<EtTestOverview>(
+ new CommandDefinition(
+ sql,
+ new { Keys = ansiKeys, Hosts = ansiHosts, MinDate = minDate, MaxDate = maxDate },
+ commandTimeout: 60, cancellationToken: ct))).ToList();
 
-        foreach (var row in results)
+
+ foreach (var row in results)
         {
             if (row.DateEnd < row.DateBegin || row.DateEnd.Year < 2000)
             {
@@ -967,11 +990,11 @@ ORDER BY DateBegin ASC;";
 
                 var nextBegin = await connection.QueryFirstOrDefaultAsync<DateTime?>(
                     new CommandDefinition(
-                        nextSql,
-                        new { Hostname = Ansi(row.Hostname), row.DateBegin },
-                        commandTimeout: 30));
+                         nextSql,
+ new { Hostname = Ansi(row.Hostname), row.DateBegin },
+ commandTimeout: 30, cancellationToken: ct));
 
-                row.DateEnd = nextBegin ?? row.DateBegin.AddMinutes(30);
+ row.DateEnd = nextBegin ?? row.DateBegin.AddMinutes(30);
             }
         }
 
