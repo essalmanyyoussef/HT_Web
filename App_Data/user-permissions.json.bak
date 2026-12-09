@@ -1,0 +1,12 @@
+[
+  {
+    "DisplayName": "Belmekki, Omar (MFZ)",
+    "IsAdmin": false,
+    "CanViewDashboard": false,
+    "CanViewProduction": true,
+    "CanViewStationHistory": true,
+    "CanViewStationDefects": true,
+    "CanViewReports": true,
+    "UpdatedAt": "2026-12-09T10:32:53.1806508+00:00"
+  }
+]
