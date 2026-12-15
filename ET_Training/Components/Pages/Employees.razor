@@ -37,8 +37,23 @@
     <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PersonAdd" OnClick="Add">New employee</MudButton>
 </div>
 
+@if (_selected.Count > 0)
+{
+    <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Class="mb-2" Dense="true">
+        <div class="d-flex align-center flex-wrap gap-3">
+            <span><b>@SelectedVisible.Count</b> selected@(SelectedVisible.Count != _selected.Count ? $" ({_selected.Count - SelectedVisible.Count} hidden by filters, ignored)" : "")</span>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.PlaylistAdd" Disabled="@(SelectedVisible.Count == 0)" OnClick="OpenBulk">Assign courses</MudButton>
+            <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="ClearSelection">Clear selection</MudButton>
+        </div>
+    </MudAlert>
+}
+else
+{
+    <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mb-1">Tick employees (or the top box to tick all shown) to assign courses to many at once.</MudText>
+}
+
 <MudPaper Elevation="3" Class="rounded-lg">
-    <MudTable Items="Filtered" Hover="true" Striped="true" Dense="true" Loading="_loading" Elevation="0">
+    <MudTable T="Employee" Items="Filtered" MultiSelection="true" @bind-SelectedItems="_selected" SelectOnRowClick="false" Hover="true" Striped="true" Dense="true" Loading="_loading" Elevation="0">
         <HeaderContent>
             <MudTh>Employee</MudTh>
             <MudTh>Site</MudTh>
@@ -111,6 +126,40 @@
     private int? _functionId;
     private bool _loading = true;
     private bool _noCoursesOnly;
+    private HashSet<Employee> _selected = new();
+    private List<Employee> SelectedVisible => Filtered.Where(_selected.Contains).ToList();
+    private void ClearSelection() => _selected = new HashSet<Employee>();
+
+    private async Task OpenBulk()
+    {
+        var targets = SelectedVisible;
+        if (targets.Count == 0) return;
+        var req = new BulkRequest();
+        var courses = await Repo.GetCourses();
+        var dlg = await Dialogs.ShowAsync<BulkAssignDialog>($"Assign courses ({targets.Count} employees)",
+        new DialogParameters<BulkAssignDialog> { { d => d.Courses, courses }, { d => d.Count, targets.Count }, { d => d.Request, req } },
+        new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+        var result = await dlg.Result;
+        if (result is not { Canceled: false } || req.CourseIds.Count == 0) return;
+        if (req.Remove)
+        {
+            var ok = await Dialogs.ShowMessageBoxAsync("Remove courses",
+            $"Remove {req.CourseIds.Count} course(s) from {targets.Count} employee(s)?", yesText: "Remove", cancelText: "Cancel");
+            if (ok != true) return;
+        }
+        try
+        {
+            var r = await Repo.BulkAssign(targets.Select(t => t.ID_employe).ToList(), req.CourseIds.ToList(), req.Remove);
+            var msg = req.Remove
+            ? $"Removed {r.Changed} assignment(s) from {r.Employees} employee(s)."
+            : $"Added {r.Changed} assignment(s) to {r.Employees} employee(s), {r.Skipped} already existed.";
+            if (r.NotAllowed > 0) msg += $" {r.NotAllowed} employee(s) skipped (no write access to their site).";
+            Snackbar.Add(msg, r.NotAllowed > 0 ? Severity.Warning : Severity.Success);
+            await Load();
+        }
+        catch (Exception ex) { Snackbar.Add(TrainingRepository.Explain(ex), Severity.Error); }
+    }
+
     private HashSet<int> _withCourses = new();
     private Dictionary<int, string> _types = new();
 
@@ -164,6 +213,7 @@
     private async Task Load()
     {
         _loading = true;
+        _selected = new HashSet<Employee>();
         try
         {
             _items = await Repo.GetEmployees();

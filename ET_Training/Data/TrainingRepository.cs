@@ -197,6 +197,45 @@ WHERE ID_employe=@ID_employe", x);
         tx.Commit();
     }
 
+    /// <summary>Bulk add or remove courses for many employees in ONE transaction. Skips duplicates and employees of sites the visitor cannot write.</summary>
+    public async Task<BulkResult> BulkAssign(IReadOnlyCollection<int> employeeIds, IReadOnlyCollection<int> courseIds, bool remove)
+    {
+        await _acc.EnsureLoaded();
+        var res = new BulkResult();
+        if (employeeIds.Count == 0 || courseIds.Count == 0) return res;
+        using var c = Open();
+        c.Open();
+        var sites = (await c.QueryAsync<EmployeeCourseLink>(
+        "SELECT ID_employe, 0 AS ID_Course, Id_site FROM dbo.tbl_employe WHERE ID_employe IN @employeeIds",
+        new { employeeIds = employeeIds.ToArray() })).ToList();
+        var allowed = sites.Where(s => _acc.CanWriteSite(s.Id_site)).Select(s => s.ID_employe).ToArray();
+        res.NotAllowed = employeeIds.Count - allowed.Length;
+        res.Employees = allowed.Length;
+        if (allowed.Length == 0) return res;
+        var cids = courseIds.ToArray();
+        using var tx = c.BeginTransaction();
+        if (remove)
+        {
+            res.Changed = await c.ExecuteAsync(
+            "DELETE FROM dbo.tbl_employe_course WHERE ID_employe IN @allowed AND ID_Course IN @cids",
+            new { allowed, cids }, tx);
+        }
+        else
+        {
+            res.Changed = await c.ExecuteAsync(
+            @"INSERT INTO dbo.tbl_employe_course (ID_employe, ID_Course)
+SELECT e.ID_employe, co.ID_Course
+FROM dbo.tbl_employe e
+CROSS JOIN dbo.tbl_courses co
+WHERE e.ID_employe IN @allowed AND co.ID_Course IN @cids
+AND NOT EXISTS (SELECT 1 FROM dbo.tbl_employe_course x WHERE x.ID_employe = e.ID_employe AND x.ID_Course = co.ID_Course)",
+            new { allowed, cids }, tx);
+            res.Skipped = allowed.Length * cids.Length - res.Changed;
+        }
+        tx.Commit();
+        return res;
+    }
+
     // ---------- Dashboard ----------
     /// <summary>All course-assignment links the visitor may see (used by the dashboard charts).</summary>
     public async Task<List<EmployeeCourseLink>> GetCourseLinks()
@@ -234,4 +273,20 @@ public class EmployeeCourseLink
     public int ID_employe { get; set; }
     public int ID_Course { get; set; }
     public int? Id_site { get; set; }
+}
+
+/// <summary>Result counts of a bulk assignment.</summary>
+public class BulkResult
+{
+    public int Employees { get; set; }
+    public int Changed { get; set; }
+    public int Skipped { get; set; }
+    public int NotAllowed { get; set; }
+}
+
+/// <summary>Choices made in the bulk assign dialog.</summary>
+public class BulkRequest
+{
+    public HashSet<int> CourseIds { get; set; } = new();
+    public bool Remove { get; set; }
 }

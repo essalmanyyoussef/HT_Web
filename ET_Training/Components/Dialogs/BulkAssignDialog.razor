@@ -1,0 +1,48 @@
+﻿@using ET_Training.Models
+@using ET_Training.Data
+
+<MudDialog>
+    <DialogContent>
+        <MudText Typo="Typo.body2" Class="mb-2">
+            @(Request.Remove ? "Remove" : "Add") the checked courses @(Request.Remove ? "from" : "to") <b>@Count</b> selected employee(s).
+            @(Request.Remove ? "Courses they do not have are ignored." : "Courses they already have are skipped.")
+        </MudText>
+        <MudSwitch T="bool" @bind-Value="Request.Remove" Color="Color.Error" Label="Remove instead of add" />
+        <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mb-2">@Request.CourseIds.Count course(s) checked</MudText>
+        <div style="max-height:380px;overflow-y:auto">
+            @foreach (var g in Courses.GroupBy(c => c.CategoryName ?? "").OrderBy(g => g.Key))
+            {
+                var ids = g.Select(c => c.ID_Course).ToList();
+                <MudText Typo="Typo.subtitle2" Class="mt-2">@g.Key</MudText>
+                <MudCheckBox T="bool" Value="@ids.All(Request.CourseIds.Contains)" ValueChanged="@((bool v) => SetMany(ids, v))" Label="@("All " + g.Key)" Dense="true" Color="Color.Primary" />
+                @foreach (var c in g)
+                {
+                    var id = c.ID_Course;
+                    <MudCheckBox T="bool" Value="@Request.CourseIds.Contains(id)" ValueChanged="@((bool v) => SetMany(new List<int> { id }, v))" Label="@c.CourseName" Dense="true" Color="Color.Secondary" Class="ml-4" />
+                }
+            }
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">Cancel</MudButton>
+        <MudButton Color="@(Request.Remove ? Color.Error : Color.Primary)" Variant="Variant.Filled" Disabled="@(Request.CourseIds.Count == 0)" OnClick="Apply">@(Request.Remove ? "Remove" : "Assign")</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public List<Course> Courses { get; set; } = new();
+    [Parameter] public int Count { get; set; }
+    [Parameter] public BulkRequest Request { get; set; } = new();
+
+    private void SetMany(List<int> ids, bool on)
+    {
+        foreach (var id in ids)
+        {
+            if (on) Request.CourseIds.Add(id); else Request.CourseIds.Remove(id);
+        }
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+    private void Apply() => MudDialog.Close(DialogResult.Ok(true));
+}
