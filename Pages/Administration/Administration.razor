@@ -37,7 +37,7 @@ else if (AppState.CurrentUser is null || !AppState.CurrentUser.IsAdmin)
     <MudAlert Severity="Severity.Error" Variant="Variant.Filled" Class="rounded-xl pa-4">
         <MudText Typo="Typo.h6" Class="font-weight-bold">Access Restricted — Super Admin Only</MudText>
         <MudText Typo="Typo.body2" Class="mt-1">
-            You do not have administrator permissions to view this page.
+            This page is for administrators only.
         </MudText>
     </MudAlert>
 }
@@ -57,7 +57,7 @@ else
                         User Feature & Dashboard Access Management
                     </MudText>
                     <MudText Typo="Typo.body2" Style="color: #E2E8F0;">
-                        Manage access to Control Tower (Dashboard), Production, Station History, Station Defects, Usage Stats, and Admin
+                        Choose which pages each user can open.
                     </MudText>
                 </div>
                 <MudChip T="string" Color="Color.Success" Variant="Variant.Filled" Icon="@Icons.Material.Rounded.VerifiedUser">
@@ -70,7 +70,7 @@ else
         <MudPaper Elevation="0" Class="pa-4 bento-card">
             <MudText Typo="Typo.subtitle1" Class="font-weight-bold mb-1">Grant or Customize User Access</MudText>
             <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mb-3 d-block">
-                Enter the user's exact Active Directory full name (e.g. <strong>Belmekki, Omar (MFZ)</strong>). Site permissions remain managed centrally.
+                Type the user's full name exactly as in Active Directory, for example <strong>Belmekki, Omar (MFZ)</strong>. Plant access is managed separately.
             </MudText>
 
             <MudGrid Spacing="2" AlignItems="Center">
@@ -107,12 +107,12 @@ else
         </MudPaper>
 
         <!-- CONFIGURED USERS TABLE -->
-        <MudPaper Elevation="0" Class="pa-4 bento-card">
+        <MudPaper Elevation="0" Class="pa-4 bento-card no-lift">
             <div class="d-flex flex-wrap justify-space-between align-center gap-2 mb-3">
                 <div>
                     <MudText Typo="Typo.subtitle1" Class="font-weight-bold">Configured Users (@FilteredRules.Count)</MudText>
                     <MudText Typo="Typo.caption" Color="Color.Secondary">
-                        Changes take effect immediately on the user's next login
+                        Changes apply the next time the user signs in.
                     </MudText>
                 </div>
                 <MudTextField @bind-Value="_userSearch" Placeholder="Search user..."

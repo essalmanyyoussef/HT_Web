@@ -210,7 +210,18 @@
         <div class="mes-section-label">Production & Quality</div>
     }
 
-    @if (AppState.CurrentUser?.CanViewProduction == true)
+     @if (AppState.CurrentUser?.CanViewProduction == true)
+ {
+ <a href="/live" @onclick="@(() => NavigateTo("/live"))" @onclick:preventDefault="true" class="mes-nav-item @(IsActive("/live") ? "active" : "")">
+ <div class="mes-icon-tile">
+ <MudIcon Icon="@Icons.Material.Rounded.Bolt" Size="Size.Small" />
+ </div>
+ @if (!IsCollapsed) { <span class="mes-nav-label">Live Dashboard</span> }
+ <span class="mes-tooltip">Live Dashboard</span>
+ </a>
+ }
+
+ @if (AppState.CurrentUser?.CanViewProduction == true)
     {
         <a href="/production" @onclick="@(() => NavigateTo("/production"))" @onclick:preventDefault="true" class="mes-nav-item @(IsActive("/production") ? "active" : "")">
             <div class="mes-icon-tile">
@@ -221,7 +232,18 @@
         </a>
     }
 
-    @if (AppState.CurrentUser?.CanViewStationHistory == true)
+     @if (AppState.CurrentUser?.CanViewProduction == true)
+ {
+ <a href="/site-errors" @onclick="@(() => NavigateTo("/site-errors"))" @onclick:preventDefault="true" class="mes-nav-item @(IsActive("/site-errors") ? "active" : "")">
+ <div class="mes-icon-tile">
+ <MudIcon Icon="@Icons.Material.Rounded.BugReport" Size="Size.Small" />
+ </div>
+ @if (!IsCollapsed) { <span class="mes-nav-label">Site Errors</span> }
+ <span class="mes-tooltip">Site Errors</span>
+ </a>
+ }
+
+ @if (AppState.CurrentUser?.CanViewStationHistory == true)
     {
         <a href="/station-history" @onclick="@(() => NavigateTo("/station-history"))" @onclick:preventDefault="true" class="mes-nav-item @(IsActive("/station-history") ? "active" : "")">
             <div class="mes-icon-tile">

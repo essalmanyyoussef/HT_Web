@@ -1,0 +1,302 @@
+<style>
+    .dt-wrap { font-family: var(--mud-typography-default-family, "Segoe UI", "Roboto", sans-serif); }
+    .dt-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 6px 0 12px; }
+    @@media (max-width: 900px) { .dt-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .dt-st { border: 1px solid var(--mud-palette-divider); border-radius: 12px; padding: 10px 14px; background: var(--mud-palette-background-gray); }
+    .dt-st small { display: block; font-size: .72rem; color: var(--mud-palette-text-secondary); }
+    .dt-st b { display: block; font-size: 1.25rem; font-weight: 600; margin: 2px 0; line-height: 1.3; }
+    .dt-g b { color: #594AE2; }
+    .dt-w b { color: #B45309; }
+    .dt-cal-head, .dt-cal-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) 110px; gap: 8px; }
+    .dt-cal-head { margin-bottom: 6px; font-size: .72rem; font-weight: 600; color: var(--mud-palette-text-secondary); text-align: center; }
+    .dt-cal-head .dt-wt { text-align: right; }
+    .dt-cal-row { margin-bottom: 8px; }
+    .dt-cell { height: 62px; border-radius: 12px; border: 1px solid transparent; padding: 6px 9px; box-sizing: border-box; position: relative; }
+    .dt-dn { display: block; font-size: .68rem; opacity: .85; }
+    .dt-v { display: block; font-size: 1.05rem; font-weight: 600; text-align: center; margin-top: 3px; }
+    .dt-sf { position: absolute; right: 8px; top: 6px; font-size: .62rem; }
+    .dt-low { background: #FEF3C7; color: #92400E; border-color: #FCD34D; }
+    .dt-part { background: rgba(89, 74, 226, .14); color: var(--mud-palette-text-primary); }
+    .dt-empty { background: var(--mud-palette-background-gray); }
+    .dt-wtv { display: flex; align-items: center; justify-content: flex-end; font-size: 1.05rem; font-weight: 600; }
+    @@media (max-width: 640px) { .dt-cal-head, .dt-cal-row { grid-template-columns: repeat(7, minmax(0, 1fr)); } .dt-cal-head .dt-wt, .dt-wtv { display: none; } }
+    .dt-svg { display: block; width: 100%; height: auto; }
+    .dt-ax { font-size: 11.5px; fill: var(--mud-palette-text-secondary); }
+    .dt-wk { font-size: 10px; fill: var(--mud-palette-text-disabled); }
+    .dt-lbl { font-size: 11px; font-weight: 600; fill: var(--mud-palette-text-primary); }
+    .dt-grid { stroke: var(--mud-palette-lines-default); }
+    .dt-avg { stroke: #94A3B8; stroke-dasharray: 5 4; }
+    .dt-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .72rem; color: var(--mud-palette-text-secondary); margin-top: 6px; }
+    .dt-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: middle; }
+    .dt-legend i.dt-dash { width: 18px; height: 0; border-top: 2px dashed #94A3B8; border-radius: 0; background: none; }
+    .dt-table { width: 100%; border-collapse: collapse; font-size: .82rem; margin-top: 6px; }
+    .dt-table th { font-weight: 600; color: var(--mud-palette-text-secondary); text-align: left; font-size: .72rem; padding: 6px 10px; border-bottom: 1px solid var(--mud-palette-divider); }
+    .dt-table td { padding: 8px 10px; border-bottom: 1px solid var(--mud-palette-divider); }
+    .dt-table .n { text-align: right; }
+    .dt-tag { display: inline-block; font-size: .7rem; padding: 2px 8px; border-radius: 99px; background: #FEF3C7; color: #92400E; margin-left: 4px; }
+</style>
+
+@* Daily production view: four highlight boxes plus a Calendar, Bars or Weekly view.
+   Display only. It never changes the data it is given. *@
+@using System.Globalization
+
+@{
+    var ci = CultureInfo.InvariantCulture;
+}
+@if (_days.Count > 0)
+{
+    <div class="dt-wrap">
+    <div class="dt-stats">
+        <div class="dt-st dt-g"><small>Total produced</small><b>@_total.ToString("N0", ci)</b></div>
+        <div class="dt-st"><small>Average per day (full days)</small><b>@_avg.ToString("N0", ci)</b></div>
+        <div class="dt-st dt-g"><small>Best day</small><b>@_best.Qty.ToString("N0", ci)</b><small>@FullDay(_best.Date)</small></div>
+        <div class="dt-st @(_low.Count > 0 ? "dt-w" : "")">
+            <small>Low days (under @LowLimit.ToString("N0", ci))</small>
+            <b>@(_low.Count == 1 ? "1 day" : _low.Count + " days")</b>
+            @if (_low.Count > 0)
+            {
+                <small>@string.Join(", ", _low.Take(8).Select(x => ShortDay(x.Date)))@(_low.Count > 8 ? $" and {_low.Count - 8} more" : "")</small>
+            }
+        </div>
+    </div>
+
+    @if (View == "CAL")
+    {
+        <div class="dt-cal-head">
+            @foreach (var n in new[] { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" })
+            {
+                <div>@n</div>
+            }
+            <div class="dt-wt">Week total</div>
+        </div>
+        @foreach (var w in _weeks)
+        {
+            <div class="dt-cal-row">
+                @for (int i = 0; i < 7; i++)
+                {
+                    var day = w.Start.AddDays(i);
+                    if (_map.TryGetValue(day, out var p))
+                    {
+                        var part = IsPartial(p);
+                        var low = IsLow(p);
+                        var a = 0.12 + 0.78 * Math.Pow(Math.Min(p.Qty / Math.Max(1.0, _best.Qty), 1.0), 2);
+                        string style, cls = "dt-cell";
+                        if (low) { cls += " dt-low"; style = ""; }
+                        else if (part) { cls += " dt-part"; style = ""; }
+                        else { style = $"background:rgba(89,74,226,{a.ToString("0.00", ci)});color:{(a > 0.5 ? "#fff" : "var(--mud-palette-text-primary)")};"; }
+                        var lab = day.Day == 1 || day == _days[0].Date ? ShortDay(day) : day.Day.ToString(ci);
+                        <div class="@cls" style="@style" title="@FullDay(day): @p.Qty.ToString("N0", ci)">
+                            <span class="dt-dn">@lab</span>
+                            @if (part) { <span class="dt-sf">so far</span> }
+                            <span class="dt-v">@K(p.Qty)</span>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="dt-cell dt-empty"></div>
+                    }
+                }
+                <div class="dt-wtv">@w.Total.ToString("N0", ci)</div>
+            </div>
+        }
+    }
+    else
+    {
+        var bars = View != "WEEK";
+            double W = 1180, H = bars ? 300 : 190, L = 44, R = 8, T = bars ? 34 : 14, B = bars ? 58 : 38;
+        var n = _days.Count;
+        double pw = (W - L - R) / n, bw = Math.Min(pw * 0.62, 46);
+        var step = NiceStep(_best.Qty);
+        var mx = Math.Max(step, Math.Ceiling(_best.Qty * 1.05 / step) * step);
+        Func<double, double> Y = v => T + (H - T - B) * (1 - v / mx);
+        int every = pw >= 30 ? 1 : pw >= 16 ? 2 : pw >= 9 ? 5 : 7;
+        <svg viewBox="@($"0 0 {F(W)} {F(H)}")" class="dt-svg" role="img" aria-label="Daily production">
+            @for (double g = 0; g <= mx + 0.1; g += step)
+            {
+                <g>
+                    <line x1="@F(L)" x2="@F(W - R)" y1="@F(Y(g))" y2="@F(Y(g))" class="dt-grid" />
+                    <text class="dt-ax" x="@F(L - 8)" y="@F(Y(g) + 4)" text-anchor="end">@Ax(g)</text>
+                </g>
+            }
+            @if (bars && _fullCount > 1)
+            {
+                <line x1="@F(L)" x2="@F(W - R)" y1="@F(Y(_avg))" y2="@F(Y(_avg))" class="dt-avg" />
+            }
+            @if (bars && LineMode)
+            {
+                <polyline fill="none" stroke="#594AE2" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"
+                          points="@string.Join(" ", _days.Select((d, i) => F(L + i * pw + pw / 2) + "," + F(Y(d.Qty))))" />
+            }
+            @for (int i = 0; i < n; i++)
+            {
+                var d = _days[i];
+                var low = IsLow(d);
+                var part = IsPartial(d);
+                var x = L + i * pw + (pw - bw) / 2;
+                var cx = x + bw / 2;
+                var col = low ? "#F59E0B" : "#594AE2";
+                var op = part ? ".45" : "1";
+                var mark = d.Date.Day == 1 || i == 0;
+                <g>
+                    <title>@FullDay(d.Date): @d.Qty.ToString("N0", ci)@(part ? " (day in progress)" : "")</title>
+                    @if (bars && LineMode)
+                    {
+                        <circle cx="@F(cx)" cy="@F(Y(d.Qty))" r="@(n > 45 ? "2.4" : "4")" fill="@col" opacity="@op" stroke="#fff" stroke-width="1.2" />
+                        <rect x="@F(L + i * pw)" y="@F(T)" width="@F(pw)" height="@F(H - T - B)" fill="transparent" />
+                    }
+                    else
+                    {
+                        <rect x="@F(x)" y="@F(Y(d.Qty))" width="@F(bw)" height="@F(Math.Max(Y(0) - Y(d.Qty), 1.5))" rx="3" fill="@col" opacity="@op" />
+                    }
+                    @if (bars && pw >= 30)
+                    {
+                        <g>
+                            <text class="dt-lbl" x="@F(cx)" y="@F(Y(d.Qty) - 8)" text-anchor="middle" style="@(low ? "fill:#B45309" : "")">@K(d.Qty)</text>
+                        </g>
+                    }
+                </g>
+                @if (bars && pw >= 24)
+                {
+                    <g>
+                        <text class="dt-wk" x="@F(cx)" y="@F(H - B + 16)" text-anchor="middle">@d.Date.ToString("ddd", ci).Substring(0, 2)</text>
+                        <text class="dt-ax" x="@F(cx)" y="@F(H - B + 32)" text-anchor="middle" style="@(mark ? "font-weight:600" : "")">@d.Date.Day</text>
+                        @if (mark)
+                        {
+                            <g><text class="dt-ax" x="@F(cx)" y="@F(H - B + 48)" text-anchor="middle" style="font-weight:600">@d.Date.ToString("MMM", ci)</text></g>
+                        }
+                    </g>
+                }
+                else if (i % every == 0 || d.Date.Day == 1)
+                {
+                    <g>
+                        <text class="dt-ax" x="@F(cx)" y="@F(H - B + 16)" text-anchor="middle">@d.Date.Day</text>
+                        @if (mark)
+                        {
+                            <g><text class="dt-ax" x="@F(cx)" y="@F(H - B + 31)" text-anchor="middle" style="font-weight:600">@d.Date.ToString("MMM", ci)</text></g>
+                        }
+                    </g>
+                }
+            }
+        </svg>
+        @if (bars)
+        {
+            <div class="dt-legend">
+                <span><i style="background:#594AE2"></i>Produced quantity</span>
+                <span><i style="background:#F59E0B"></i>Low day</span>
+                @if (_days.Any(IsPartial))
+                {
+                    <span><i style="background:#594AE2;opacity:.45"></i>Day in progress (@ShortDay(_days[^1].Date))</span>
+                }
+                @if (_fullCount > 1)
+                {
+                    <span><i class="dt-dash"></i>Average per day (@_avg.ToString("N0", ci))</span>
+                }
+            </div>
+        }
+        else
+        {
+            <table class="dt-table">
+                <thead>
+                    <tr><th>Week</th><th class="n">Total</th><th class="n">Average per day</th><th class="n">Best day</th><th class="n">Low days</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var w in _weeks)
+                    {
+                        <tr>
+                            <td>@w.Label</td>
+                            <td class="n"><b>@w.Total.ToString("N0", ci)</b></td>
+                            <td class="n">@w.Avg.ToString("N0", ci)</td>
+                            <td class="n">@ShortWeekday(w.Best.Date) &middot; @w.Best.Qty.ToString("N0", ci)</td>
+                            <td class="n">
+                                @if (w.Low.Count == 0) { <span>-</span> }
+                                else { @foreach (var l in w.Low) { <span class="dt-tag">@ShortDay(l.Date)</span> } }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    }
+    </div>
+}
+
+@code {
+    public sealed record DayPoint(DateTime Date, int Qty);
+
+    private sealed class WeekRow
+    {
+        public DateTime Start;
+        public string Label = "";
+        public int Total;
+        public double Avg;
+        public DayPoint Best = new(DateTime.MinValue, 0);
+        public List<DayPoint> Low = new();
+    }
+
+    // One point per day of the range, days without data included as 0. Sorted by date.
+    [Parameter] public IReadOnlyList<DayPoint> Days { get; set; } = Array.Empty<DayPoint>();
+    // "CAL", "BARS" or "WEEK".
+    [Parameter] public string View { get; set; } = "CAL";
+    // In the Bars view: draw a line instead of bars.
+    [Parameter] public bool LineMode { get; set; }
+    [Parameter] public int LowLimit { get; set; } = 2000;
+
+    private List<DayPoint> _days = new();
+    private Dictionary<DateTime, DayPoint> _map = new();
+    private List<WeekRow> _weeks = new();
+    private List<DayPoint> _low = new();
+    private DayPoint _best = new(DateTime.MinValue, 0);
+    private int _total;
+    private double _avg;
+    private int _fullCount;
+
+    private bool IsPartial(DayPoint p) => p.Date.Date == DateTime.Today && _days.Count > 1;
+    private bool IsLow(DayPoint p) => !IsPartial(p) && p.Qty < LowLimit;
+
+    protected override void OnParametersSet()
+    {
+        _days = Days.OrderBy(d => d.Date).ToList();
+        _map = _days.ToDictionary(d => d.Date.Date);
+        if (_days.Count == 0) return;
+        var full = _days.Where(d => !IsPartial(d)).ToList();
+        _fullCount = full.Count;
+        _total = _days.Sum(d => d.Qty);
+        _avg = full.Count > 0 ? full.Average(d => d.Qty) : _total;
+        _best = _days.OrderByDescending(d => d.Qty).First();
+        _low = full.Where(d => d.Qty < LowLimit).ToList();
+
+        _weeks = new();
+        var start = _days[0].Date.AddDays(-(((int)_days[0].Date.DayOfWeek + 6) % 7));
+        for (var ws = start; ws <= _days[^1].Date; ws = ws.AddDays(7))
+        {
+            var inWeek = _days.Where(d => d.Date >= ws && d.Date < ws.AddDays(7)).ToList();
+            if (inWeek.Count == 0) continue;
+            var fl = inWeek.Where(d => !IsPartial(d)).ToList();
+            var row = new WeekRow
+            {
+                Start = ws,
+                Total = inWeek.Sum(d => d.Qty),
+                Avg = fl.Count > 0 ? fl.Average(d => d.Qty) : inWeek.Average(d => d.Qty),
+                Best = inWeek.OrderByDescending(d => d.Qty).First(),
+                Low = fl.Where(d => d.Qty < LowLimit).ToList(),
+                Label = ShortDay(inWeek[0].Date) + " to " + ShortDay(inWeek[^1].Date) + (IsPartial(inWeek[^1]) ? " (so far)" : "")
+            };
+            _weeks.Add(row);
+        }
+    }
+
+    private static string F(double v) => v.ToString("0.#", CultureInfo.InvariantCulture);
+    private static string ShortDay(DateTime d) => d.Day.ToString(CultureInfo.InvariantCulture) + " " + d.ToString("MMM", CultureInfo.InvariantCulture);
+    private static string ShortWeekday(DateTime d) => d.ToString("ddd", CultureInfo.InvariantCulture) + " " + ShortDay(d);
+    private static string FullDay(DateTime d) => ShortWeekday(d);
+    private static string K(int v) => v >= 1000 ? (v / 1000.0).ToString("0.0", CultureInfo.InvariantCulture) + "k" : v.ToString(CultureInfo.InvariantCulture);
+    private static string Ax(double v) => v >= 1000 ? (v / 1000.0).ToString("0.#", CultureInfo.InvariantCulture) + "k" : v.ToString("0", CultureInfo.InvariantCulture);
+
+    private static double NiceStep(int max)
+    {
+        foreach (var s in new double[] { 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000, 500000, 1000000 })
+            if (max / s <= 4) return s;
+        return 1000000;
+    }
+}
+

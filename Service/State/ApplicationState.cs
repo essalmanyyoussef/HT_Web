@@ -53,6 +53,7 @@ public class ApplicationState
 public class TraceabilityPageState
 {
     public string SearchValue { get; set; } = string.Empty;
+    public List<string> RecentSearches { get; set; } = new();
     public bool IsFinalLabel { get; set; } = true;
     public bool IncludeAllErrors { get; set; } = true;
     public bool HasSearched { get; set; } = false;
@@ -107,6 +108,12 @@ public class SiteShiftSettings
     public int S2End { get; set; } = 22;
     public int S3Start { get; set; } = 22;
     public int S3End { get; set; } = 6;
+ // Shift names (blank = derived from the start hour), grace minutes after shift end, and the "low production" threshold in percent.
+ public string S1Name { get; set; } = "";
+ public string S2Name { get; set; } = "";
+ public string S3Name { get; set; } = "";
+ public int GraceMinutes { get; set; } = 30;
+ public int LowPercent { get; set; } = 25;
 }
 public class StationDefectsPageState
 {

@@ -29,7 +29,7 @@ public static string BuildCertificateHtml(
         var certId = $"CERT-{site.ToUpperInvariant()}-{DateTime.Now:yyyyMMdd-HHmmss}";
         var firstTest = history.Count > 0 ? history.Min(x => x.TestDate).ToString("dd/MM/yyyy HH:mm") : "-";
         var lastTest = history.Count > 0 ? history.Max(x => x.TestDate).ToString("dd/MM/yyyy HH:mm") : "-";
-        var reworkCount = history.Count(x => IsReworked(x.Reworked));
+        var reworkSummary = HT_Web.Services.Traceability.ReworkRules.Summary(history);
         var totalFixTime = errors.Sum(x => x.TimeU);
 
         var sb = new StringBuilder();
@@ -86,7 +86,7 @@ public static string BuildCertificateHtml(
                 </div>
             </div>
             <div class='meta-right'>
-                <div><strong>Cert ID:</strong> <span class='mono'>{E(certId)}</span> | <strong>Site:</strong> {E(site)}</div>
+                <div><strong>Cert ID:</strong> <span class='mono'>{E(certId)}</span> | <strong>Plant:</strong> {E(HT_Web.Components.Shared.PlantNames.Display(site))}</div>
                 <div><strong>{(isFinalLabel ? "Final Label" : "Travel Ticket")}:</strong> <span class='mono'>{E(searchValue)}</span></div>
                 <div><strong>User:</strong> {E(userName)} | <strong>Generated:</strong> {DateTime.Now:dd/MM/yyyy HH:mm:ss}</div>
             </div>
@@ -105,7 +105,7 @@ public static string BuildCertificateHtml(
         sb.AppendLine("<div class='kpi-strip'>");
         sb.AppendLine($"<div class='kpi-pill'><strong>Process Steps:</strong> {history.Count}</div>");
         sb.AppendLine($"<div class='kpi-pill'><strong>Total Defects:</strong> {errors.Count}</div>");
-        sb.AppendLine($"<div class='kpi-pill'><strong>Reworked Steps:</strong> {reworkCount}</div>");
+        sb.AppendLine($"<div class='kpi-pill'><strong>Rework detected:</strong> {E(string.IsNullOrEmpty(reworkSummary) ? "None" : reworkSummary)}</div>");
         sb.AppendLine($"<div class='kpi-pill'><strong>First Station:</strong> {E(firstTest)}</div>");
         sb.AppendLine($"<div class='kpi-pill'><strong>Last Station:</strong> {E(lastTest)}</div>");
         if (errors.Count > 0)
@@ -141,7 +141,7 @@ public static string BuildCertificateHtml(
                 if (show4) sb.AppendLine($"<td>{E(r.FourthTravelTicketLabel)}</td>");
                 sb.AppendLine($"<td class='mono'>{E(r.FinalLabel)}</td>");
                 sb.AppendLine($"<td>{r.TestDate:dd-MM-yyyy HH:mm:ss}</td>");
-                sb.AppendLine($"<td>{E(r.Reworked)}</td>");
+                sb.AppendLine($"<td>{E(string.IsNullOrEmpty(r.ReworkLabel) ? "No" : r.ReworkLabel)}</td>");
                 sb.AppendLine($"<td>{E(r.ReworkId)}</td>");
                 sb.AppendLine($"<td>{E(r.Hostname)}</td>");
                 sb.AppendLine("</tr>");

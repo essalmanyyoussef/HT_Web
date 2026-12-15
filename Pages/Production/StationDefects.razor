@@ -10,11 +10,94 @@
 @using HT_Web.Services.State
 
 @inject ITraceabilityRepository TraceabilityRepository
+@using HT_Web.Components.Shared
 @inject ApplicationState AppState
 @inject ISnackbar Snackbar
 @inject IJSRuntime JS
 
 <PageTitle>Station Defect Report - SEWS-E Harness Traceability System</PageTitle>
+
+<style>
+    .sc-filter { position: relative; overflow: hidden; --acc: #594AE2; --acc2: #06B6D4; }
+    .sc-filter::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 6px; background: linear-gradient(90deg, var(--acc), var(--acc2)); }
+    .sc-red { --acc: #DC2626; --acc2: #F97316; }
+    .sc-teal { --acc: #0E7490; --acc2: #06B6D4; }
+    .sc-step { display: flex; align-items: center; gap: 8px; font-size: .68rem; font-weight: 800; letter-spacing: .08em; color: var(--acc); margin-bottom: 6px; }
+    .sc-step i { width: 20px; height: 20px; border-radius: 50%; background: var(--acc); color: #FFFFFF; font-style: normal; display: inline-flex; align-items: center; justify-content: center; font-size: .7rem; }
+    .sc-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+    .sc-grow { flex: 1 1 320px; min-width: 240px; }
+    .sc-find { display: flex; gap: 8px; align-items: center; }
+    .sc-go.mud-button-root { background: var(--acc) !important; color: #FFFFFF !important; border-radius: 12px; padding: 10px 30px; font-weight: 800; text-transform: none; }
+    .sc-go.mud-button-root:disabled { background: rgba(100, 116, 139, .25) !important; color: rgba(100, 116, 139, .9) !important; }
+    .sc-tonal.mud-button-root { background: rgba(89, 74, 226, .1) !important; color: var(--acc) !important; border-radius: 10px; text-transform: none; font-weight: 800; white-space: nowrap; }
+    .sc-ghost.mud-button-root { border-radius: 10px; text-transform: none; font-weight: 700; }
+    .sc-slim { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 14px; border: 1px solid var(--mud-palette-divider);
+        border-left: 6px solid var(--acc); background: var(--mud-palette-surface); --acc: #594AE2; }
+    .sc-slim .chip { border-radius: 999px; padding: 4px 14px; font-size: .78rem; font-weight: 800; color: var(--acc); background: rgba(89, 74, 226, .12); }
+    .sc-slim .code { font-family: Consolas, monospace; font-weight: 800; font-size: 1rem; letter-spacing: .04em; }
+    .sc-slim .meta { font-size: .78rem; color: var(--mud-palette-text-secondary); }
+    .sc-slim .sp { flex: 1; }
+    .sc-slim .sc-new.mud-button-root { background: var(--acc) !important; color: #FFFFFF !important; border-radius: 10px; text-transform: none; font-weight: 800; }
+    .sc-empty { --acc: #594AE2; --acc2: #06B6D4; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 34px 20px; border-radius: 16px;
+        border: 1px solid var(--mud-palette-divider); background: var(--mud-palette-surface); }
+    .sc-empty .tile { width: 64px; height: 64px; border-radius: 20px; display: flex; align-items: center; justify-content: center; color: #FFFFFF;
+        background: linear-gradient(135deg, var(--acc), var(--acc2)); margin-bottom: 12px; }
+    .sc-empty h3 { margin: 0 0 4px; font-size: 1.15rem; font-weight: 800; }
+    .sc-empty p { margin: 0 auto; max-width: 520px; font-size: .85rem; color: var(--mud-palette-text-secondary); }
+    .sc-how { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 18px; }
+    .sc-how button { text-align: left; width: 230px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--mud-palette-divider); background: transparent; color: inherit; cursor: pointer; font-size: .8rem; }
+    .sc-how button b { color: var(--acc); display: block; }
+    .sc-sites { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 18px; }
+    .sc-sites button { border: 1.5px solid var(--mud-palette-divider); background: transparent; color: inherit; border-radius: 999px; padding: 7px 18px; font-weight: 700; font-size: .8rem; cursor: pointer; }
+    .sc-sites button:hover { border-color: var(--acc); color: var(--acc); }
+    .station-hero { background: linear-gradient(100deg, #1E2A4A, #2F4A9E 60%, #1D78C9) !important; }
+    .defect-hero { background: linear-gradient(100deg, #1E2A4A, #7F1D1D 55%, #DC2626) !important; }
+    .prod-hero { background: linear-gradient(100deg, #1E2A4A, #0E7490 60%, #06B6D4) !important; }
+    .station-hero .mud-button-root, .defect-hero .mud-button-root, .prod-hero .mud-button-root { border-radius: 999px; text-transform: none; font-weight: 700; border-color: transparent !important; color: #FFFFFF !important; background: rgba(255, 255, 255, .14) !important; }
+    .station-hero .mud-button-filled, .defect-hero .mud-button-filled, .prod-hero .mud-button-filled { background: #FFFFFF !important; color: #1E2A4A !important; }
+    .sc-card, .sc-card button, .sc-slim, .sc-slim button, .sc-filter, .sc-empty, .sc-empty button, .sc-how button, .sc-sites button, .sc-recent button,
+    .gp-wrap, .gp-wrap button, .gp-wrap input { font-family: var(--mud-typography-default-family, "Segoe UI", "Roboto", sans-serif); }
+    .sc-slim .code { font-weight: 700; }
+    /* sc-light: lighter type for the scan card, page headers and popup */
+    body .sc-step { font-size: .66rem; font-weight: 600; letter-spacing: .03em; }
+    body .sc-step i { font-weight: 600; }
+    body .sc-go.mud-button-root, body .sc-tonal.mud-button-root, body .sc-slim .sc-new.mud-button-root { font-weight: 600; font-size: .85rem; }
+    body .sc-ghost.mud-button-root { font-weight: 500; font-size: .85rem; }
+    body .sc-slim .chip { font-weight: 600; font-size: .74rem; }
+    body .sc-slim .code { font-weight: 600; font-size: .95rem; letter-spacing: .01em; }
+    body .sc-slim .meta { font-size: .74rem; }
+    body .sc-empty h3 { font-size: 1.05rem; font-weight: 600; }
+    body .sc-empty p { font-size: .8rem; }
+    body .sc-card .hd b { font-size: 1rem; font-weight: 600; }
+    body .sc-card .hd .us { font-size: .74rem; }
+    body .sc-pill, body .sc-sites button { font-weight: 500; font-size: .8rem; padding: 7px 18px; }
+    body .sc-toggle button { font-weight: 500; font-size: .78rem; }
+    body .sc-big .sc-input .mud-input-slot, body .sc-big .sc-input input { font-size: 1.1rem !important; font-weight: 500 !important; letter-spacing: 0; }
+    body .sc-big .sc-input input::placeholder { font-size: .95rem; font-weight: 400; letter-spacing: 0; }
+    body .sc-recent { font-size: .7rem; }
+    body .sc-recent button { font-size: .72rem; font-weight: 500; }
+    body .station-hero .mud-button-root, body .defect-hero .mud-button-root, body .prod-hero .mud-button-root { font-weight: 600; font-size: .8rem; }
+    body .gp-rail { width: 230px; padding: 24px 18px; }
+    body .gp-ttl { font-size: 1rem; font-weight: 600; }
+    body .gp-sub { font-size: .74rem; }
+    body .gp-m b { font-size: .82rem; font-weight: 600; }
+    body .gp-m small { font-size: .68rem; }
+    body .gp-m .n { font-weight: 600; }
+    body .gp-main { padding: 26px 28px 44px; }
+    body .gp-h { font-size: 1rem; font-weight: 600; }
+    body .gp-d { font-size: .76rem; }
+    body .gp-tabs button { font-weight: 600; font-size: .78rem; }
+    body .gp-c .o { font-weight: 600; font-size: .85rem; }
+    body .gp-c .t2 { font-size: .64rem; font-weight: 600; letter-spacing: .02em; }
+    body .gp-steps { gap: 12px; }
+    body .gp-wrap .mud-input, body .gp-wrap .mud-input-slot, body .gp-wrap .mud-select-input { font-size: .8rem !important; }
+    body .gp-wrap .mud-input-outlined .mud-input-slot { padding: 8px 6px 8px 12px !important; }
+    body .gp-wrap .mud-input-label { font-size: .8rem; }
+    body .gp-opt { margin-top: 18px; max-width: 240px; }
+    body .gp-btn.mud-button-root, body .gp-sel { font-weight: 600; font-size: .8rem; }
+    body .gp-res > div { font-size: .82rem; }
+    body .gp-res em { font-weight: 600; }
+</style>
 
 <style>
     .defect-hero {
@@ -132,7 +215,7 @@
                     Station Defect Report
                 </MudText>
                 <MudText Typo="Typo.body2" Style="color: #E2E8F0;">
-                    Electrical test defects enriched with Final Labels (max 3-month window for production safety)
+                    See the defects found on a test station, with the harness they belong to. Date range up to 3 months.
                 </MudText>
             </div>
 
@@ -145,81 +228,80 @@
                            Color="Color.Info" OnClick="@(() => ApplyPreset("THIS_WEEK"))">This Week</MudButton>
                 <MudButton Size="Size.Small" Variant="@(_activePreset == "LAST_WEEK" ? Variant.Filled : Variant.Outlined)"
                            Color="Color.Info" OnClick="@(() => ApplyPreset("LAST_WEEK"))">Last Week</MudButton>
-                <MudButton Size="Size.Small" Variant="@(_activePreset == "2W" ? Variant.Filled : Variant.Outlined)"
-                           Color="Color.Info" OnClick="@(() => ApplyPreset("2W"))">Last 2 Weeks</MudButton>
+                <MudButton Size="Size.Small" Variant="@(_activePreset == "LAST_30" ? Variant.Filled : Variant.Outlined)"
+                           Color="Color.Info" OnClick="@(() => ApplyPreset("LAST_30"))">Last 30 Days</MudButton>
+                <MudButton Size="Size.Small" Variant="@(_activePreset == "THIS_MONTH" ? Variant.Filled : Variant.Outlined)"
+                           Color="Color.Info" OnClick="@(() => ApplyPreset("THIS_MONTH"))">This Month</MudButton>
             </div>
         </div>
     </MudPaper>
 
-    <!-- 2. SEARCH BAR (SITE HIDDEN IF USER HAS ONLY 1 SITE) -->
-    <MudPaper Elevation="0" Class="pa-4 bento-card">
-        <MudGrid Spacing="2" AlignItems="Center">
-            @if (AvailableSites.Count > 1)
-            {
-                <MudItem xs="12" sm="4" md="2">
-                    <MudSelect T="string" @bind-Value="_selectedSite"
-                               Label="Site" Placeholder="Select Site..." Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
-                               Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Rounded.LocationOn">
-                        @foreach (var site in AvailableSites)
-                        {
-                            <MudSelectItem T="string" Value="@site">@site</MudSelectItem>
-                        }
-                    </MudSelect>
-                </MudItem>
-            }
-
-            <MudItem xs="12" sm="@(AvailableSites.Count > 1 ? 8 : 6)" md="@(AvailableSites.Count > 1 ? 3 : 4)">
-                <MudTextField T="string"
-                              @bind-Value="_hostname"
-                              Label="Machine Hostname"
-                              Placeholder="e.g. MOKEETS042"
-                              Variant="Variant.Outlined"
-                              Margin="Margin.Dense"
-                              Immediate="true"
-                              OnKeyDown="HandleKeyDown"
-                              Adornment="Adornment.Start"
-                              AdornmentIcon="@Icons.Material.Rounded.Computer"
-                              AdornmentColor="Color.Primary"
-                              Class="font-weight-bold text-uppercase" />
-            </MudItem>
-
-            <MudItem xs="12" sm="4" md="2">
-                <MudButton Variant="Variant.Outlined"
-                           Color="Color.Secondary"
-                           FullWidth="true"
-                           StartIcon="@Icons.Material.Rounded.FindInPage"
-                           OnClick="OpenHostnameFinder">
-                    Find Hostname
-                </MudButton>
-            </MudItem>
-
-            <MudItem xs="6" sm="4" md="2">
-                <MudDatePicker Label="Start Date" @bind-Date="_startDate" Variant="Variant.Outlined" Margin="Margin.Dense" DateFormat="dd/MM/yyyy" />
-            </MudItem>
-
-            <MudItem xs="6" sm="4" md="@(AvailableSites.Count > 1 ? 2 : 2)">
-                <MudDatePicker Label="End Date" @bind-Date="_endDate" Variant="Variant.Outlined" Margin="Margin.Dense" DateFormat="dd/MM/yyyy" />
-            </MudItem>
-
-            <MudItem xs="12" md="@(AvailableSites.Count > 1 ? 1 : 2)">
+    <!-- 2. SEARCH CARD (SITE HIDDEN IF USER HAS ONLY 1 SITE) -->
+    @if (_hasSearched && !_isLoading && !_editFilters)
+    {
+        <div class="sc-slim" style="--acc: #DC2626;">
+            <span class="chip" style="background: rgba(220, 38, 38, .12);"><PlantName Value="@_selectedSite" /></span>
+            <span class="code">@_hostname.Trim().ToUpper()</span>
+            <span class="meta">@(_startDate?.ToString("dd/MM/yyyy")) &ndash; @(_endDate?.ToString("dd/MM/yyyy")) &middot; @_defects.Count.ToString("N0") defects</span>
+            <span class="sp"></span>
+            <MudButton Variant="Variant.Filled" Size="Size.Small" Class="sc-new" StartIcon="@Icons.Material.Rounded.Tune" OnClick="@(() => _editFilters = true)">Edit search</MudButton>
+            <MudButton Variant="Variant.Outlined" Size="Size.Small" Class="sc-ghost" StartIcon="@Icons.Material.Rounded.FileDownload"
+                       OnClick="ExportCsvAsync" Disabled="@(_defects.Count == 0)">Export CSV</MudButton>
+        </div>
+    }
+    else
+    {
+        <MudPaper Elevation="0" Class="pa-4 bento-card sc-filter sc-red">
+            <div class="sc-row" style="padding-top: 6px;">
+                @if (AvailableSites.Count > 1)
+ {
+ <div style="width: 100%;">
+ <div class="sc-step"><i>1</i>SITE</div>
+ <PlantPicker Sites="@AvailableSites" Value="@_selectedSite" ValueChanged="@(v => _selectedSite = v)" />
+ </div>
+ }
+                <div class="sc-grow">
+                    <div class="sc-step"><i>@(AvailableSites.Count > 1 ? "2" : "1")</i>MACHINE</div>
+                    <div class="sc-find">
+                        <MudTextField T="string"
+                                      @bind-Value="_hostname"
+                                      Label="Machine Hostname"
+                                      Placeholder="e.g. MOKEETS042"
+                                      Variant="Variant.Outlined"
+                                      Margin="Margin.Dense"
+                                      Immediate="true"
+                                      OnKeyDown="HandleKeyDown"
+                                      Adornment="Adornment.Start"
+                                      AdornmentIcon="@Icons.Material.Rounded.Computer"
+                                      AdornmentColor="Color.Primary"
+                                      Class="font-weight-bold text-uppercase" />
+                        <MudButton Variant="Variant.Text" Class="sc-tonal" StartIcon="@Icons.Material.Rounded.FindInPage" OnClick="OpenHostnameFinder">Find Hostname</MudButton>
+                    </div>
+                </div>
+                <div>
+                    <div class="sc-step"><i>@(AvailableSites.Count > 1 ? "3" : "2")</i>DATE RANGE</div>
+                    <div class="d-flex gap-2">
+                        <MudDatePicker Label="Start Date" @bind-Date="_startDate" Variant="Variant.Outlined" Margin="Margin.Dense" DateFormat="dd/MM/yyyy" />
+                        <MudDatePicker Label="End Date" @bind-Date="_endDate" Variant="Variant.Outlined" Margin="Margin.Dense" DateFormat="dd/MM/yyyy" />
+                    </div>
+                </div>
                 <MudButton Variant="Variant.Filled"
-                           Color="Color.Primary"
-                           FullWidth="true"
+                           Class="sc-go"
                            StartIcon="@Icons.Material.Rounded.Search"
                            OnClick="SearchAsync"
                            Disabled="@(!CanSearch)">
                     @(_isLoading ? "..." : "Search")
                 </MudButton>
-            </MudItem>
-        </MudGrid>
+            </div>
 
-        @if (IsDateRangeInvalid)
-        {
-            <MudAlert Severity="Severity.Warning" Dense="true" Variant="Variant.Outlined" Class="mt-3 rounded-lg">
-                @DateRangeErrorMessage
-            </MudAlert>
-        }
-    </MudPaper>
+            @if (IsDateRangeInvalid)
+            {
+                <MudAlert Severity="Severity.Warning" Dense="true" Variant="Variant.Outlined" Class="mt-3 rounded-lg">
+                    @DateRangeErrorMessage
+                </MudAlert>
+            }
+        </MudPaper>
+    }
 
     @if (!string.IsNullOrWhiteSpace(_errorMessage))
     {
@@ -230,24 +312,20 @@
     {
         <MudPaper Elevation="0" Class="pa-8 bento-card text-center">
             <MudProgressCircular Color="Color.Primary" Indeterminate="true" Size="Size.Medium" Class="mb-3" />
-            <MudText Typo="Typo.subtitle1" Class="font-weight-bold">Loading defect records for @_hostname.Trim().ToUpper() (@_selectedSite)...</MudText>
-            <MudText Typo="Typo.caption" Color="Color.Secondary">Collecting defect details and matching final labels</MudText>
+            <MudText Typo="Typo.subtitle1" Class="font-weight-bold">Loading defect records for @_hostname.Trim().ToUpper() (@(PlantNames.Display(_selectedSite)))...</MudText>
+            <MudText Typo="Typo.caption" Color="Color.Secondary">Loading defects...</MudText>
         </MudPaper>
     }
     else if (!_hasSearched)
     {
-        <MudPaper Elevation="0" Class="pa-10 d-flex flex-column align-center justify-center rounded-xl border-2 border-dashed">
-            <MudAvatar Size="Size.Large" Color="Color.Error" Variant="Variant.Outlined" Class="mb-3">
-                <MudIcon Icon="@Icons.Material.Rounded.BugReport" Size="Size.Large" />
-            </MudAvatar>
-            <MudText Typo="Typo.h6" Class="font-weight-bold">Ready to Analyze Station Defects</MudText>
-            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="text-center mt-1 mb-4" Style="max-width: 500px;">
-                @(AvailableSites.Count > 1 ? "Select your Site, enter a station Hostname (or click Find Hostname), and choose a date range up to 3 months." : "Enter a station Hostname (or click Find Hostname) and choose a date range up to 3 months.")
-            </MudText>
-            <MudButton Variant="Variant.Outlined" Color="Color.Secondary" StartIcon="@Icons.Material.Rounded.FindInPage" OnClick="OpenHostnameFinder">
-                Find Machine Hostname
-            </MudButton>
-        </MudPaper>
+        <div class="sc-empty sc-red">
+            <div class="tile"><MudIcon Icon="@Icons.Material.Rounded.BugReport" Size="Size.Large" /></div>
+            <h3>Choose a station to begin</h3>
+            <p>@(AvailableSites.Count > 1 ? "Select a plant, type a hostname (or use Find Hostname) and pick a date range of up to 3 months." : "Type a hostname (or use Find Hostname) and pick a date range of up to 3 months.")</p>
+            <div class="sc-how">
+                <button type="button" @onclick="OpenHostnameFinder"><b>Find Machine Hostname</b>By code or by plant hierarchy</button>
+            </div>
+        </div>
     }
     else
     {
@@ -266,7 +344,7 @@
                     </div>
                     <MudDivider Class="my-2" />
                     <MudText Typo="Typo.caption" Color="Color.Secondary">
-                        Station: <strong>@_selectedSite</strong> • @_hostname.Trim().ToUpper()
+                        Station: <strong><PlantName Value="@_selectedSite" /></strong> • @_hostname.Trim().ToUpper()
                     </MudText>
                 </MudPaper>
             </MudItem>
@@ -310,20 +388,16 @@
             </MudItem>
 
             <MudItem xs="12" sm="6" md="3">
-                <MudPaper Elevation="0" Class="pa-4 bento-card">
+                <MudPaper Elevation="0" Class="pa-4 bento-card" Style="height:100%">
                     <div class="d-flex justify-space-between align-start">
                         <div>
-                            <MudText Typo="Typo.overline" Color="Color.Secondary">Avg Resolution Time</MudText>
+                            <MudText Typo="Typo.overline" Color="Color.Secondary">Average resolution time</MudText>
                             <MudText Typo="Typo.h4" Class="font-weight-bold mt-1" Color="Color.Info">@HT_Web.Components.Shared.DisplayFormat.Duration(_avgTimeU)</MudText>
                         </div>
                         <div class="kpi-icon-box" style="background: rgba(59,130,246,0.14); color: #3B82F6;">
                             <MudIcon Icon="@Icons.Material.Rounded.Timer" />
                         </div>
                     </div>
-                    <MudDivider Class="my-2" />
-                    <MudText Typo="Typo.caption" Color="Color.Secondary">
-                        Average TimeU per defect
-                    </MudText>
                 </MudPaper>
             </MudItem>
         </MudGrid>
@@ -352,20 +426,12 @@
                             </div>
                         </div>
                     </div>
-                    @if (_trendSeries.Count > 0 && _trendLabels.Length > 0)
-                    {
-                        <MudChart T="double" ChartOptions="@_chartOptions" ChartType="@_trendChartType" ChartSeries="@_trendSeries" ChartLabels="@_trendLabels" Width="100%" Height="260px" />
-                        <div class="data-pill-strip">
-                            @foreach (var item in _trendItems)
-                            {
-                                <span class="data-pill">
-                                    <strong>@item.Label</strong>
-                                    <span>@item.Qty.ToString("N0")</span>
-                                    <span style="opacity: 0.65;">(@item.SharePercent.ToString("0.0")%)</span>
-                                </span>
-                            }
-                        </div>
-                    }
+                    @if (_trendItems.Count > 0)
+ {
+ <ValueBars Points="@TrendPoints" LineMode="@(_trendChartType == ChartType.Line)" ShowPercents="true"
+ TotalLabel="Total defects" AvgLabel="Average per period" PeakLabel="Peak" SlowLabel="Slowest"
+ ShareSuffix="of the period" LegendLabel="Defects" PeakLegendLabel="Peak" AvgLegendLabel="Average" />
+ }
                     else
                     {
                         <div class="pa-8 text-center text-muted">No defects found in selected range.</div>
@@ -394,25 +460,14 @@
                         <div class="d-flex justify-center my-1 hide-chart-legend">
                             @if (_typeChartType == ChartType.Bar)
                             {
-                                <MudChart T="double" ChartOptions="@HT_Web.Components.Shared.ChartTheme.ValueBars" ChartType="ChartType.Bar" ChartSeries="@_typeBarSeries" ChartLabels="@_typeShortLabels" Width="100%" Height="230px" />
+                                <ValueBars Points="@BarPts" Colors="@_typeColors" ShowStats="false" ShowLegend="false" ShowAverage="false" ShowPercents="true" />
                             }
                             else
                             {
                                 <HT_Web.Components.Shared.DonutChart Labels="@_typeShortLabels" Values="@_typeValues" Colors="@_typeColors" Donut="@(_typeChartType == ChartType.Donut)" />
                             }
                         </div>
-                        <div class="data-pill-strip">
-                            @for (int i = 0; i < _typeItems.Count; i++)
-                            {
-                                var item = _typeItems[i];
-                                <span class="data-pill">
-                                    <span class="data-pill-dot" style="@($"background: {_typeColors[i]};")"></span>
-                                    <strong>@item.Label</strong>
-                                    <span>@item.Qty.ToString("N0")</span>
-                                    <span style="opacity: 0.7;">(@item.SharePercent.ToString("0.0")%)</span>
-                                </span>
-                            }
-                        </div>
+                        
                     }
                     else
                     {
@@ -423,7 +478,7 @@
         </MudGrid>
 
         <!-- 5. DETAILED DEFECTS DATA GRID (WITH FINAL LABEL & CSV EXPORT) -->
-        <MudPaper Elevation="0" Class="pa-4 bento-card">
+        <MudPaper Elevation="0" Class="pa-4 bento-card no-lift">
             <MudDataGrid T="StationDefectRecord" Items="@_defects" Dense="true" Hover="true" Striped="true"
                          Filterable="true" FilterMode="DataGridFilterMode.ColumnFilterMenu" Groupable="true"
                          SortMode="SortMode.Multiple" QuickFilter="@_defectQuickFilter" HorizontalScrollbar="true"
@@ -431,7 +486,7 @@
                 <ToolBarContent>
                     <div>
                         <MudText Typo="Typo.subtitle1" Class="font-weight-bold">Defect Details with Final Label</MudText>
-                        <MudText Typo="Typo.caption" Color="Color.Secondary">Filter, group, sort, or export to Excel/CSV</MudText>
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">Filter, group, sort or export to Excel or CSV.</MudText>
                     </div>
                     <MudSpacer />
                     <MudTextField @bind-Value="_searchString" Placeholder="Search ref, final label, ticket, wire..."
@@ -491,181 +546,192 @@
     }
 </MudStack>
 
-<!-- MODERN DUAL-MODE HOSTNAME FINDER MODAL -->
-<MudDialog @bind-Visible="_showHostnameFinder" Options="@(new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true, CloseButton = true })">
-    <TitleContent>
-        <div class="d-flex align-center gap-3">
-            <MudAvatar Color="Color.Primary" Variant="Variant.Filled" Rounded="true" Size="Size.Small">
-                <MudIcon Icon="@Icons.Material.Rounded.FindInPage" Size="Size.Small" />
-            </MudAvatar>
-            <div>
-                <MudText Typo="Typo.subtitle1" Class="font-weight-bold" Style="line-height: 1.1;">Find Machine Hostname</MudText>
-                <MudText Typo="Typo.caption" Color="Color.Secondary">Choose how you want to locate the station</MudText>
-            </div>
-        </div>
-    </TitleContent>
+<!-- GUIDED-SPLIT HOSTNAME FINDER MODAL -->
+<style>
+    .gp-dialog.mud-dialog { border-radius: 24px !important; overflow: hidden; }
+    .gp-dialog .mud-dialog-title, .gp-dialog .mud-dialog-actions { display: none !important; }
+    .gp-dialog .mud-dialog-content { padding: 0 !important; margin: 0 !important; }
+    .gp-wrap { display: flex; min-height: 430px; position: relative; }
+    .gp-rail { width: 270px; flex: none; background: linear-gradient(170deg, #1E2A4A, #312E81); padding: 26px 20px; color: #FFFFFF; display: flex; flex-direction: column; }
+    .gp-logo { width: 42px; height: 42px; border-radius: 14px; background: rgba(255, 255, 255, .14); display: flex; align-items: center; justify-content: center; margin-bottom: 14px; }
+    .gp-ttl { font-size: 1.1rem; font-weight: 800; }
+    .gp-sub { font-size: .78rem; color: #C7D2FE; margin-bottom: 22px; }
+    .gp-m { border-radius: 16px; padding: 14px; margin-bottom: 10px; background: rgba(255, 255, 255, .07); border: 1.5px solid transparent; color: #FFFFFF; display: flex; gap: 12px; align-items: center; text-align: left; cursor: pointer; width: 100%; }
+    .gp-m b { font-size: .88rem; display: block; }
+    .gp-m small { font-size: .72rem; color: #C7D2FE; }
+    .gp-m .n { width: 30px; height: 30px; flex: none; border-radius: 10px; background: rgba(255, 255, 255, .14); display: flex; align-items: center; justify-content: center; font-weight: 800; }
+    .gp-m.on { background: #FFFFFF; color: #1E2A4A; }
+    .gp-m.on small { color: #64748B; }
+    .gp-m.on .n { background: #594AE2; color: #FFFFFF; }
+    .gp-main { flex: 1; min-width: 0; padding: 30px 30px 44px; position: relative; background: var(--mud-palette-surface); }
+    .gp-x { position: absolute; right: 20px; top: 18px; width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(100, 116, 139, .15); color: var(--mud-palette-text-secondary); cursor: pointer; font-size: 1rem; }
+    .gp-cl { position: absolute; right: 30px; bottom: 14px; border: 0; background: transparent; color: var(--mud-palette-text-secondary); cursor: pointer; font-size: .85rem; }
+    .gp-h { font-size: 1.05rem; font-weight: 800; margin-bottom: 2px; }
+    .gp-d { font-size: .8rem; color: var(--mud-palette-text-secondary); margin-bottom: 16px; }
+    .gp-tabs { display: inline-flex; background: rgba(100, 116, 139, .14); border-radius: 12px; padding: 4px; margin-bottom: 16px; }
+    .gp-tabs button { border: 0; background: transparent; padding: 8px 18px; border-radius: 9px; font-size: .82rem; font-weight: 700; color: var(--mud-palette-text-secondary); cursor: pointer; }
+    .gp-tabs button.on { background: var(--mud-palette-surface); color: var(--mud-palette-text-primary); box-shadow: 0 3px 10px -4px rgba(0, 0, 0, .35); }
+    .gp-fld { display: flex; gap: 10px; align-items: center; }
+    .gp-fld .gp-in { flex: 1; }
+    .gp-fld .gp-site { width: 130px; flex: none; }
+    .gp-btn.mud-button-root { background: #594AE2 !important; color: #FFFFFF !important; border-radius: 14px; padding: 12px 28px; font-weight: 700; text-transform: none; }
+    .gp-btn.mud-button-root:disabled { background: rgba(100, 116, 139, .25) !important; color: rgba(100, 116, 139, .9) !important; }
+    .gp-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; position: relative; margin-top: 6px; }
+    .gp-steps:before { content: ""; position: absolute; top: 17px; left: 6%; right: 6%; height: 2px; background: rgba(100, 116, 139, .25); }
+    .gp-c { position: relative; text-align: center; min-width: 0; }
+    .gp-c .o { width: 34px; height: 34px; border-radius: 50%; margin: 0 auto 8px; background: var(--mud-palette-surface); border: 2px solid #CBD5E1; color: #94A3B8; font-weight: 800; display: flex; align-items: center; justify-content: center; position: relative; }
+    .gp-c.done .o { background: #10B981; border-color: #10B981; color: #FFFFFF; }
+    .gp-c.cur .o { background: #594AE2; border-color: #594AE2; color: #FFFFFF; box-shadow: 0 0 0 5px rgba(89, 74, 226, .18); }
+    .gp-c .t2 { font-size: .68rem; font-weight: 700; color: var(--mud-palette-text-secondary); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .06em; }
+    .gp-opt { margin-top: 10px; max-width: 260px; }
+    .gp-res { margin-top: 18px; max-height: 250px; overflow-y: auto; border: 1.5px solid var(--mud-palette-divider); border-radius: 14px; }
+    .gp-res > div { display: flex; gap: 12px; padding: 10px 16px; align-items: center; font-size: .86rem; border-bottom: 1px solid var(--mud-palette-divider); }
+    .gp-res > div:last-child { border-bottom: 0; }
+    .gp-res b { min-width: 130px; }
+    .gp-res span { flex: 1; color: var(--mud-palette-text-secondary); }
+    .gp-res em { font-style: normal; font-size: .72rem; font-weight: 700; color: #0E7490; background: rgba(6, 182, 212, .12); border-radius: 999px; padding: 2px 10px; }
+    .gp-sel { border: 0; background: transparent; color: #594AE2; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    @@media (max-width: 760px) { .gp-wrap { flex-direction: column; } .gp-rail { width: auto; } .gp-steps { grid-template-columns: 1fr 1fr; } }
+</style>
+<MudDialog @bind-Visible="_showHostnameFinder" Class="gp-dialog" Options="@(new DialogOptions { MaxWidth = MaxWidth.Large, FullWidth = true, CloseButton = false })">
     <DialogContent>
-        <!-- Prominent 2-Option Mode Switcher -->
-        <MudGrid Spacing="2" Class="mb-4">
-            <MudItem xs="12" sm="6">
-                <MudPaper Elevation="0" Class="pa-3 rounded-xl d-flex align-center gap-3"
-                          Style="@($"cursor: pointer; border: {(_finderActiveTab == 0 ? "2px solid var(--mud-palette-primary)" : "1px solid var(--mud-palette-divider)")}; background: {(_finderActiveTab == 0 ? "rgba(0,102,204,0.08)" : "var(--mud-palette-surface)")};")"
-                          @onclick="@(() => _finderActiveTab = 0)">
-                    <MudAvatar Color="@(_finderActiveTab == 0 ? Color.Primary : Color.Default)" Variant="Variant.Filled" Rounded="true" Size="Size.Medium">
-                        <MudIcon Icon="@Icons.Material.Rounded.QrCodeScanner" />
-                    </MudAvatar>
-                    <div>
-                        <MudText Typo="Typo.subtitle2" Class="font-weight-bold">1. By Barcode / Reference</MudText>
-                        <MudText Typo="Typo.caption" Color="Color.Secondary">Harness S/N, Travel Ticket, or Ref</MudText>
-                    </div>
-                </MudPaper>
-            </MudItem>
-            <MudItem xs="12" sm="6">
-                <MudPaper Elevation="0" Class="pa-3 rounded-xl d-flex align-center gap-3"
-                          Style="@($"cursor: pointer; border: {(_finderActiveTab == 1 ? "2px solid var(--mud-palette-primary)" : "1px solid var(--mud-palette-divider)")}; background: {(_finderActiveTab == 1 ? "rgba(0,102,204,0.08)" : "var(--mud-palette-surface)")};")"
-                          @onclick="@(() => _finderActiveTab = 1)">
-                    <MudAvatar Color="@(_finderActiveTab == 1 ? Color.Primary : Color.Default)" Variant="Variant.Filled" Rounded="true" Size="Size.Medium">
-                        <MudIcon Icon="@Icons.Material.Rounded.AccountTree" />
-                    </MudAvatar>
-                    <div>
-                        <MudText Typo="Typo.subtitle2" Class="font-weight-bold">2. By Site Hierarchy</MudText>
-                        <MudText Typo="Typo.caption" Color="Color.Secondary">Site → Customer → Project → Family → Line</MudText>
-                    </div>
-                </MudPaper>
-            </MudItem>
-        </MudGrid>
-
-        @if (_finderActiveTab == 0)
-        {
-            <MudGrid Spacing="2" AlignItems="Center">
-                @if (AvailableSites.Count > 1)
-                {
-                    <MudItem xs="12" sm="4">
-                        <MudSelect T="string" @bind-Value="_finderSite" Label="Site" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
-                            @foreach (var s in AvailableSites) { <MudSelectItem T="string" Value="@s">@s</MudSelectItem> }
-                        </MudSelect>
-                    </MudItem>
-                }
-                <MudItem xs="12" sm="@(AvailableSites.Count > 1 ? 8 : 12)">
-                    <MudRadioGroup T="string" @bind-Value="_finderBarcodeMode" Class="d-flex gap-3">
-                        <MudRadio T="string" Value="@("SN")" Color="Color.Primary" Dense="true">Harness S/N</MudRadio>
-                        <MudRadio T="string" Value="@("TT")" Color="Color.Secondary" Dense="true">Travel Ticket</MudRadio>
-                        <MudRadio T="string" Value="@("REF")" Color="Color.Info" Dense="true">Reference</MudRadio>
-                    </MudRadioGroup>
-                </MudItem>
-                <MudItem xs="12" sm="9">
-                    <MudTextField T="string" @bind-Value="_finderBarcodeValue" Label="Enter Barcode or Reference"
-                                  Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" />
-                </MudItem>
-                <MudItem xs="12" sm="3">
-                    <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true"
-                               OnClick="SearchHostnamesByBarcodeAsync"
-                               Disabled="@(_finderLoading || string.IsNullOrWhiteSpace(_finderSite) || string.IsNullOrWhiteSpace(_finderBarcodeValue))">
-                        Search
-                    </MudButton>
-                </MudItem>
-            </MudGrid>
-
-            @if (_finderLoading)
-            {
-                <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="my-3" />
-            }
-            else if (_barcodeHostResults.Count > 0)
-            {
-                <MudSimpleTable Dense="true" Hover="true" Striped="true" Class="mt-3">
-                    <thead><tr><th>Hostname</th><th>Station</th><th style="width: 100px;">Action</th></tr></thead>
-                    <tbody>
-                        @foreach (var item in _barcodeHostResults)
-                        {
-                            <tr>
-                                <td><strong>@item.Hostname</strong></td>
-                                <td>@item.Station</td>
-                                <td><MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" OnClick="@(() => SelectFoundHostname(item.Hostname, _finderActiveTab == 0 ? _finderSite : _bankFinderSite))">Select</MudButton></td>
-                            </tr>
-                        }
-                    </tbody>
-                </MudSimpleTable>
-            }
+        @{
+            Func<string, bool> gpSet = v => !string.IsNullOrWhiteSpace(v) && v != "ALL";
+            int gpCur = !gpSet(_bankFinderSite) ? 1 : !gpSet(_fCustomer) ? 2 : !gpSet(_fProject) ? 3 : !gpSet(_fFamily) ? 4 : !gpSet(_fLine) ? 5 : 6;
+            Func<int, string> gpCls = n => n < gpCur ? "done" : n == gpCur ? "cur" : "off";
+            Func<int, string> gpDot = n => n < gpCur ? "\u2713" : n.ToString();
         }
-        else
-        {
-            <!-- Exact Hierarchy: Site > Customer > Project > Family > Line -->
-            <MudGrid Spacing="2" AlignItems="Center">
-                <MudItem xs="12" sm="4">
-                    <MudSelect T="string" Value="_bankFinderSite" ValueChanged="OnBankFinderSiteChangedAsync"
-                               Label="1. Site" Placeholder="Select Site..." Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
-                        @foreach (var s in AvailableSites) { <MudSelectItem T="string" Value="@s">@s</MudSelectItem> }
-                    </MudSelect>
-                </MudItem>
-                <MudItem xs="12" sm="4">
-                    <MudSelect T="string" Value="_fCustomer" ValueChanged="@(v => { _fCustomer = v; _fProject = "ALL"; _fFamily = "ALL"; _fLine = "ALL"; })"
-                               Label="2. Customer" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Disabled="@(_bankHostRows.Count == 0)">
-                        <MudSelectItem T="string" Value="@("ALL")">All Customers</MudSelectItem>
-                        @foreach (var c in FinderCustomers) { <MudSelectItem T="string" Value="@c">@c</MudSelectItem> }
-                    </MudSelect>
-                </MudItem>
-                <MudItem xs="12" sm="4">
-                    <MudSelect T="string" Value="_fProject" ValueChanged="@(v => { _fProject = v; _fFamily = "ALL"; _fLine = "ALL"; })"
-                               Label="3. Project" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Disabled="@(_bankHostRows.Count == 0)">
-                        <MudSelectItem T="string" Value="@("ALL")">All Projects</MudSelectItem>
-                        @foreach (var p in FinderProjects) { <MudSelectItem T="string" Value="@p">@p</MudSelectItem> }
-                    </MudSelect>
-                </MudItem>
-                <MudItem xs="12" sm="4">
-                    <MudSelect T="string" Value="_fFamily" ValueChanged="@(v => { _fFamily = v; _fLine = "ALL"; })"
-                               Label="4. Family" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Disabled="@(_bankHostRows.Count == 0)">
-                        <MudSelectItem T="string" Value="@("ALL")">All Families</MudSelectItem>
-                        @foreach (var f in FinderFamilies) { <MudSelectItem T="string" Value="@f">@f</MudSelectItem> }
-                    </MudSelect>
-                </MudItem>
-                <MudItem xs="12" sm="4">
-                    <MudSelect T="string" @bind-Value="_fLine"
-                               Label="5. Line" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Disabled="@(_bankHostRows.Count == 0)">
-                        <MudSelectItem T="string" Value="@("ALL")">All Lines</MudSelectItem>
-                        @foreach (var l in FinderLines) { <MudSelectItem T="string" Value="@l">@l</MudSelectItem> }
-                    </MudSelect>
-                </MudItem>
-                <MudItem xs="12" sm="4">
-                    <MudSelect T="string" @bind-Value="_fStation"
-                               Label="Station Type (Optional)" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Disabled="@(_bankHostRows.Count == 0)">
-                        <MudSelectItem T="string" Value="@("ALL")">All Stations</MudSelectItem>
-                        @foreach (var st in FinderStations) { <MudSelectItem T="string" Value="@st">@st</MudSelectItem> }
-                    </MudSelect>
-                </MudItem>
-            </MudGrid>
+        <div class="gp-wrap">
+            <div class="gp-rail">
+                <div class="gp-logo"><MudIcon Icon="@Icons.Material.Rounded.Search" /></div>
+                <div class="gp-ttl">Find a machine</div>
+                <div class="gp-sub">Pick how you want to look for it.</div>
+                <button type="button" class="gp-m @(_finderActiveTab == 0 ? "on" : "")" @onclick="@(() => _finderActiveTab = 0)">
+                    <span class="n">1</span>
+                    <span><b>I have a code</b><small>Harness S/N, Travel Ticket, Reference</small></span>
+                </button>
+                <button type="button" class="gp-m @(_finderActiveTab == 1 ? "on" : "")" @onclick="@(() => _finderActiveTab = 1)">
+                    <span class="n">2</span>
+                    <span><b>Browse the plant</b><small>Site &rsaquo; Customer &rsaquo; Project &rsaquo; Family &rsaquo; Line</small></span>
+                </button>
+            </div>
 
-            @if (_bankFinderLoading)
-            {
-                <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="my-3" />
-            }
-            else if (FilteredBankHostnames.Count > 0)
-            {
-                <div style="max-height: 260px; overflow-y: auto;" class="mt-3">
-                    <MudSimpleTable Dense="true" Hover="true" Striped="true">
-                        <thead>
-                            <tr><th>Hostname</th><th>Customer / Project</th><th>Family</th><th>Line</th><th>Station</th><th style="width: 90px;">Action</th></tr>
-                        </thead>
-                        <tbody>
+            <div class="gp-main">
+                <button type="button" class="gp-x" @onclick="@(() => _showHostnameFinder = false)">&#10005;</button>
+                @if (_finderActiveTab == 0)
+                {
+                    <div class="gp-h">Search by code</div>
+                    <div class="gp-d">What do you have in your hands?</div>
+                    <div class="gp-tabs">
+                        <button type="button" class="@(_finderBarcodeMode == "SN" ? "on" : "")" @onclick="@(() => _finderBarcodeMode = "SN")">Harness S/N</button>
+                        <button type="button" class="@(_finderBarcodeMode == "TT" ? "on" : "")" @onclick="@(() => _finderBarcodeMode = "TT")">Travel Ticket</button>
+                        <button type="button" class="@(_finderBarcodeMode == "REF" ? "on" : "")" @onclick="@(() => _finderBarcodeMode = "REF")">Reference</button>
+                    </div>
+                    <div class="gp-fld">
+                        @if (AvailableSites.Count > 1)
+                        {
+                            <MudSelect T="string" @bind-Value="_finderSite" ToStringFunc="@PlantNames.Display" Label="Site" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Class="gp-site">
+                                @foreach (var s in AvailableSites) { <MudSelectItem T="string" Value="@s"><PlantName Value="@s" /></MudSelectItem> }
+                            </MudSelect>
+                        }
+                        <MudTextField T="string" @bind-Value="_finderBarcodeValue" Label="@(_finderBarcodeMode == "TT" ? "Travel Ticket" : _finderBarcodeMode == "REF" ? "Reference" : "Harness S/N")"
+                                      Placeholder="Scan or type here..." Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" Class="gp-in" />
+                        <MudButton Variant="Variant.Filled" Class="gp-btn"
+                                   OnClick="SearchHostnamesByBarcodeAsync"
+                                   Disabled="@(_finderLoading || string.IsNullOrWhiteSpace(_finderSite) || string.IsNullOrWhiteSpace(_finderBarcodeValue))">
+                            Search
+                        </MudButton>
+                    </div>
+
+                    @if (_finderLoading)
+                    {
+                        <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="my-3" />
+                    }
+                    else if (_barcodeHostResults.Count > 0)
+                    {
+                        <div class="gp-res">
+                            @foreach (var item in _barcodeHostResults)
+                            {
+                                <div>
+                                    <b>@item.Hostname</b>
+                                    <span>@item.Station</span>
+                                    <button type="button" class="gp-sel" @onclick="@(() => SelectFoundHostname(item.Hostname, _finderActiveTab == 0 ? _finderSite : _bankFinderSite))">Select &rarr;</button>
+                                </div>
+                            }
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="gp-h">Browse the plant</div>
+                    <div class="gp-d">Follow the steps from left to right. Each step unlocks the next.</div>
+                    <div class="gp-steps">
+                        <div class="gp-c @gpCls(1)"><div class="o">@gpDot(1)</div><div class="t2">Site</div>
+                            <MudSelect T="string" Value="_bankFinderSite" ValueChanged="OnBankFinderSiteChangedAsync"
+                                       ToStringFunc="@PlantNames.Display" Placeholder="Select" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
+                                @foreach (var s in AvailableSites) { <MudSelectItem T="string" Value="@s"><PlantName Value="@s" /></MudSelectItem> }
+                            </MudSelect>
+                        </div>
+                        <div class="gp-c @gpCls(2)"><div class="o">@gpDot(2)</div><div class="t2">Customer</div>
+                            <MudSelect T="string" Value="_fCustomer" ValueChanged="@(v => { _fCustomer = v; _fProject = "ALL"; _fFamily = "ALL"; _fLine = "ALL"; })"
+                                       Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Disabled="@(_bankHostRows.Count == 0)">
+                                <MudSelectItem T="string" Value="@("ALL")">All Customers</MudSelectItem>
+                                @foreach (var c in FinderCustomers) { <MudSelectItem T="string" Value="@c">@c</MudSelectItem> }
+                            </MudSelect>
+                        </div>
+                        <div class="gp-c @gpCls(3)"><div class="o">@gpDot(3)</div><div class="t2">Project</div>
+                            <MudSelect T="string" Value="_fProject" ValueChanged="@(v => { _fProject = v; _fFamily = "ALL"; _fLine = "ALL"; })"
+                                       Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Disabled="@(_bankHostRows.Count == 0)">
+                                <MudSelectItem T="string" Value="@("ALL")">All Projects</MudSelectItem>
+                                @foreach (var p in FinderProjects) { <MudSelectItem T="string" Value="@p">@p</MudSelectItem> }
+                            </MudSelect>
+                        </div>
+                        <div class="gp-c @gpCls(4)"><div class="o">@gpDot(4)</div><div class="t2">Family</div>
+                            <MudSelect T="string" Value="_fFamily" ValueChanged="@(v => { _fFamily = v; _fLine = "ALL"; })"
+                                       Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Disabled="@(_bankHostRows.Count == 0)">
+                                <MudSelectItem T="string" Value="@("ALL")">All Families</MudSelectItem>
+                                @foreach (var f in FinderFamilies) { <MudSelectItem T="string" Value="@f">@f</MudSelectItem> }
+                            </MudSelect>
+                        </div>
+                        <div class="gp-c @gpCls(5)"><div class="o">@gpDot(5)</div><div class="t2">Line</div>
+                            <MudSelect T="string" @bind-Value="_fLine"
+                                       Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Disabled="@(_bankHostRows.Count == 0)">
+                                <MudSelectItem T="string" Value="@("ALL")">All Lines</MudSelectItem>
+                                @foreach (var l in FinderLines) { <MudSelectItem T="string" Value="@l">@l</MudSelectItem> }
+                            </MudSelect>
+                        </div>
+                    </div>
+                    <div class="gp-opt">
+                        <MudSelect T="string" @bind-Value="_fStation"
+                                   Label="Station Type (Optional)" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Disabled="@(_bankHostRows.Count == 0)">
+                            <MudSelectItem T="string" Value="@("ALL")">All Stations</MudSelectItem>
+                            @foreach (var st in FinderStations) { <MudSelectItem T="string" Value="@st">@st</MudSelectItem> }
+                        </MudSelect>
+                    </div>
+
+                    @if (_bankFinderLoading)
+                    {
+                        <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="my-3" />
+                    }
+                    else if (FilteredBankHostnames.Count > 0)
+                    {
+                        <div class="gp-res">
                             @foreach (var item in FilteredBankHostnames)
                             {
-                                <tr>
-                                    <td><strong>@item.Hostname</strong></td>
-                                    <td>@item.Customer / @item.Project</td>
-                                    <td>@item.Family</td>
-                                    <td><MudChip T="string" Size="Size.Small" Variant="Variant.Outlined">@item.Line</MudChip></td>
-                                    <td><MudChip T="string" Size="Size.Small" Color="Color.Info" Variant="Variant.Outlined">@item.Station</MudChip></td>
-                                    <td><MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" OnClick="@(() => SelectFoundHostname(item.Hostname, _finderActiveTab == 0 ? _finderSite : _bankFinderSite))">Select</MudButton></td>
-                                </tr>
+                                <div>
+                                    <b>@item.Hostname</b>
+                                    <span>@item.Customer / @item.Project &middot; @item.Family &middot; Line @item.Line</span>
+                                    <em>@item.Station</em>
+                                    <button type="button" class="gp-sel" @onclick="@(() => SelectFoundHostname(item.Hostname, _finderActiveTab == 0 ? _finderSite : _bankFinderSite))">Select &rarr;</button>
+                                </div>
                             }
-                        </tbody>
-                    </MudSimpleTable>
-                </div>
-            }
-        }
+                        </div>
+                    }
+                }
+                <button type="button" class="gp-cl" @onclick="@(() => _showHostnameFinder = false)">Close</button>
+            </div>
+        </div>
     </DialogContent>
-    <DialogActions>
-        <MudButton OnClick="@(() => _showHostnameFinder = false)">Close</MudButton>
-    </DialogActions>
 </MudDialog>
 
 @code {
@@ -681,6 +747,7 @@
 
     private bool _isLoading = false;
     private bool _hasSearched = false;
+    private bool _editFilters = false;
     private string? _errorMessage;
     private string _searchString = string.Empty;
 
@@ -692,6 +759,7 @@
     private string _trendMode = "HOUR";
     private ChartType _trendChartType = ChartType.Bar;
     private List<ProductionBucketItem> _trendItems = new();
+ private List<ValueBars.BarPoint> TrendPoints => _trendItems.Select(t => new ValueBars.BarPoint(t.Label, t.Qty)).ToList();
     private List<ChartSeries<double>> _trendSeries = new();
     private string[] _trendLabels = Array.Empty<string>();
 
@@ -703,6 +771,7 @@
     private string[] _typeChartLabels = Array.Empty<string>();
     private string[] _typeShortLabels = Array.Empty<string>();
     private List<ChartSeries<double>> _typeBarSeries = new();
+ private List<ValueBars.BarPoint> BarPts => _typeShortLabels.Take(_typeValues.Length).Select((l, i) => new ValueBars.BarPoint(l, _typeValues[i])).ToList();
 
     // Hostname Finder Modal
     private bool _showHostnameFinder = false;
@@ -818,21 +887,23 @@
     private void ApplyPreset(string preset)
     {
         _activePreset = preset;
-        var diff = (7 + (DateTime.Today.DayOfWeek - DayOfWeek.Monday)) % 7;
-        var thisWeekStart = DateTime.Today.AddDays(-diff);
-
+        var today = DateTime.Today;
+        var diff = (7 + (today.DayOfWeek - DayOfWeek.Monday)) % 7;
+        var thisWeekStart = today.AddDays(-diff);
         switch (preset)
         {
             case "TODAY":
-                _startDate = DateTime.Today; _endDate = DateTime.Today; _trendMode = "HOUR"; break;
+                _startDate = today; _endDate = today; _trendMode = "HOUR"; break;
             case "YEST":
-                _startDate = DateTime.Today.AddDays(-1); _endDate = DateTime.Today.AddDays(-1); _trendMode = "HOUR"; break;
+                _startDate = today.AddDays(-1); _endDate = today.AddDays(-1); _trendMode = "HOUR"; break;
             case "THIS_WEEK":
-                _startDate = thisWeekStart; _endDate = DateTime.Today; _trendMode = "DAY"; break;
+                _startDate = thisWeekStart; _endDate = today; _trendMode = "DAY"; break;
             case "LAST_WEEK":
                 _startDate = thisWeekStart.AddDays(-7); _endDate = thisWeekStart.AddDays(-1); _trendMode = "DAY"; break;
-            case "2W":
-                _startDate = DateTime.Today.AddDays(-13); _endDate = DateTime.Today; _trendMode = "DAY"; break;
+            case "LAST_30":
+                _startDate = today.AddDays(-29); _endDate = today; _trendMode = "DAY"; break;
+            case "THIS_MONTH":
+                _startDate = new DateTime(today.Year, today.Month, 1); _endDate = today; _trendMode = today.Day == 1 ? "HOUR" : "DAY"; break;
         }
     }
 
@@ -854,6 +925,7 @@
         _errorMessage = null;
         _isLoading = true;
         _hasSearched = false;
+        _editFilters = false;
         await InvokeAsync(StateHasChanged);
 
         try

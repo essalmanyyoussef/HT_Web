@@ -5,14 +5,98 @@
 @using System.Text.Json
 @using MudBlazor
 @using Microsoft.JSInterop
+@using Microsoft.AspNetCore.Components.Web
 @using HT_Web.Models.Traceability
 @using HT_Web.Repositories
 @using HT_Web.Services.State
 
 @inject ITraceabilityRepository TraceabilityRepository
+@using HT_Web.Components.Shared
 @inject ApplicationState AppState
 @inject ISnackbar Snackbar
 @inject IJSRuntime JS
+
+<style>
+    .sc-filter { position: relative; overflow: hidden; --acc: #594AE2; --acc2: #06B6D4; }
+    .sc-filter::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 6px; background: linear-gradient(90deg, var(--acc), var(--acc2)); }
+    .sc-red { --acc: #DC2626; --acc2: #F97316; }
+    .sc-teal { --acc: #0E7490; --acc2: #06B6D4; }
+    .sc-step { display: flex; align-items: center; gap: 8px; font-size: .68rem; font-weight: 800; letter-spacing: .08em; color: var(--acc); margin-bottom: 6px; }
+    .sc-step i { width: 20px; height: 20px; border-radius: 50%; background: var(--acc); color: #FFFFFF; font-style: normal; display: inline-flex; align-items: center; justify-content: center; font-size: .7rem; }
+    .sc-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+    .sc-grow { flex: 1 1 320px; min-width: 240px; }
+    .sc-find { display: flex; gap: 8px; align-items: center; }
+    .sc-go.mud-button-root { background: var(--acc) !important; color: #FFFFFF !important; border-radius: 12px; padding: 10px 30px; font-weight: 800; text-transform: none; }
+    .sc-go.mud-button-root:disabled { background: rgba(100, 116, 139, .25) !important; color: rgba(100, 116, 139, .9) !important; }
+    .sc-tonal.mud-button-root { background: rgba(89, 74, 226, .1) !important; color: var(--acc) !important; border-radius: 10px; text-transform: none; font-weight: 800; white-space: nowrap; }
+    .sc-ghost.mud-button-root { border-radius: 10px; text-transform: none; font-weight: 700; }
+    .sc-slim { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 14px; border: 1px solid var(--mud-palette-divider);
+        border-left: 6px solid var(--acc); background: var(--mud-palette-surface); --acc: #594AE2; }
+    .sc-slim .chip { border-radius: 999px; padding: 4px 14px; font-size: .78rem; font-weight: 800; color: var(--acc); background: rgba(89, 74, 226, .12); }
+    .sc-slim .code { font-family: Consolas, monospace; font-weight: 800; font-size: 1rem; letter-spacing: .04em; }
+    .sc-slim .meta { font-size: .78rem; color: var(--mud-palette-text-secondary); }
+    .sc-slim .sp { flex: 1; }
+    .sc-slim .sc-new.mud-button-root { background: var(--acc) !important; color: #FFFFFF !important; border-radius: 10px; text-transform: none; font-weight: 800; }
+    .sc-empty { --acc: #594AE2; --acc2: #06B6D4; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 34px 20px; border-radius: 16px;
+        border: 1px solid var(--mud-palette-divider); background: var(--mud-palette-surface); }
+    .sc-empty .tile { width: 64px; height: 64px; border-radius: 20px; display: flex; align-items: center; justify-content: center; color: #FFFFFF;
+        background: linear-gradient(135deg, var(--acc), var(--acc2)); margin-bottom: 12px; }
+    .sc-empty h3 { margin: 0 0 4px; font-size: 1.15rem; font-weight: 800; }
+    .sc-empty p { margin: 0 auto; max-width: 520px; font-size: .85rem; color: var(--mud-palette-text-secondary); }
+    .sc-how { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 18px; }
+    .sc-how button { text-align: left; width: 230px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--mud-palette-divider); background: transparent; color: inherit; cursor: pointer; font-size: .8rem; }
+    .sc-how button b { color: var(--acc); display: block; }
+    .sc-sites { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 18px; }
+    .sc-sites button { border: 1.5px solid var(--mud-palette-divider); background: transparent; color: inherit; border-radius: 999px; padding: 7px 18px; font-weight: 700; font-size: .8rem; cursor: pointer; }
+    .sc-sites button:hover { border-color: var(--acc); color: var(--acc); }
+    .station-hero { background: linear-gradient(100deg, #1E2A4A, #2F4A9E 60%, #1D78C9) !important; }
+    .defect-hero { background: linear-gradient(100deg, #1E2A4A, #7F1D1D 55%, #DC2626) !important; }
+    .prod-hero { background: linear-gradient(100deg, #1E2A4A, #0E7490 60%, #06B6D4) !important; }
+    .station-hero .mud-button-root, .defect-hero .mud-button-root, .prod-hero .mud-button-root { border-radius: 999px; text-transform: none; font-weight: 700; border-color: transparent !important; color: #FFFFFF !important; background: rgba(255, 255, 255, .14) !important; }
+    .station-hero .mud-button-filled, .defect-hero .mud-button-filled, .prod-hero .mud-button-filled { background: #FFFFFF !important; color: #1E2A4A !important; }
+    .sc-card, .sc-card button, .sc-slim, .sc-slim button, .sc-filter, .sc-empty, .sc-empty button, .sc-how button, .sc-sites button, .sc-recent button,
+    .gp-wrap, .gp-wrap button, .gp-wrap input { font-family: var(--mud-typography-default-family, "Segoe UI", "Roboto", sans-serif); }
+    .sc-slim .code { font-weight: 700; }
+    /* sc-light: lighter type for the scan card, page headers and popup */
+    body .sc-step { font-size: .66rem; font-weight: 600; letter-spacing: .03em; }
+    body .sc-step i { font-weight: 600; }
+    body .sc-go.mud-button-root, body .sc-tonal.mud-button-root, body .sc-slim .sc-new.mud-button-root { font-weight: 600; font-size: .85rem; }
+    body .sc-ghost.mud-button-root { font-weight: 500; font-size: .85rem; }
+    body .sc-slim .chip { font-weight: 600; font-size: .74rem; }
+    body .sc-slim .code { font-weight: 600; font-size: .95rem; letter-spacing: .01em; }
+    body .sc-slim .meta { font-size: .74rem; }
+    body .sc-empty h3 { font-size: 1.05rem; font-weight: 600; }
+    body .sc-empty p { font-size: .8rem; }
+    body .sc-card .hd b { font-size: 1rem; font-weight: 600; }
+    body .sc-card .hd .us { font-size: .74rem; }
+    body .sc-pill, body .sc-sites button { font-weight: 500; font-size: .8rem; padding: 7px 18px; }
+    body .sc-toggle button { font-weight: 500; font-size: .78rem; }
+    body .sc-big .sc-input .mud-input-slot, body .sc-big .sc-input input { font-size: 1.1rem !important; font-weight: 500 !important; letter-spacing: 0; }
+    body .sc-big .sc-input input::placeholder { font-size: .95rem; font-weight: 400; letter-spacing: 0; }
+    body .sc-recent { font-size: .7rem; }
+    body .sc-recent button { font-size: .72rem; font-weight: 500; }
+    body .station-hero .mud-button-root, body .defect-hero .mud-button-root, body .prod-hero .mud-button-root { font-weight: 600; font-size: .8rem; }
+    body .gp-rail { width: 230px; padding: 24px 18px; }
+    body .gp-ttl { font-size: 1rem; font-weight: 600; }
+    body .gp-sub { font-size: .74rem; }
+    body .gp-m b { font-size: .82rem; font-weight: 600; }
+    body .gp-m small { font-size: .68rem; }
+    body .gp-m .n { font-weight: 600; }
+    body .gp-main { padding: 26px 28px 44px; }
+    body .gp-h { font-size: 1rem; font-weight: 600; }
+    body .gp-d { font-size: .76rem; }
+    body .gp-tabs button { font-weight: 600; font-size: .78rem; }
+    body .gp-c .o { font-weight: 600; font-size: .85rem; }
+    body .gp-c .t2 { font-size: .64rem; font-weight: 600; letter-spacing: .02em; }
+    body .gp-steps { gap: 12px; }
+    body .gp-wrap .mud-input, body .gp-wrap .mud-input-slot, body .gp-wrap .mud-select-input { font-size: .8rem !important; }
+    body .gp-wrap .mud-input-outlined .mud-input-slot { padding: 8px 6px 8px 12px !important; }
+    body .gp-wrap .mud-input-label { font-size: .8rem; }
+    body .gp-opt { margin-top: 18px; max-width: 240px; }
+    body .gp-btn.mud-button-root, body .gp-sel { font-weight: 600; font-size: .8rem; }
+    body .gp-res > div { font-size: .82rem; }
+    body .gp-res em { font-weight: 600; }
+</style>
 
 <PageTitle>Production Statistics - SEWS-E Harness Traceability System</PageTitle>
 
@@ -28,11 +112,8 @@
         background: var(--mud-palette-surface);
         transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
-    .bento-card:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 12px 28px -12px rgba(10, 37, 64, 0.16);
-    }
-    .kpi-icon-box {
+    @@media (min-width: 960px) { .kpi-row5.mud-grid > .mud-grid-item.mud-grid-item-md-3 { flex-basis: 16.6667%; max-width: 16.6667%; } }
+ .kpi-icon-box {
         width: 44px;
         height: 44px;
         border-radius: 12px;
@@ -111,7 +192,7 @@
                     Site Production Statistics
                 </MudText>
                 <MudText Typo="Typo.body2" Style="color: #CBD5E1;">
-                    Reference quantities, shift & line comparisons, and Customer / Project / Family breakdown
+                    See what a plant produced: totals per reference, shift and line comparisons, and a breakdown by customer, project and family.
                 </MudText>
             </div>
 
@@ -119,29 +200,31 @@
                 <MudButton Size="Size.Small" Variant="@(_activePreset == "TODAY" ? Variant.Filled : Variant.Outlined)"
                            Color="Color.Info" Disabled="@string.IsNullOrWhiteSpace(_selectedSite)"
                            OnClick="@(() => ApplyDatePresetAsync("TODAY", 0))">Today</MudButton>
-                <MudButton Size="Size.Small" Variant="@(_activePreset == "7D" ? Variant.Filled : Variant.Outlined)"
+                <MudButton Size="Size.Small" Variant="@(_activePreset == "YEST" ? Variant.Filled : Variant.Outlined)"
                            Color="Color.Info" Disabled="@string.IsNullOrWhiteSpace(_selectedSite)"
-                           OnClick="@(() => ApplyDatePresetAsync("7D", 6))">1 Week</MudButton>
-                <MudButton Size="Size.Small" Variant="@(_activePreset == "30D" ? Variant.Filled : Variant.Outlined)"
+                           OnClick="@(() => ApplyDatePresetAsync("YEST", 0))">Yesterday</MudButton>
+                <MudButton Size="Size.Small" Variant="@(_activePreset == "THIS_WEEK" ? Variant.Filled : Variant.Outlined)"
                            Color="Color.Info" Disabled="@string.IsNullOrWhiteSpace(_selectedSite)"
-                           OnClick="@(() => ApplyDatePresetAsync("30D", 29))">1 Month</MudButton>
+                           OnClick="@(() => ApplyDatePresetAsync("THIS_WEEK", 0))">This Week</MudButton>
+                <MudButton Size="Size.Small" Variant="@(_activePreset == "LAST_WEEK" ? Variant.Filled : Variant.Outlined)"
+                           Color="Color.Info" Disabled="@string.IsNullOrWhiteSpace(_selectedSite)"
+                           OnClick="@(() => ApplyDatePresetAsync("LAST_WEEK", 0))">Last Week</MudButton>
+                <MudButton Size="Size.Small" Variant="@(_activePreset == "LAST_30" ? Variant.Filled : Variant.Outlined)"
+                           Color="Color.Info" Disabled="@string.IsNullOrWhiteSpace(_selectedSite)"
+                           OnClick="@(() => ApplyDatePresetAsync("LAST_30", 0))">Last 30 Days</MudButton>
+                <MudButton Size="Size.Small" Variant="@(_activePreset == "THIS_MONTH" ? Variant.Filled : Variant.Outlined)"
+                           Color="Color.Info" Disabled="@string.IsNullOrWhiteSpace(_selectedSite)"
+                           OnClick="@(() => ApplyDatePresetAsync("THIS_MONTH", 0))">This Month</MudButton>
             </div>
         </div>
     </MudPaper>
 
     <!-- 2. PRIMARY QUERY BAR -->
-    <MudPaper Elevation="0" Class="pa-4 bento-card">
+    <MudPaper Elevation="0" Class="pa-4 bento-card sc-filter sc-teal">
         <MudGrid Spacing="2" AlignItems="Center">
-            <MudItem xs="12" sm="4" md="2">
-                <MudSelect T="string" Value="_selectedSite" ValueChanged="OnSiteChangedAsync"
-                           Label="Site" Placeholder="Select Site..." Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
-                           Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Rounded.LocationOn">
-                    @foreach (var site in AvailableSites)
-                    {
-                        <MudSelectItem T="string" Value="@site">@site</MudSelectItem>
-                    }
-                </MudSelect>
-            </MudItem>
+            <MudItem xs="12">
+ <PlantPicker Sites="@AvailableSites" Value="@_selectedSite" ValueChanged="OnSiteChangedAsync" />
+ </MudItem>
             <MudItem xs="6" sm="4" md="2">
                 <MudDatePicker Label="Start Date" @bind-Date="_startDate" Variant="Variant.Outlined" Margin="Margin.Dense" DateFormat="dd/MM/yyyy" />
             </MudItem>
@@ -152,9 +235,9 @@
                 <MudSelect T="string" Value="_selectedShift" ValueChanged="OnShiftChanged" Label="Shift Filter" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
                            Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Rounded.Schedule">
                     <MudSelectItem T="string" Value="@("ALL")">All Shifts (00h – 23h)</MudSelectItem>
-                    <MudSelectItem T="string" Value="@("S1")">@($"Shift 1 ({_s1Start:00}h – {_s1End:00}h)")</MudSelectItem>
-                    <MudSelectItem T="string" Value="@("S2")">@($"Shift 2 ({_s2Start:00}h – {_s2End:00}h)")</MudSelectItem>
-                    <MudSelectItem T="string" Value="@("S3")">@($"Shift 3 ({_s3Start:00}h – {_s3End:00}h)")</MudSelectItem>
+                    <MudSelectItem T="string" Value="@("S1")">@($"{ShiftInfo.NameOf(_s1Name, _s1Start)} ({_s1Start:00}h – {_s1End:00}h)")</MudSelectItem>
+                    <MudSelectItem T="string" Value="@("S2")">@($"{ShiftInfo.NameOf(_s2Name, _s2Start)} ({_s2Start:00}h – {_s2End:00}h)")</MudSelectItem>
+                    <MudSelectItem T="string" Value="@("S3")">@($"{ShiftInfo.NameOf(_s3Name, _s3Start)} ({_s3Start:00}h – {_s3End:00}h)")</MudSelectItem>
                 </MudSelect>
             </MudItem>
             <MudItem xs="12" sm="6" md="3" Class="d-flex gap-2">
@@ -172,7 +255,7 @@
         <MudCollapse Expanded="@_showShiftConfig">
             <MudDivider Class="my-3" />
             <MudText Typo="Typo.caption" Color="Color.Secondary" Class="font-weight-bold d-block mb-2">
-                Configure Shift Time Windows (Hours 0–23) @(string.IsNullOrWhiteSpace(_selectedSite) ? "" : $"for {_selectedSite}")
+                Shift hours @(string.IsNullOrWhiteSpace(_selectedSite) ? "" : $"for {PlantNames.Display(_selectedSite)} ")(0 to 23)
             </MudText>
             <MudGrid Spacing="2" AlignItems="Center">
                 <MudItem xs="6" sm="2">
@@ -192,7 +275,22 @@
                 </MudItem>
                 <MudItem xs="6" sm="2">
                     <MudNumericField T="int" Value="_s3End" ValueChanged="@(async v => { _s3End = v; RecomputeDashboard(); await SaveShiftSettingsAsync(); })" Label="Shift 3 End" Min="0" Max="23" Variant="Variant.Outlined" Margin="Margin.Dense" />
-                </MudItem>
+ </MudItem>
+ <MudItem xs="12" sm="4">
+ <MudTextField T="string" Value="_s1Name" ValueChanged="@(async v => { _s1Name = v ?? string.Empty; RecomputeDashboard(); await SaveShiftSettingsAsync(); })" Label="Shift 1 name" Placeholder="@ShiftInfo.DefaultName(_s1Start)" Variant="Variant.Outlined" Margin="Margin.Dense" />
+ </MudItem>
+ <MudItem xs="12" sm="4">
+ <MudTextField T="string" Value="_s2Name" ValueChanged="@(async v => { _s2Name = v ?? string.Empty; RecomputeDashboard(); await SaveShiftSettingsAsync(); })" Label="Shift 2 name" Placeholder="@ShiftInfo.DefaultName(_s2Start)" Variant="Variant.Outlined" Margin="Margin.Dense" />
+ </MudItem>
+ <MudItem xs="12" sm="4">
+ <MudTextField T="string" Value="_s3Name" ValueChanged="@(async v => { _s3Name = v ?? string.Empty; RecomputeDashboard(); await SaveShiftSettingsAsync(); })" Label="Shift 3 name" Placeholder="@ShiftInfo.DefaultName(_s3Start)" Variant="Variant.Outlined" Margin="Margin.Dense" />
+ </MudItem>
+ <MudItem xs="12" sm="4">
+ <MudNumericField T="int" Value="_graceMin" ValueChanged="@(async v => { _graceMin = Math.Clamp(v, 0, 60); await SaveShiftSettingsAsync(); })" Label="Grace after shift end (min)" HelperText="Harnesses finished up to this many minutes after a shift ends count in that shift (live dashboard)" Min="0" Max="60" Variant="Variant.Outlined" Margin="Margin.Dense" />
+ </MudItem>
+ <MudItem xs="12" sm="4">
+ <MudNumericField T="int" Value="_lowPct" ValueChanged="@(async v => { _lowPct = Math.Clamp(v, 1, 90); await SaveShiftSettingsAsync(); })" Label="Low production below (% of usual)" HelperText="Live dashboard flags a shift under this share of its usual output" Min="1" Max="90" Variant="Variant.Outlined" Margin="Margin.Dense" />
+ </MudItem>
             </MudGrid>
         </MudCollapse>
 
@@ -203,7 +301,7 @@
             <div class="d-flex align-center gap-1 mb-2">
                 <MudIcon Icon="@Icons.Material.Rounded.AccountTree" Size="Size.Small" Color="Color.Primary" />
                 <MudText Typo="Typo.caption" Color="Color.Primary" Class="font-weight-bold">
-                    Bank Hierarchy Filter (Customer → Project → Family → Line)
+                    Filter by Customer, Project, Family and Line
                 </MudText>
                 <MudSpacer />
                 @if (_selectedCustomer != "ALL" || _selectedProject != "ALL" || _selectedFamily != "ALL" || _selectedLine != "ALL")
@@ -263,37 +361,30 @@
     {
         <MudPaper Elevation="0" Class="pa-8 bento-card text-center">
             <MudProgressCircular Color="Color.Primary" Indeterminate="true" Size="Size.Medium" Class="mb-3" />
-            <MudText Typo="Typo.subtitle1" Class="font-weight-bold">Loading ET Production Data for @_selectedSite...</MudText>
-            <MudText Typo="Typo.caption" Color="Color.Secondary">Collecting hourly machine output and product hierarchy</MudText>
+            <MudText Typo="Typo.subtitle1" Class="font-weight-bold">Loading ET Production Data for @(PlantNames.Display(_selectedSite))...</MudText>
+            <MudText Typo="Typo.caption" Color="Color.Secondary">Loading production data...</MudText>
         </MudPaper>
     }
     else if (string.IsNullOrWhiteSpace(_selectedSite))
     {
         <!-- EMPTY PROMPT UNTIL USER SELECTS A SITE -->
-        <MudPaper Elevation="0" Class="pa-10 d-flex flex-column align-center justify-center rounded-xl border-2 border-dashed">
-            <MudAvatar Size="Size.Large" Color="Color.Primary" Variant="Variant.Outlined" Class="mb-3">
-                <MudIcon Icon="@Icons.Material.Rounded.Factory" Size="Size.Large" />
-            </MudAvatar>
-            <MudText Typo="Typo.h6" Class="font-weight-bold">Select a Site to View Production Statistics</MudText>
-            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="text-center mt-1 mb-4" Style="max-width: 480px;">
-                Choose one of your authorized sites below (or from the Site dropdown above) to load ET machine production output.
-            </MudText>
-            <div class="d-flex flex-wrap justify-center gap-2">
+        <div class="sc-empty sc-teal">
+            <div class="tile"><MudIcon Icon="@Icons.Material.Rounded.Factory" Size="Size.Large" /></div>
+            <h3>Choose a plant to begin</h3>
+            <p>Tap one of your plants below, or use the Site list above.</p>
+            <div class="sc-sites">
                 @foreach (var site in AvailableSites)
                 {
-                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small"
-                               StartIcon="@Icons.Material.Rounded.LocationOn"
-                               OnClick="@(() => OnSiteChangedAsync(site))">
-                        @site
-                    </MudButton>
+                    var siteName = site;
+                    <button type="button" @onclick="@(() => OnSiteChangedAsync(siteName))"><PlantName Value="@siteName" /></button>
                 }
             </div>
-        </MudPaper>
+        </div>
     }
     else if (_hasLoaded)
     {
         <!-- 4. KPI CARDS -->
-        <MudGrid Spacing="3">
+ <MudGrid Spacing="3" Class="kpi-row5">
             <MudItem xs="12" sm="6" md="3">
                 <MudPaper Elevation="0" Class="pa-4 bento-card">
                     <div class="d-flex justify-space-between align-start">
@@ -343,7 +434,7 @@
                     </div>
                     <MudDivider Class="my-2" />
                     <MudText Typo="Typo.caption" Color="Color.Secondary">
-                        Site: <strong>@_selectedSite</strong> (ET Banks only)
+                        Plant: <strong><PlantName Value="@_selectedSite" /></strong> (ET Banks only)
                     </MudText>
                 </MudPaper>
             </MudItem>
@@ -362,9 +453,59 @@
                     <MudDivider Class="my-2" />
                     <MudText Typo="Typo.caption" Color="Color.Secondary">
                         Hour: <strong>@_peakHourLabel</strong>
-                    </MudText>
-                </MudPaper>
-            </MudItem>
+ </MudText>
+ </MudPaper>
+ </MudItem>
+
+ <MudItem xs="12" sm="6" md="3">
+ <MudPaper Elevation="0" Class="pa-4 bento-card">
+ <div class="d-flex justify-space-between align-start">
+ <div>
+ <MudText Typo="Typo.overline" Color="Color.Secondary">Reworked Harnesses</MudText>
+ <MudText Typo="Typo.h4" Class="font-weight-bold mt-1" Style="color: #8B5CF6;">@(_reworked.HasValue ? _reworked.Value.ToString("N0") : "-")</MudText>
+ </div>
+ <div class="kpi-icon-box" style="background: rgba(139, 92, 246, 0.14); color: #8B5CF6;">
+ <MudIcon Icon="@Icons.Material.Rounded.Autorenew" />
+ </div>
+ </div>
+ <MudDivider Class="my-2" />
+ <MudText Typo="Typo.caption" Color="Color.Secondary">
+ @if (_reworked.HasValue && _reworkBase > 0)
+ {
+ <span><strong>@((100.0 * _reworked.Value / _reworkBase).ToString("0.0"))%</strong> of @_reworkBase.ToString("N0") harnesses, tested 2 to 10 times</span>
+ }
+ else
+ {
+ <span>No harness data for this period</span>
+ }
+ </MudText>
+ </MudPaper>
+ </MudItem>
+
+ <MudItem xs="12" sm="6" md="3">
+ <MudPaper Elevation="0" Class="pa-4 bento-card">
+ <div class="d-flex justify-space-between align-start">
+ <div>
+ <MudText Typo="Typo.overline" Color="Color.Secondary">Failed Tests</MudText>
+ <MudText Typo="Typo.h4" Class="font-weight-bold mt-1" Style="color: #EF4444;">@(_failedTests.HasValue ? _failedTests.Value.ToString("N0") : "-")</MudText>
+ </div>
+ <div class="kpi-icon-box" style="background: rgba(239, 68, 68, 0.14); color: #EF4444;">
+ <MudIcon Icon="@Icons.Material.Rounded.ErrorOutline" />
+ </div>
+ </div>
+ <MudDivider Class="my-2" />
+ <MudText Typo="Typo.caption" Color="Color.Secondary">
+ @if (_failedTests.HasValue && _testsTotal > 0)
+ {
+ <span><strong>@((100.0 * _failedTests.Value / _testsTotal).ToString("0.0"))%</strong> of @_testsTotal.ToString("N0") electrical tests</span>
+ }
+ else
+ {
+ <span>No test data for this period</span>
+ }
+ </MudText>
+ </MudPaper>
+ </MudItem>
         </MudGrid>
 
         <!-- 5. MAIN TREND CHART (BY HOUR / BY DAY) + BREAKDOWN (CUSTOMER / PROJECT / FAMILY) -->
@@ -377,7 +518,7 @@
                                 @(_trendMode == "HOUR" ? "Hourly ET Production" : "Daily ET Production Trend")
                             </MudText>
                             <MudText Typo="Typo.caption" Color="Color.Secondary">
-                                Always-visible values shown below the chart
+                                @TrendSubtitle
                             </MudText>
                         </div>
                         <div class="d-flex flex-wrap gap-2">
@@ -387,29 +528,39 @@
                                 <MudButton Size="Size.Small" Variant="@(_trendMode == "DAY" ? Variant.Filled : Variant.Text)"
                                            Color="Color.Secondary" OnClick="@(() => { _trendMode = "DAY"; RecomputeTrendChart(); })">By Day</MudButton>
                             </div>
-                            <div class="chart-toggle-group">
-                                <MudButton Size="Size.Small" Variant="@(_trendChartType == ChartType.Bar ? Variant.Filled : Variant.Text)"
-                                           Color="Color.Primary" OnClick="@(() => _trendChartType = ChartType.Bar)">Bar</MudButton>
-                                <MudButton Size="Size.Small" Variant="@(_trendChartType == ChartType.Line ? Variant.Filled : Variant.Text)"
-                                           Color="Color.Primary" OnClick="@(() => _trendChartType = ChartType.Line)">Line</MudButton>
-                            </div>
+                            @if (_trendMode == "DAY")
+                            {
+                                <div class="chart-toggle-group">
+                                    <MudButton Size="Size.Small" Variant="@(_trendView == "CAL" ? Variant.Filled : Variant.Text)"
+                                               Color="Color.Secondary" OnClick="@(() => SetTrendViewAsync("CAL"))">Calendar</MudButton>
+                                    <MudButton Size="Size.Small" Variant="@(_trendView == "BARS" ? Variant.Filled : Variant.Text)"
+                                               Color="Color.Secondary" OnClick="@(() => SetTrendViewAsync("BARS"))">Bars</MudButton>
+                                    <MudButton Size="Size.Small" Variant="@(_trendView == "WEEK" ? Variant.Filled : Variant.Text)"
+                                               Color="Color.Secondary" OnClick="@(() => SetTrendViewAsync("WEEK"))">Weekly</MudButton>
+                                </div>
+                            }
+                            @if (_trendMode == "HOUR" || _trendView == "BARS")
+                            {
+                                <div class="chart-toggle-group">
+                                    <MudButton Size="Size.Small" Variant="@(_trendChartType == ChartType.Bar ? Variant.Filled : Variant.Text)"
+                                               Color="Color.Primary" OnClick="@(() => _trendChartType = ChartType.Bar)">Bar</MudButton>
+                                    <MudButton Size="Size.Small" Variant="@(_trendChartType == ChartType.Line ? Variant.Filled : Variant.Text)"
+                                               Color="Color.Primary" OnClick="@(() => _trendChartType = ChartType.Line)">Line</MudButton>
+                                </div>
+                            }
                         </div>
                     </div>
 
-                    @if (_trendSeries.Count > 0 && _trendLabels.Length > 0)
+                    @if (_trendMode == "DAY" && _trendDays.Count > 0)
                     {
-                        <MudChart T="double" ChartOptions="@_chartOptions" ChartType="@_trendChartType" ChartSeries="@_trendSeries" ChartLabels="@_trendLabels" Width="100%" Height="270px" />
-                        <div class="data-pill-strip">
-                            @foreach (var item in _trendItems)
-                            {
-                                <span class="data-pill">
-                                    <strong>@item.Label</strong>
-                                    <span>@item.Qty.ToString("N0")</span>
-                                    <span style="opacity: 0.65;">(@item.SharePercent.ToString("0.0")%)</span>
-                                </span>
-                            }
-                        </div>
+                        <DailyTrend Days="@_trendDays" View="@_trendView" LineMode="@(_trendChartType == ChartType.Line)" />
                     }
+                    else if (_trendItems.Count > 0)
+ {
+ <ValueBars Points="@HourPoints" LineMode="@(_trendChartType == ChartType.Line)" ShowPercents="true"
+ TotalLabel="Total produced" AvgLabel="Average per active hour" PeakLabel="Peak hour" SlowLabel="Slowest hour"
+ ShareSuffix="of the day" LegendLabel="Produced quantity" PeakLegendLabel="Peak hour" AvgLegendLabel="Average per active hour" />
+ }
                     else
                     {
                         <div class="pa-10 text-center text-muted">No ET production found for these filters.</div>
@@ -450,7 +601,7 @@
                         <div class="d-flex justify-center my-1">
                             @if (_breakdownChartType == ChartType.Bar)
                             {
-                                <MudChart T="double" ChartOptions="@HT_Web.Components.Shared.ChartTheme.ValueBars" ChartType="ChartType.Bar" ChartSeries="@_breakdownBarSeries" ChartLabels="@_breakdownShortLabels" Width="100%" Height="230px" />
+                                <ValueBars Points="@BarPts" Colors="@HT_Web.Components.Shared.ChartTheme.Palette" ShowStats="false" ShowLegend="false" ShowAverage="false" ShowPercents="true" />
                             }
                             else
                             {
@@ -489,7 +640,7 @@
                                 @(_compareMode == "SHIFT" ? "Shift Comparison" : "Line Comparison")
                             </MudText>
                             <MudText Typo="Typo.caption" Color="Color.Secondary">
-                                @(_compareMode == "SHIFT" ? "Side-by-side output using your site's custom shift hours" : "Side-by-side output across lines for current filters")
+                                @(_compareMode == "SHIFT" ? "Output per shift, using your plant's shift hours." : "Output per line, using the current filters.")
                             </MudText>
                         </div>
                         <div class="chart-toggle-group">
@@ -501,27 +652,13 @@
                     </div>
 
                     @if (_compareItems.Count > 0)
-                    {
-                        <MudGrid Spacing="2" Class="mb-3">
-                            @for (int i = 0; i < _compareItems.Count; i++)
-                            {
-                                var item = _compareItems[i];
-                                <MudItem xs="6" sm="4">
-                                    <div class="compare-tile">
-                                        <div class="d-flex justify-space-between align-center">
-                                            <MudText Typo="Typo.caption" Class="font-weight-bold" Style="@($"color: {GetPaletteColor(i)};")">@item.Label</MudText>
-                                            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined">@($"{item.SharePercent:0.0}%")</MudChip>
-                                        </div>
-                                        <MudText Typo="Typo.h5" Class="font-weight-bold mt-1">@item.Qty.ToString("N0")</MudText>
-                                        <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block">@item.Subtitle</MudText>
-                                        <MudProgressLinear Value="@item.SharePercent" Color="Color.Primary" Rounded="true" Size="Size.Small" Class="mt-2" />
-                                    </div>
-                                </MudItem>
-                            }
-                        </MudGrid>
-
-                        <MudChart T="double" ChartOptions="@HT_Web.Components.Shared.ChartTheme.ValueBars" ChartType="ChartType.Bar" ChartSeries="@_compareBarSeries" ChartLabels="@_compareLabels" Width="100%" Height="210px" />
-                    }
+ {
+ <ValueBars Points="@ComparePoints" Colors="@Palette" ShowStats="false" ShowLegend="false" ShowAverage="false" ShowPercents="true" ShareSuffix="of the period">
+ <LeaderContent>
+ Leader: <span style="color: @GetPaletteColor(LeaderIndex); font-weight: 600;">@(_compareItems[LeaderIndex].Label)</span> with <b>@(_compareItems[LeaderIndex].Qty.ToString("N0"))</b> pieces (<b>@(_compareItems[LeaderIndex].SharePercent.ToString("0.0"))%</b> of the period). The grey figure under each name is its share.
+ </LeaderContent>
+ </ValueBars>
+ }
                     else
                     {
                         <div class="pa-8 text-center text-muted">No comparison data available.</div>
@@ -647,6 +784,8 @@
     private int _s1Start = 6, _s1End = 14;
     private int _s2Start = 14, _s2End = 22;
     private int _s3Start = 22, _s3End = 6;
+ private string _s1Name = "", _s2Name = "", _s3Name = "";
+ private int _graceMin = 30, _lowPct = 25;
 
     private string _selectedCustomer = "ALL";
     private string _selectedProject = "ALL";
@@ -665,13 +804,33 @@
     private int _totalQty = 0;
     private double _avgQtyPerActiveHour = 0;
     private int _activeMachinesCount = 0;
+ private int? _reworked;
+ private int _reworkBase;
+ private string _reworkKey = "";
+ private int _reworkVer;
+ private int? _failedTests;
+ private int _testsTotal;
     private int _peakHourQty = 0;
     private string _peakHourLabel = "-";
 
     // Trend chart (By Hour / By Day)
     private string _trendMode = "HOUR";
     private ChartType _trendChartType = ChartType.Bar;
+    private string _trendView = "CAL";
+    private bool _trendViewChosen;
+    private List<DailyTrend.DayPoint> _trendDays = new();
+    private const string TrendViewKey = "ht.prodTrendView";
+
+    private string TrendSubtitle => _trendMode != "DAY" || _trendDays.Count == 0
+        ? "Value on each bar. The grey figure under each hour is its share of the day."
+        : _trendView switch
+        {
+            "CAL" => "Each square is one day. Darker means more produced. Amber means a low day.",
+            "BARS" => "Hover a bar for the exact value. Amber bars are low days.",
+            _ => "Weekly summary below. Hover a bar for the exact value."
+        };
     private List<ProductionBucketItem> _trendItems = new();
+ private List<ValueBars.BarPoint> HourPoints => _trendItems.Select(t => new ValueBars.BarPoint(t.Label, t.Qty)).ToList();
     private List<ChartSeries<double>> _trendSeries = new();
     private string[] _trendLabels = Array.Empty<string>();
 
@@ -683,10 +842,13 @@
     private string[] _breakdownChartLabels = Array.Empty<string>();
     private string[] _breakdownShortLabels = Array.Empty<string>();
     private List<ChartSeries<double>> _breakdownBarSeries = new();
+ private List<ValueBars.BarPoint> BarPts => _breakdownShortLabels.Take(_breakdownValues.Length).Select((l, i) => new ValueBars.BarPoint(l, _breakdownValues[i])).ToList();
 
     // Comparison (Shifts / Lines)
     private string _compareMode = "SHIFT";
     private List<ProductionBucketItem> _compareItems = new();
+ private List<ValueBars.BarPoint> ComparePoints => _compareItems.Select(c => new ValueBars.BarPoint(c.Label, c.Qty, c.Subtitle)).ToList();
+ private int LeaderIndex { get { var k = 0; for (var i = 1; i < _compareItems.Count; i++) { if (_compareItems[i].Qty > _compareItems[k].Qty) k = i; } return k; } }
     private string[] _compareLabels = Array.Empty<string>();
     private List<ChartSeries<double>> _compareBarSeries = new();
 
@@ -804,9 +966,19 @@
     private async Task ApplyDatePresetAsync(string preset, int daysBack)
     {
         _activePreset = preset;
-        _endDate = DateTime.Today;
-        _startDate = DateTime.Today.AddDays(-daysBack);
-        _trendMode = daysBack > 0 ? "DAY" : "HOUR";
+        var today = DateTime.Today;
+        var diff = (7 + (today.DayOfWeek - DayOfWeek.Monday)) % 7;
+        var thisWeekStart = today.AddDays(-diff);
+        switch (preset)
+        {
+            case "YEST": _startDate = today.AddDays(-1); _endDate = today.AddDays(-1); break;
+            case "THIS_WEEK": _startDate = thisWeekStart; _endDate = today; break;
+            case "LAST_WEEK": _startDate = thisWeekStart.AddDays(-7); _endDate = thisWeekStart.AddDays(-1); break;
+            case "LAST_30": _startDate = today.AddDays(-29); _endDate = today; break;
+            case "THIS_MONTH": _startDate = new DateTime(today.Year, today.Month, 1); _endDate = today; break;
+            default: _startDate = today; _endDate = today; break;
+        }
+        _trendMode = _startDate.Value.Date == _endDate.Value.Date ? "HOUR" : "DAY";
         if (!string.IsNullOrWhiteSpace(_selectedSite))
         {
             await LoadProductionAsync();
@@ -833,6 +1005,7 @@
             var end = _endDate ?? DateTime.Today;
 
             _rawRows = await TraceabilityRepository.GetProductionDataAsync(_selectedSite, start, end);
+ _reworkKey = "";
             ResetHierarchyFilters(recompute: false);
             RecomputeDashboard();
             _hasLoaded = true;
@@ -850,7 +1023,39 @@
         }
     }
 
-    private void OnShiftChanged(string shift) { _selectedShift = shift; RecomputeDashboard(); SaveProductionState(); }
+    // Rework follows the page filters through the machines of the selection (one machine runs one family).
+ private async Task RefreshReworkAsync()
+ {
+ var hosts = _filteredRows.Select(r => r.Hostname).Where(h => !string.IsNullOrWhiteSpace(h))
+ .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(h => h, StringComparer.OrdinalIgnoreCase).ToList();
+ var start = (_startDate ?? DateTime.Today).Date;
+ var end = (_endDate ?? DateTime.Today).Date;
+ var key = _selectedSite + "|" + start.ToString("yyyyMMdd") + "|" + end.ToString("yyyyMMdd") + "|" + string.Join(",", hosts);
+ if (key == _reworkKey) return;
+ _reworkKey = key;
+ var ver = ++_reworkVer;
+ _reworked = null;
+ _reworkBase = 0;
+ _failedTests = null;
+ _testsTotal = 0;
+ try
+ {
+ var rw = await TraceabilityRepository.GetReworkSummaryAsync(_selectedSite, start, end, hosts);
+ if (ver != _reworkVer) return;
+ _reworked = rw.Reworked;
+ _reworkBase = rw.Harnesses;
+ try
+ {
+ var ts = await TraceabilityRepository.GetTestSummaryAsync(_selectedSite, start, end, hosts);
+ if (ver == _reworkVer) { _failedTests = ts.Failed; _testsTotal = ts.Total; }
+ }
+ catch { }
+ }
+ catch { }
+ await InvokeAsync(StateHasChanged);
+ }
+
+ private void OnShiftChanged(string shift) { _selectedShift = shift; RecomputeDashboard(); SaveProductionState(); }
     private void OnCustomerChanged(string val) { _selectedCustomer = val; _selectedProject = "ALL"; _selectedFamily = "ALL"; _selectedLine = "ALL"; RecomputeDashboard(); SaveProductionState(); }
     private void OnProjectChanged(string val) { _selectedProject = val; _selectedFamily = "ALL"; _selectedLine = "ALL"; RecomputeDashboard(); SaveProductionState(); }
     private void OnFamilyChanged(string val) { _selectedFamily = val; _selectedLine = "ALL"; RecomputeDashboard(); SaveProductionState(); }
@@ -929,7 +1134,47 @@
         RecomputeTrendChart();
         RecomputeBreakdownChart();
         RecomputeComparison();
-        RecomputeReferencePareto();
+ RecomputeReferencePareto();
+ _ = RefreshReworkAsync();
+ }
+
+    private void BuildTrendDays()
+    {
+        _trendDays = new();
+        if (_trendMode != "DAY" || !_filteredRows.Any()) return;
+        var byDay = _filteredRows.GroupBy(r => r.Date.Date).ToDictionary(g => g.Key, g => g.Sum(x => x.TotalQty));
+        var first = byDay.Keys.Min();
+        var last = byDay.Keys.Max();
+        if (_startDate.HasValue && _startDate.Value.Date < first) first = _startDate.Value.Date;
+        if (_endDate.HasValue && _endDate.Value.Date > last) last = _endDate.Value.Date > DateTime.Today ? (DateTime.Today > last ? DateTime.Today : last) : _endDate.Value.Date;
+        if ((last - first).TotalDays > 400) first = last.AddDays(-400);
+        for (var d = first; d <= last; d = d.AddDays(1))
+        {
+            _trendDays.Add(new DailyTrend.DayPoint(d, byDay.TryGetValue(d, out var q) ? q : 0));
+        }
+        // No saved choice yet: a long range opens as a calendar, a short one as bars.
+        if (!_trendViewChosen) _trendView = _trendDays.Count > 14 ? "CAL" : "BARS";
+    }
+
+    private async Task SetTrendViewAsync(string view)
+    {
+        _trendView = view;
+        _trendViewChosen = true;
+        try { await JS.InvokeVoidAsync("localStorage.setItem", TrendViewKey, view); } catch { }
+    }
+
+    private async Task LoadTrendViewAsync()
+    {
+        try
+        {
+            var saved = await JS.InvokeAsync<string?>("localStorage.getItem", TrendViewKey);
+            if (saved == "CAL" || saved == "BARS" || saved == "WEEK")
+            {
+                _trendView = saved;
+                _trendViewChosen = true;
+            }
+        }
+        catch { }
     }
 
     private void RecomputeTrendChart()
@@ -970,6 +1215,7 @@
         }
 
         _trendLabels = _trendItems.Select(x => x.Label).ToArray();
+        BuildTrendDays();
         _trendSeries = _trendItems.Count > 0
             ? new List<ChartSeries<double>> { new() { Name = "Produced Qty", Data = _trendItems.Select(x => (double)x.Qty).ToArray() } }
             : new();
@@ -1030,9 +1276,9 @@
             var grandTotal = hierarchyRows.Sum(r => r.TotalQty);
             var shifts = new[]
             {
-                ("Shift 1", "S1", $"{_s1Start:00}h – {_s1End:00}h"),
-                ("Shift 2", "S2", $"{_s2Start:00}h – {_s2End:00}h"),
-                ("Shift 3", "S3", $"{_s3Start:00}h – {_s3End:00}h")
+                (ShiftInfo.NameOf(_s1Name, _s1Start), "S1", $"{_s1Start:00}h – {_s1End:00}h"),
+                (ShiftInfo.NameOf(_s2Name, _s2Start), "S2", $"{_s2Start:00}h – {_s2End:00}h"),
+                (ShiftInfo.NameOf(_s3Name, _s3Start), "S3", $"{_s3Start:00}h – {_s3End:00}h")
             };
 
             _compareItems = shifts.Select(s =>
@@ -1120,7 +1366,7 @@
             sb.AppendLine($"\"{r.Ref}\",\"{r.Customer}\",\"{r.Project}\",\"{r.Family}\",{r.TotalQty},{r.SharePercent}");
         }
 
-        var fileName = $"Production_{_selectedSite}_{(_startDate ?? DateTime.Today):yyyyMMdd}_{(_endDate ?? DateTime.Today):yyyyMMdd}.csv";
+        var fileName = $"Production_{PlantNames.FileName(_selectedSite)}_{(_startDate ?? DateTime.Today):yyyyMMdd}_{(_endDate ?? DateTime.Today):yyyyMMdd}.csv";
         await JS.InvokeVoidAsync("htDownloadCsv", fileName, sb.ToString());
         Snackbar.Add($"Exported {fileName}", Severity.Success);
     }
@@ -1131,6 +1377,7 @@
         {
             var key = !string.IsNullOrWhiteSpace(_selectedSite) ? _selectedSite : "default";
             await LoadShiftSettingsAsync(key);
+            await LoadTrendViewAsync();
             if (_hasLoaded)
             {
                 RecomputeDashboard();
@@ -1169,6 +1416,8 @@
                     _s1Start = cfg.S1Start; _s1End = cfg.S1End;
                     _s2Start = cfg.S2Start; _s2End = cfg.S2End;
                     _s3Start = cfg.S3Start; _s3End = cfg.S3End;
+ _s1Name = cfg.S1Name ?? ""; _s2Name = cfg.S2Name ?? ""; _s3Name = cfg.S3Name ?? "";
+ _graceMin = Math.Clamp(cfg.GraceMinutes, 0, 60); _lowPct = Math.Clamp(cfg.LowPercent, 1, 90);
                 }
             }
         }
@@ -1183,7 +1432,9 @@
             {
                 S1Start = _s1Start, S1End = _s1End,
                 S2Start = _s2Start, S2End = _s2End,
-                S3Start = _s3Start, S3End = _s3End
+                S3Start = _s3Start, S3End = _s3End,
+ S1Name = _s1Name, S2Name = _s2Name, S3Name = _s3Name,
+ GraceMinutes = _graceMin, LowPercent = _lowPct
             };
             var json = JsonSerializer.Serialize(cfg);
             await JS.InvokeVoidAsync("localStorage.setItem", "ht_shifts_default", json);
