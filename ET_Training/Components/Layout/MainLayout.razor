@@ -37,6 +37,7 @@
             }
             <MudNavLink Href="/employees" Icon="@Icons.Material.Filled.People">Employees</MudNavLink>
             <MudNavLink Href="/assign-courses" Icon="@Icons.Material.Filled.AssignmentInd">Assign courses</MudNavLink>
+            <MudNavLink Href="/enrollment-export" Icon="@Icons.Material.Filled.CloudDownload">Enrollment export</MudNavLink>
             @if (Access.IsSuper)
             {
                 <MudNavLink Href="/administration" Icon="@Icons.Material.Filled.AdminPanelSettings">Administration</MudNavLink>
@@ -76,7 +77,7 @@
     }
 
     private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
-        => InvokeAsync(StateHasChanged);
+    => InvokeAsync(StateHasChanged);
 
     public void Dispose() => Nav.LocationChanged -= OnLocationChanged;
 
