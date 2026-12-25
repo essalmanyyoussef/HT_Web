@@ -3,7 +3,9 @@ namespace HT_Web.Models.Authentication;
 public class UserContext
 {
     public string DisplayName { get; set; } = string.Empty;
-    public string Email { get; set; } = string.Empty;
+public string Email { get; set; } = string.Empty; 
+public string JobTitle { get; set; } = string.Empty; 
+public string Department { get; set; } = string.Empty; 
     public List<string> AccessibleSites { get; set; } = new();
     public string SelectedSite { get; set; } = string.Empty;
 

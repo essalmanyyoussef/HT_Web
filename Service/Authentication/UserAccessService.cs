@@ -1,4 +1,6 @@
-using System.DirectoryServices.AccountManagement;
+using System.DirectoryServices.AccountManagement; 
+using System.DirectoryServices; 
+using Microsoft.AspNetCore.Components.Authorization; 
 using System.Runtime.Versioning;
 using System.Security.Principal;
 using HT_Web.Models.Authentication;
@@ -16,25 +18,39 @@ public class UserAccessService : IUserAccessService
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IWebHostEnvironment _env;
     private readonly IConfiguration _config;
-    private readonly ILogger<UserAccessService> _logger;
+private readonly ILogger<UserAccessService> _logger; 
+private readonly IServiceProvider _services; 
 
     public UserAccessService(
         AuthenticationApiService authApi,
         IHttpContextAccessor httpContextAccessor,
         IWebHostEnvironment env,
         IConfiguration config,
-        ILogger<UserAccessService> logger)
+ILogger<UserAccessService> logger, 
+IServiceProvider services) 
     {
         _authApi = authApi;
         _httpContextAccessor = httpContextAccessor;
         _env = env;
         _config = config;
-        _logger = logger;
+_logger = logger; 
+_services = services; 
     }
 
     public async Task<UserContext?> GetCurrentUserAsync()
     {
-        var (candidates, displayName, email) = ResolveCurrentUser();
+var identityName = await ResolveIdentityNameAsync(); 
+var (candidates, displayName, email) = ResolveCurrentUser(identityName); 
+
+string jobTitle = string.Empty; 
+string department = string.Empty; 
+if (OperatingSystem.IsWindows()) 
+{ 
+var (extraDomain, extraSam) = SplitDomainAndUser(identityName); 
+extraDomain ??= Environment.UserDomainName; 
+extraSam ??= Environment.UserName; 
+(jobTitle, department) = ResolveAdExtras(extraDomain, extraSam); 
+} 
 
         AuthenticationResponse authResponse = new();
         string matchedName = displayName;
@@ -52,22 +68,18 @@ public class UserAccessService : IUserAccessService
         return new UserContext
         {
             DisplayName = matchedName,
-            Email = email,
+Email = email, 
+JobTitle = jobTitle, 
+Department = department, 
             AccessibleSites = authResponse.AccessibleSites,
             SelectedSite = authResponse.AccessibleSites.FirstOrDefault() ?? string.Empty,
             IsAdmin = authResponse.HasAccess
         };
     }
 
-    private (List<string> Candidates, string DisplayName, string Email) ResolveCurrentUser()
+private (List<string> Candidates, string DisplayName, string Email) ResolveCurrentUser(string? identityName) 
     {
-        var fullIdentity = _httpContextAccessor.HttpContext?.User?.Identity?.Name;
-        if (string.IsNullOrWhiteSpace(fullIdentity) && OperatingSystem.IsWindows())
-        {
-            fullIdentity = GetWindowsIdentityName();
-        }
-
-        var (domain, samName) = SplitDomainAndUser(fullIdentity);
+var (domain, samName) = SplitDomainAndUser(identityName); 
         domain ??= Environment.UserDomainName;
         samName ??= Environment.UserName;
 
@@ -93,18 +105,41 @@ public class UserAccessService : IUserAccessService
             }
         }
 
-        return (fallbackCandidates, fallbackDisplay, $"{samName}@sews-e.com");
+ return (fallbackCandidates, fallbackDisplay, string.Empty);
     }
 
     [SupportedOSPlatform("windows")]
-    private static string? GetWindowsIdentityName() => WindowsIdentity.GetCurrent()?.Name;
+private static string? GetWindowsIdentityName() => WindowsIdentity.GetCurrent()?.Name; 
+
+// Order matters: the signed-in user first (works when the app is hosted behind Windows 
+// authentication), then the HTTP identity, then the Windows account the app runs as. 
+private async Task<string?> ResolveIdentityNameAsync() 
+{ 
+try 
+{ 
+var provider = _services.GetService(typeof(AuthenticationStateProvider)) as AuthenticationStateProvider; 
+if (provider != null) 
+{ 
+var state = await provider.GetAuthenticationStateAsync(); 
+var name = state.User.Identity?.Name; 
+if (!string.IsNullOrWhiteSpace(name)) return name; 
+} 
+} 
+catch { } 
+
+var httpName = _httpContextAccessor.HttpContext?.User?.Identity?.Name; 
+if (!string.IsNullOrWhiteSpace(httpName)) return httpName; 
+
+if (OperatingSystem.IsWindows()) return GetWindowsIdentityName(); 
+return null; 
+} 
 
     [SupportedOSPlatform("windows")]
     private (List<string> Candidates, string DisplayName, string Email) ResolveFromActiveDirectory(string domain, string samName)
     {
         var candidates = new List<string>();
         string displayName = samName;
-        string email = $"{samName}@sews-e.com";
+ string email = string.Empty;
         string? adError = null;
 
         try
@@ -159,10 +194,7 @@ public class UserAccessService : IUserAccessService
                     candidates.Add(fullName);
                 }
 
-                if (!string.IsNullOrWhiteSpace(principal.EmailAddress))
-                {
-                    email = principal.EmailAddress.Trim();
-                }
+ email = ReadAdEmail(principal);
             }
         }
         catch (Exception ex)
@@ -183,7 +215,66 @@ public class UserAccessService : IUserAccessService
         return (candidates, displayName, email);
     }
 
-    private static (string? Domain, string? User) SplitDomainAndUser(string? accountName)
+[SupportedOSPlatform("windows")] 
+private static string ReadAdEmail(UserPrincipal principal) 
+{ 
+try 
+{ 
+if (principal.GetUnderlyingObject() is DirectoryEntry entry) 
+{ 
+entry.RefreshCache(new[] { "proxyAddresses", "mail", "userPrincipalName" }); 
+
+var primary = string.Empty; 
+foreach (var value in entry.Properties["proxyAddresses"]) 
+{ 
+var text = value as string; 
+if (text != null && text.StartsWith("SMTP:", StringComparison.Ordinal)) 
+{ 
+primary = text.Substring(5).Trim(); 
+} 
+} 
+if (!string.IsNullOrWhiteSpace(primary)) return primary; 
+
+var mail = (entry.Properties["mail"].Value as string)?.Trim(); 
+if (!string.IsNullOrWhiteSpace(mail)) return mail; 
+
+var upn = (entry.Properties["userPrincipalName"].Value as string)?.Trim(); 
+if (!string.IsNullOrWhiteSpace(upn)) return upn; 
+} 
+} 
+catch { } 
+
+if (!string.IsNullOrWhiteSpace(principal.EmailAddress)) return principal.EmailAddress.Trim(); 
+if (!string.IsNullOrWhiteSpace(principal.UserPrincipalName)) return principal.UserPrincipalName.Trim(); 
+return string.Empty; 
+} 
+
+[SupportedOSPlatform("windows")] 
+private (string JobTitle, string Department) ResolveAdExtras(string? domain, string? samName) 
+{ 
+var jobTitle = string.Empty; 
+var department = string.Empty; 
+try 
+{ 
+using var domainContext = !string.IsNullOrWhiteSpace(domain) 
+? new PrincipalContext(ContextType.Domain, domain) 
+: new PrincipalContext(ContextType.Domain); 
+using var principal = UserPrincipal.FindByIdentity(domainContext, IdentityType.SamAccountName, samName); 
+if (principal != null && principal.GetUnderlyingObject() is DirectoryEntry entry) 
+{ 
+entry.RefreshCache(new[] { "title", "department" }); 
+jobTitle = (entry.Properties["title"].Value as string)?.Trim() ?? string.Empty; 
+department = (entry.Properties["department"].Value as string)?.Trim() ?? string.Empty; 
+} 
+} 
+catch (Exception ex) 
+{ 
+_logger.LogWarning(ex, "AD job title lookup failed for {SamName} in {Domain}", domain, samName); 
+} 
+return (jobTitle, department); 
+} 
+
+ private static (string? Domain, string? User) SplitDomainAndUser(string? accountName)
     {
         if (string.IsNullOrWhiteSpace(accountName))
             return (null, null);

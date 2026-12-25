@@ -8,7 +8,8 @@
 
 @inject ApplicationState AppState
 @inject IUserAccessService UserAccessService
-@inject IJSRuntime JS
+@inject IJSRuntime JS 
+@inject NavigationManager Nav 
 
 <MudThemeProvider Theme="@SEWSTheme.Theme" @bind-IsDarkMode="_isDarkMode" />
 <MudPopoverProvider />
@@ -37,68 +38,129 @@
 </MudOverlay>
 
 <MudLayout>
-    <MudAppBar Elevation="1" Dense="false" Class="px-4">
-        <MudIconButton Icon="@Icons.Material.Rounded.Menu"
-                       Color="Color.Inherit"
-                       Edge="Edge.Start"
-                       OnClick="ToggleDrawer"
-                       Class="mr-2" />
+<MudAppBar Elevation="0" Dense="false" Class="@BarClass"> 
+<MudIconButton Icon="@Icons.Material.Rounded.Menu" 
+Color="Color.Inherit" 
+Edge="Edge.Start" 
+OnClick="ToggleDrawer" 
+Class="tb-ham" /> 
 
-        <div class="d-flex align-center justify-center mr-3" style="background: #FFFFFF; padding: 4px; border-radius: 10px; width: 40px; height: 40px; box-shadow: 0 2px 8px rgba(0,0,0,0.2);"><img src="images/sews-e-logo.png" alt="SEWS-E" style="max-width: 100%; max-height: 100%; object-fit: contain;" /></div>
-        <div>
-            <MudText Typo="Typo.h6" Class="font-weight-bold" Style="line-height: 1.1;">
-                SEWS-E Harness Traceability System
-            </MudText>
-            <MudText Typo="Typo.caption" Style="opacity: 0.75;">
-                Developed by Central Electrical Test Team
-            </MudText>
-        </div>
+<div class="tb-logo"><img src="images/sews-e-logo.png" alt="SEWS-E" /></div> 
 
-        <MudSpacer />
+<div class="tb-tw"> 
+<div class="tb-t1">SEWS-E Harness Traceability System</div> 
+<div class="tb-t2">Developed by Central Electrical Test Team</div> 
+</div> 
 
-        @if (AppState.CurrentUser != null && !string.IsNullOrWhiteSpace(AppState.CurrentUser.SelectedSite))
-        {
-            <MudChip T="string"
-                     Color="Color.Secondary"
-                     Variant="Variant.Filled"
-                     Size="Size.Small"
-                     Icon="@Icons.Material.Rounded.LocationOn"
-                     Class="mr-3 font-weight-bold">
-                <PlantName Value="@AppState.CurrentUser.SelectedSite" />
-            </MudChip>
-        }
+<MudSpacer /> 
 
-        <MudIconButton Icon="@(_isDarkMode ? Icons.Material.Rounded.LightMode : Icons.Material.Rounded.DarkMode)"
-                       Color="Color.Inherit"
-                       OnClick="ToggleTheme"
-                       Title="Toggle light/dark theme"
-                       Class="mr-2" />
+@if (AppState.CurrentUser != null && !string.IsNullOrWhiteSpace(AppState.CurrentUser.SelectedSite)) 
+{ 
+<div class="tb-grp"> 
+<div class="tb-pill"> 
+<MudIcon Icon="@Icons.Material.Rounded.LocationOn" /> 
+<PlantName Value="@AppState.CurrentUser.SelectedSite" /> 
+</div> 
+</div> 
+} 
 
-        @if (AppState.CurrentUser != null)
-        {
-            <MudMenu AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight">
-                <ActivatorContent>
-                    <MudAvatar Color="Color.Secondary" Size="Size.Medium" Style="cursor: pointer;">
-                        @(AppState.CurrentUser.DisplayName?.FirstOrDefault().ToString().ToUpper() ?? "U")
-                    </MudAvatar>
-                </ActivatorContent>
-                <ChildContent>
-                    <div class="px-4 py-3" style="min-width: 220px;">
-                        <MudText Typo="Typo.subtitle2" Class="font-weight-bold">
-                            @AppState.CurrentUser.DisplayName
-                        </MudText>
-                        <MudText Typo="Typo.caption" Color="Color.Secondary">
-                            Plant: <PlantName Value="@(AppState.CurrentUser.SelectedSite ?? "None")" />
-                        </MudText>
-                    </div>
-                    <MudDivider />
-                    <MudMenuItem Icon="@Icons.Material.Rounded.ManageAccounts" Href="/admin">
-                        Administration
-                    </MudMenuItem>
-                </ChildContent>
-            </MudMenu>
-        }
-    </MudAppBar>
+<div class="tb-grp"> 
+<MudIconButton Icon="@(_isDarkMode ? Icons.Material.Rounded.LightMode : Icons.Material.Rounded.DarkMode)" 
+Color="Color.Inherit" 
+OnClick="ToggleTheme" 
+Title="Toggle light/dark theme" 
+Class="tb-tgl" /> 
+</div> 
+
+@if (AppState.CurrentUser != null) 
+{ 
+<div class="tb-grp"> 
+<MudMenu @bind-Open="_menuOpen" 
+AnchorOrigin="Origin.BottomRight" 
+TransformOrigin="Origin.TopRight" 
+PopoverFixed="true"> 
+<ActivatorContent> 
+<div class="tb-user" @onclick="context.ToggleAsync"> 
+<div class="tb-av">@AvatarLetter</div> 
+<div class="tb-uinfo"> 
+<div class="tb-un">@AppState.CurrentUser.DisplayName</div> 
+@if (!string.IsNullOrEmpty(UserSubtitle)) 
+{ 
+<div class="tb-uc">@UserSubtitle</div> 
+} 
+</div> 
+<MudIcon Icon="@Icons.Material.Rounded.ExpandMore" Class="@ChevClass" /> 
+</div> 
+</ActivatorContent> 
+<ChildContent> 
+<div class="tb-menu-hd"> 
+<div class="tb-menu-nm">@AppState.CurrentUser.DisplayName</div> 
+@if (!string.IsNullOrWhiteSpace(AppState.CurrentUser.JobTitle)) 
+{ 
+<div class="tb-menu-sub">@AppState.CurrentUser.JobTitle</div> 
+} 
+@if (!string.IsNullOrWhiteSpace(AppState.CurrentUser.Email)) 
+{ 
+<div class="tb-menu-sub">@AppState.CurrentUser.Email</div> 
+} 
+</div> 
+<MudDivider /> 
+<div class="tb-menu-pl"> 
+<MudIcon Icon="@Icons.Material.Rounded.LocationOn" Class="tb-menu-pi" /> 
+<span>Plant: <PlantName Value="@(AppState.CurrentUser.SelectedSite ?? "None")" /></span> 
+</div> 
+<MudDivider /> 
+<div class="tb-menu-sec">Appearance</div> 
+<MudMenuItem OnClick="@(() => SetTheme(false))"> 
+<div class="tb-mi"> 
+<MudIcon Icon="@Icons.Material.Rounded.LightMode" Class="tb-mi-i" /> 
+<span>Light</span> 
+@if (!_isDarkMode) 
+{ 
+<MudIcon Icon="@Icons.Material.Rounded.CheckCircle" Class="tb-mi-t" /> 
+} 
+</div> 
+</MudMenuItem> 
+<MudMenuItem OnClick="@(() => SetTheme(true))"> 
+<div class="tb-mi"> 
+<MudIcon Icon="@Icons.Material.Rounded.DarkMode" Class="tb-mi-i" /> 
+<span>Dark</span> 
+@if (_isDarkMode) 
+{ 
+<MudIcon Icon="@Icons.Material.Rounded.CheckCircle" Class="tb-mi-t" /> 
+} 
+</div> 
+</MudMenuItem> 
+<MudDivider /> 
+<MudMenuItem Icon="@Icons.Material.Rounded.ManageAccounts" Href="/admin"> 
+Administration 
+</MudMenuItem> 
+<MudDivider /> 
+<div class="tb-menu-about"> 
+<div class="tb-menu-an">SEWS-E Harness Traceability System</div> 
+<div class="tb-menu-av">@AppVersion</div> 
+</div> 
+<MudDivider /> 
+<MudMenuItem OnClick="SignOut"> 
+<div class="tb-mi tb-mi-out"> 
+<MudIcon Icon="@Icons.Material.Rounded.Logout" Class="tb-mi-i" /> 
+<span>Sign out</span> 
+</div> 
+</MudMenuItem> 
+</ChildContent> 
+</MudMenu>  
+</div> 
+} 
+</MudAppBar> 
+
+@if (_showGreeting) 
+{ 
+<div class="@BandClass"> 
+<MudIcon Icon="@Icons.Material.Rounded.WavingHand" Class="tb-band-i" /> 
+<span class="tb-band-t">Welcome back, @_greetName</span> 
+<span class="tb-band-s">Signed in with your Windows account</span> 
+</div> 
+} 
 
     <MudDrawer @bind-Open="_drawerOpen"
                ClipMode="DrawerClipMode.Always"
@@ -122,7 +184,10 @@
 @code {
     private bool _drawerOpen = true;
     private bool _isCollapsed = false;
-    private bool _isDarkMode = false;
+private bool _isDarkMode = false; 
+private bool _showGreeting = false; 
+private bool _greetHandled = false; 
+private string _greetName = "there"; 
 
     protected override void OnInitialized()
     {
@@ -152,7 +217,12 @@
             var user = await UserAccessService.GetCurrentUserAsync();
             if (user != null)
             {
-                AppState.SetCurrentUser(user);
+AppState.SetCurrentUser(user); 
+if (!_greetHandled) 
+{ 
+_greetHandled = true; 
+_ = ShowGreetingAsync(); 
+} 
             }
             else
             {
@@ -161,7 +231,15 @@
         }
     }
 
-    private void HandleStateChanged() => InvokeAsync(StateHasChanged);
+private void HandleStateChanged() 
+{ 
+InvokeAsync(StateHasChanged); 
+if (!_greetHandled && AppState.CurrentUser != null) 
+{ 
+_greetHandled = true; 
+_ = ShowGreetingAsync(); 
+} 
+} 
     private void ToggleDrawer() => _drawerOpen = !_drawerOpen;
     private async Task ToggleCollapse()
     {
@@ -174,7 +252,118 @@
         try { await JS.InvokeVoidAsync("localStorage.setItem", "ht_dark_mode", _isDarkMode.ToString()); } catch { }
     }
 
-    public void Dispose()
+private string UserSubtitle => AppState.CurrentUser == null 
+? string.Empty 
+: SubtitleOf(AppState.CurrentUser.JobTitle, AppState.CurrentUser.Email); 
+
+private static string SubtitleOf(string jobTitle, string email) 
+{ 
+if (!string.IsNullOrWhiteSpace(jobTitle)) return jobTitle.Trim(); 
+return string.IsNullOrWhiteSpace(email) ? string.Empty : email.Trim(); 
+} 
+
+private bool _menuOpen = false; 
+
+private string ChevClass => _menuOpen ? "tb-chev tb-chev-open" : "tb-chev"; 
+
+private void SetTheme(bool dark) 
+{ 
+if (_isDarkMode == dark) return; 
+_ = ToggleTheme(); 
+} 
+
+private void SignOut() 
+{ 
+_menuOpen = false; 
+AppState.SetCurrentUser(null); 
+Nav.NavigateTo("/signed-out", forceLoad: true); 
+} 
+
+private static string AppVersion 
+{ 
+get 
+{ 
+try 
+{ 
+var asm = typeof(MainLayout).Assembly; 
+var v = asm.GetName().Version; 
+var ver = v == null ? "1.0.0" : v.ToString(); 
+var built = string.Empty; 
+var loc = asm.Location; 
+if (!string.IsNullOrWhiteSpace(loc) && System.IO.File.Exists(loc)) 
+{ 
+built = System.IO.File.GetLastWriteTime(loc) 
+.ToString("dd MMM yyyy", System.Globalization.CultureInfo.InvariantCulture); 
+} 
+return string.IsNullOrEmpty(built) ? ("Version " + ver) : ("Version " + ver + " - built " + built); 
+} 
+catch { return string.Empty; } 
+} 
+} 
+
+ private string BarClass => _isDarkMode ? "tb-bar tb-dark px-4" : "tb-bar px-4"; 
+private string BandClass => _isDarkMode ? "tb-band tb-band-dark" : "tb-band"; 
+
+private string AvatarLetter 
+{ 
+get 
+{ 
+var n = AppState.CurrentUser?.DisplayName; 
+if (string.IsNullOrWhiteSpace(n)) return "U"; 
+var t = n.Trim(); 
+return t.Substring(0, 1).ToUpperInvariant(); 
+} 
+} 
+
+// The greeting shows once per login: a session flag stops it coming back on navigation. 
+private async Task ShowGreetingAsync() 
+{ 
+try 
+{ 
+var seen = await JS.InvokeAsync<string>("sessionStorage.getItem", "ht_greeted"); 
+if (!string.IsNullOrEmpty(seen)) return; 
+await JS.InvokeVoidAsync("sessionStorage.setItem", "ht_greeted", "1"); 
+} 
+catch { } 
+
+_greetName = FirstName(AppState.CurrentUser?.DisplayName); 
+_showGreeting = true; 
+await InvokeAsync(StateHasChanged); 
+try { await Task.Delay(5000); } catch { } 
+_showGreeting = false; 
+try { await InvokeAsync(StateHasChanged); } catch { } 
+} 
+
+// Active Directory returns names like "ES-SALMANY Youssef" or "ES-SALMANY, Youssef". 
+private static string FirstName(string displayName) 
+{ 
+if (string.IsNullOrWhiteSpace(displayName)) return "there"; 
+var s = displayName.Trim(); 
+var comma = s.IndexOf(','); 
+if (comma >= 0) s = s.Substring(comma + 1).Trim(); 
+var parts = s.Split(new[] { ' ', '\t', '.' }, StringSplitOptions.RemoveEmptyEntries); 
+if (parts.Length == 0) return "there"; 
+var pick = parts[0]; 
+if (parts.Length > 1 && parts[0].Length > 1 && parts[0] == parts[0].ToUpperInvariant()) 
+{ 
+pick = parts[1]; 
+} 
+const char apostrophe = (char)39; 
+var sb = new System.Text.StringBuilder(); 
+foreach (var ch in pick) 
+{ 
+if (char.IsLetter(ch) || ch == '-' || ch == apostrophe) sb.Append(ch); 
+} 
+var letters = sb.ToString(); 
+if (letters.Length == 0) return "there"; 
+if (letters == letters.ToUpperInvariant()) 
+{ 
+letters = char.ToUpperInvariant(letters[0]) + letters.Substring(1).ToLowerInvariant(); 
+} 
+return letters; 
+} 
+
+ public void Dispose()
     {
         AppState.OnChange -= HandleStateChanged;
     }

@@ -1,0 +1,21 @@
+@page "/signed-out" 
+@layout HT_Web.Components.Layout.SignedOutLayout 
+@using Microsoft.AspNetCore.Components.Web 
+
+<PageTitle>Signed out</PageTitle> 
+
+<div class="so-card"> 
+<div class="so-eye">SEWS-E HARNESS TRACEABILITY SYSTEM</div> 
+<div class="so-title">You have been signed out</div> 
+<div class="so-sub">The app session is closed. Windows sign-in is handled by your workstation, so this screen is the way back in.</div> 
+<button type="button" class="so-btn" @onclick="SignInAgain">Sign in again</button> 
+</div> 
+
+@code { 
+[Inject] private NavigationManager Nav { get; set; } = default!; 
+
+private void SignInAgain() 
+{ 
+Nav.NavigateTo("/", forceLoad: true); 
+} 
+} 

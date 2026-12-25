@@ -1,0 +1,32 @@
+@if (_hasData) 
+{ 
+@((MarkupString)ReportChartSvg.Build(Series, Labels, Mode, ShowValues, Width, Height)) 
+} 
+else 
+{ 
+<div class="rc-empty">@EmptyText</div> 
+} 
+
+@code { 
+// One series per colour. Bars, lines or stacked columns, all drawn by ReportChartSvg. 
+[Parameter] public IReadOnlyList<ReportChartSvg.Series> Series { get; set; } = Array.Empty<ReportChartSvg.Series>(); 
+[Parameter] public IReadOnlyList<string> Labels { get; set; } = Array.Empty<string>(); 
+[Parameter] public ReportChartSvg.Mode Mode { get; set; } = ReportChartSvg.Mode.Bar; 
+[Parameter] public bool ShowValues { get; set; } = true; 
+[Parameter] public int Width { get; set; } = 900; 
+[Parameter] public int Height { get; set; } = 250; 
+[Parameter] public string EmptyText { get; set; } = "No data in this range."; 
+
+private bool _hasData => Series.Count > 0 && Series.Any(s => s.Values.Any(v => v > 0)); 
+} 
+
+<style> 
+.rc-svg { display: block; width: 100%; height: auto; } 
+.rc-grid { stroke: var(--mud-palette-divider); stroke-width: 1; } 
+.rc-ax { font-size: 10.5px; fill: var(--mud-palette-text-secondary); } 
+.rc-val { font-size: 10.5px; font-weight: 700; fill: var(--mud-palette-text-primary); } 
+.rc-empty { padding: 26px 0; text-align: center; font-size: 13px; color: var(--mud-palette-text-secondary); } 
+.rc-leg { display: flex; flex-wrap: wrap; gap: 16px; margin: 0 0 6px; font-size: 11.5px; color: var(--mud-palette-text-secondary); } 
+.rc-leg-i { display: inline-flex; align-items: center; gap: 6px; } 
+.rc-leg-i i { width: 9px; height: 9px; border-radius: 3px; } 
+</style> 

@@ -50,6 +50,36 @@
         background: linear-gradient(180deg, rgba(10, 37, 64, 0.06) 0%, rgba(10, 37, 64, 0.02) 100%);
         border-bottom: 2px solid var(--mud-palette-primary);
     }
+.rp-kpi { padding: 13px 16px 10px; } 
+.rp-kpi-top { display: flex; align-items: center; justify-content: space-between; } 
+.rp-kpi-lab { font-size: 11.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--mud-palette-text-secondary); font-weight: 600; } 
+.rp-kpi-ico { width: 30px; height: 30px; border-radius: 9px; display: flex; align-items: center; justify-content: center; } 
+.rp-kpi-num { font-size: 26px; font-weight: 600; letter-spacing: -.01em; margin-top: 2px; line-height: 1.15; } 
+.rp-kpi-of { font-size: 14px; font-weight: 500; opacity: .55; } 
+.rp-kpi-chip { font-size: 11.5px; font-weight: 600; color: var(--mud-palette-text-secondary); margin-top: 1px; } 
+.rp-kpi-sub { font-size: 11.5px; color: var(--mud-palette-text-secondary); margin-top: 3px; } 
+.rp-kpi-vis { height: 34px; display: flex; align-items: center; margin-top: 6px; } 
+.rp-kpi-bar { height: 7px; width: 100%; border-radius: 99px; background: var(--mud-palette-background-gray); overflow: hidden; margin: 10px 0 2px; } 
+.rp-kpi-bar i { display: block; height: 7px; border-radius: 99px; background: linear-gradient(90deg, #4F46E5, #06B6D4); } 
+.rp-spark { display: block; width: 100%; height: 34px; margin-top: 6px; } 
+.rp-pl { display: flex; flex-direction: column; gap: 7px; } 
+.rp-pl-row { display: grid; grid-template-columns: 128px 1fr 46px 50px; align-items: center; gap: 10px; font-size: 12.5px; } 
+.rp-pl-n { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } 
+.rp-pl-b { height: 9px; border-radius: 99px; background: var(--mud-palette-background-gray); overflow: hidden; } 
+.rp-pl-b i { display: block; height: 9px; border-radius: 99px; background: linear-gradient(90deg, #4F46E5, #06B6D4); } 
+.rp-pl-q { text-align: right; font-weight: 700; } 
+.rp-pl-p { text-align: right; font-size: 11.5px; color: var(--mud-palette-text-secondary); } 
+.rp-donutwrap { display: flex; flex-direction: column; align-items: center; gap: 8px; } 
+.rp-donutwrap .ht-donut { width: 100%; max-width: 210px; } 
+.rp-donutwrap .ht-total { font-size: 19px; } 
+.rp-donutwrap .ht-cap { font-size: 9px; } 
+.rp-donutwrap .rp-legend { width: 100%; } 
+.rp-legend { flex: 1; display: flex; flex-direction: column; gap: 5px; min-width: 0; } 
+.rp-lg-row { display: grid; grid-template-columns: 10px 1fr 42px 46px; align-items: center; gap: 8px; font-size: 12px; } 
+.rp-lg-row i { width: 9px; height: 9px; border-radius: 3px; } 
+.rp-lg-n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } 
+.rp-lg-v { text-align: right; font-weight: 700; } 
+.rp-lg-p { text-align: right; font-size: 11px; color: var(--mud-palette-text-secondary); } 
 </style>
 
 <MudStack Spacing="4">
@@ -131,84 +161,59 @@
     }
     else
     {
-        <!-- 2. 4 KPI CARDS -->
-        <MudGrid Spacing="3">
-            <MudItem xs="12" sm="6" md="3">
-                <MudPaper Elevation="0" Class="pa-4 bento-card">
-                    <div class="d-flex justify-space-between align-start">
-                        <div>
-                            <MudText Typo="Typo.overline" Color="Color.Secondary">Total Searches</MudText>
-                            <MudText Typo="Typo.h4" Class="font-weight-bold mt-1">@_stats.TotalSearches.ToString("N0")</MudText>
-                        </div>
-                        <div class="kpi-icon-box" style="background: rgba(0, 102, 204, 0.12); color: #0066CC;">
-                            <MudIcon Icon="@Icons.Material.Rounded.ManageSearch" />
-                        </div>
-                    </div>
-                    <MudDivider Class="my-2" />
-                    <MudText Typo="Typo.caption" Color="Color.Secondary">
-                        Daily Avg: <strong>@DailyAverage.ToString("0.0")</strong> searches/day
-                    </MudText>
-                </MudPaper>
-            </MudItem>
+        <MudGrid Spacing="3"> 
+<MudItem xs="12" sm="6" md="3"> 
+<MudPaper Elevation="0" Class="bento-card rp-kpi"> 
+<div class="rp-kpi-top"> 
+<span class="rp-kpi-lab">Total Searches</span> 
+<span class="rp-kpi-ico" style="background: rgba(0,102,204,.12); color:#0066CC;"><MudIcon Icon="@Icons.Material.Rounded.ManageSearch" Size="Size.Small" /></span> 
+</div> 
+<div class="rp-kpi-num">@_stats.TotalSearches.ToString("N0")</div> 
+<div class="rp-kpi-chip">@("Daily average " + DailyAverage.ToString("0.0") + " searches")</div> 
+@((MarkupString)SparkSvg(_dailyTotals, "#4F46E5")) 
+<div class="rp-kpi-sub">@($"{_stats.DailyStats.Count} days in this range")</div> 
+</MudPaper> 
+</MudItem> 
 
-            <MudItem xs="12" sm="6" md="3">
-                <MudPaper Elevation="0" Class="pa-4 bento-card">
-                    <div class="d-flex justify-space-between align-start">
-                        <div>
-                            <MudText Typo="Typo.overline" Color="Color.Secondary">Active Users</MudText>
-                            <MudText Typo="Typo.h4" Class="font-weight-bold mt-1" Color="Color.Success">@_stats.DistinctUsersCount</MudText>
-                        </div>
-                        <div class="kpi-icon-box" style="background: rgba(16, 185, 129, 0.14); color: #10B981;">
-                            <MudIcon Icon="@Icons.Material.Rounded.Groups" />
-                        </div>
-                    </div>
-                    <MudDivider Class="my-2" />
-                    <MudText Typo="Typo.caption" Color="Color.Secondary">
-                        Avg: <strong>@AvgSearchesPerUser.ToString("0.0")</strong> searches/user
-                    </MudText>
-                </MudPaper>
-            </MudItem>
+<MudItem xs="12" sm="6" md="3"> 
+<MudPaper Elevation="0" Class="bento-card rp-kpi"> 
+<div class="rp-kpi-top"> 
+<span class="rp-kpi-lab">Active Users</span> 
+<span class="rp-kpi-ico" style="background: rgba(16,185,129,.14); color:#10B981;"><MudIcon Icon="@Icons.Material.Rounded.Groups" Size="Size.Small" /></span> 
+</div> 
+<div class="rp-kpi-num">@_stats.DistinctUsersCount.ToString("N0")</div> 
+<div class="rp-kpi-chip">@("Avg " + AvgSearchesPerUser.ToString("0.0") + " searches per user")</div> 
+@((MarkupString)SparkSvg(_dailyUsers, "#10B981")) 
+<div class="rp-kpi-sub">People who searched at least once</div> 
+</MudPaper> 
+</MudItem> 
 
-            <MudItem xs="12" sm="6" md="3">
-                <MudPaper Elevation="0" Class="pa-4 bento-card">
-                    <div class="d-flex justify-space-between align-start">
-                        <div>
-                            <MudText Typo="Typo.overline" Color="Color.Secondary">Plants Searched</MudText>
-                            <MudText Typo="Typo.h4" Class="font-weight-bold mt-1" Color="Color.Info">
-                                @_stats.SiteStats.Count <span style="font-size: 1rem; opacity: 0.6;">/ @AvailableSites.Count</span>
-                            </MudText>
-                        </div>
-                        <div class="kpi-icon-box" style="background: rgba(59, 130, 246, 0.14); color: #3B82F6;">
-                            <MudIcon Icon="@Icons.Material.Rounded.Factory" />
-                        </div>
-                    </div>
-                    <MudDivider Class="my-2" />
-                    <MudText Typo="Typo.caption" Color="Color.Secondary">
-                        Top Plant: <strong>@if (_stats.SiteStats.FirstOrDefault() is { } top) { <PlantName Value="@top.Site" /><text> (@(top.SharePercent)%)</text> } else { <text>-</text> }</strong>
-                    </MudText>
-                </MudPaper>
-            </MudItem>
+<MudItem xs="12" sm="6" md="3"> 
+<MudPaper Elevation="0" Class="bento-card rp-kpi"> 
+<div class="rp-kpi-top"> 
+<span class="rp-kpi-lab">Plants Searched</span> 
+<span class="rp-kpi-ico" style="background: rgba(59,130,246,.14); color:#3B82F6;"><MudIcon Icon="@Icons.Material.Rounded.Factory" Size="Size.Small" /></span> 
+</div> 
+<div class="rp-kpi-num">@_stats.SiteStats.Count <span class="rp-kpi-of">/ @AvailableSites.Count</span></div> 
+<div class="rp-kpi-chip">@(_stats.SiteStats.Count == AvailableSites.Count ? "Every plant searched" : $"{AvailableSites.Count - _stats.SiteStats.Count} plant(s) idle")</div> 
+<div class="rp-kpi-vis"><div class="rp-kpi-bar"><i style="width: @(AvailableSites.Count > 0 ? (100.0 * _stats.SiteStats.Count / AvailableSites.Count) : 0)%"></i></div></div> 
+<div class="rp-kpi-sub">@if (_stats.SiteStats.FirstOrDefault() is { } tp) { <text>Top plant </text><PlantName Value="@tp.Site" /><text> (@tp.SharePercent.ToString("0.0")%)</text> } else { <text>No plant activity</text> }</div> 
+</MudPaper> 
+</MudItem> 
 
-            <MudItem xs="12" sm="6" md="3">
-                <MudPaper Elevation="0" Class="pa-4 bento-card">
-                    <div class="d-flex justify-space-between align-start">
-                        <div>
-                            <MudText Typo="Typo.overline" Color="Color.Secondary">Peak Day Volume</MudText>
-                            <MudText Typo="Typo.h4" Class="font-weight-bold mt-1" Color="Color.Warning">
-                                @(PeakDay?.TotalCount.ToString("N0") ?? "0")
-                            </MudText>
-                        </div>
-                        <div class="kpi-icon-box" style="background: rgba(245, 158, 11, 0.14); color: #F59E0B;">
-                            <MudIcon Icon="@Icons.Material.Rounded.TrendingUp" />
-                        </div>
-                    </div>
-                    <MudDivider Class="my-2" />
-                    <MudText Typo="Typo.caption" Color="Color.Secondary">
-                        Date: <strong>@(PeakDay is not null ? PeakDay.Date.ToString("dd MMM yyyy") : "-")</strong>
-                    </MudText>
-                </MudPaper>
-            </MudItem>
-        </MudGrid>
+<MudItem xs="12" sm="6" md="3"> 
+<MudPaper Elevation="0" Class="bento-card rp-kpi"> 
+<div class="rp-kpi-top"> 
+<span class="rp-kpi-lab">Peak Day</span> 
+<span class="rp-kpi-ico" style="background: rgba(245,158,11,.16); color:#B45309;"><MudIcon Icon="@Icons.Material.Rounded.TrendingUp" Size="Size.Small" /></span> 
+</div> 
+<div class="rp-kpi-num">@(PeakDay?.TotalCount.ToString("N0") ?? "0")</div> 
+<div class="rp-kpi-chip">@(PeakDay is not null ? "On " + PeakDay.Date.ToString("dd MMM yyyy") : "No searches yet")</div> 
+@((MarkupString)SparkSvg(_dailyTotals, "#F59E0B")) 
+<div class="rp-kpi-sub">Highest day in this range</div> 
+</MudPaper> 
+</MudItem> 
+</MudGrid> 
 
         <!-- 3. INTERACTIVE DAILY & SITE CHARTS (WITH CHART-TYPE SWITCHER) -->
         <MudGrid Spacing="3">
@@ -221,70 +226,72 @@
                             <MudText Typo="Typo.caption" Color="Color.Secondary">Daily searches and active users across selected period</MudText>
                         </div>
                         <div class="chart-toggle-group">
-                            <MudButton Size="Size.Small" Variant="@(_dailyChartType == ChartType.Bar ? Variant.Filled : Variant.Text)"
-                                       Color="Color.Primary" OnClick="@(() => _dailyChartType = ChartType.Bar)">Bar</MudButton>
-                            <MudButton Size="Size.Small" Variant="@(_dailyChartType == ChartType.Line ? Variant.Filled : Variant.Text)"
-                                       Color="Color.Primary" OnClick="@(() => _dailyChartType = ChartType.Line)">Line</MudButton>
-                            <MudButton Size="Size.Small" Variant="@(_dailyChartType == ChartType.StackedBar ? Variant.Filled : Variant.Text)"
-                                       Color="Color.Primary" OnClick="@(() => _dailyChartType = ChartType.StackedBar)">Stacked</MudButton>
+                            <MudButton Size="Size.Small" Variant="@(_dailyMode == ReportChartSvg.Mode.Bar ? Variant.Filled : Variant.Text)"
+                                       Color="Color.Primary" OnClick="@(() => _dailyMode = ReportChartSvg.Mode.Bar)">Bar</MudButton>
+                            <MudButton Size="Size.Small" Variant="@(_dailyMode == ReportChartSvg.Mode.Line ? Variant.Filled : Variant.Text)"
+                                       Color="Color.Primary" OnClick="@(() => _dailyMode = ReportChartSvg.Mode.Line)">Line</MudButton>
+                            <MudButton Size="Size.Small" Variant="@(_dailyMode == ReportChartSvg.Mode.Stacked ? Variant.Filled : Variant.Text)"
+                                       Color="Color.Primary" OnClick="@(() => _dailyMode = ReportChartSvg.Mode.Stacked)">Stacked</MudButton>
                         </div>
                     </div>
 
-                    @if (_dailySeries.Count > 0 && _dailyLabels.Length > 0)
-                    {
-                        <MudChart T="double" ChartOptions="@DailyOptions"
- ChartType="@_dailyChartType"
- ChartSeries="@_dailySeries"
- ChartLabels="@_dailyLabels"
- Width="100%"
- Height="300px" />
-                    }
-                    else
-                    {
-                        <div class="pa-10 text-center text-muted">No searches recorded in this date range.</div>
-                    }
+                    <div class="rc-leg"> 
+@foreach (var s in DailySeries) 
+{ 
+<span class="rc-leg-i"><i style="background:@s.Color"></i>@s.Name</span> 
+} 
+</div> 
+<ReportChart Series="@DailySeries" Labels="@_dailyLabels" Mode="@_dailyMode" ShowValues="true" 
+EmptyText="No searches recorded in this date range." /> 
                 </MudPaper>
             </MudItem>
 
-            <!-- Searches by Site -->
-            <MudItem xs="12" md="4">
-                <MudPaper Elevation="0" Class="pa-4 bento-card" Style="height: 100%;">
-                    <div class="d-flex flex-wrap justify-space-between align-center gap-2 mb-3">
-                        <div>
-                            <MudText Typo="Typo.subtitle1" Class="font-weight-bold">Searches by Plant</MudText>
-                            <MudText Typo="Typo.caption" Color="Color.Secondary">Distribution by plant</MudText>
-                        </div>
-                        <div class="chart-toggle-group">
-                            <MudButton Size="Size.Small" Variant="@(_siteChartType == ChartType.Pie ? Variant.Filled : Variant.Text)"
-                                       Color="Color.Primary" OnClick="@(() => _siteChartType = ChartType.Pie)">Pie</MudButton>
-                            <MudButton Size="Size.Small" Variant="@(_siteChartType == ChartType.Donut ? Variant.Filled : Variant.Text)"
-                                       Color="Color.Primary" OnClick="@(() => _siteChartType = ChartType.Donut)">Donut</MudButton>
-                            <MudButton Size="Size.Small" Variant="@(_siteChartType == ChartType.Bar ? Variant.Filled : Variant.Text)"
-                                       Color="Color.Primary" OnClick="@(() => _siteChartType = ChartType.Bar)">Bar</MudButton>
-                        </div>
-                    </div>
+            <!-- Searches by Site --> 
+<MudItem xs="12" md="4"> 
+<MudPaper Elevation="0" Class="pa-4 bento-card" Style="height: 100%;"> 
+<div class="d-flex flex-wrap justify-space-between align-center gap-2 mb-3"> 
+<div> 
+<MudText Typo="Typo.subtitle1" Class="font-weight-bold">Searches by Plant</MudText> 
+<MudText Typo="Typo.caption" Color="Color.Secondary">Distribution by plant</MudText> 
+</div> 
+<div class="chart-toggle-group"> 
+<MudButton Size="Size.Small" Variant="@(!_siteDonut ? Variant.Filled : Variant.Text)" Color="Color.Primary" OnClick="@(() => _siteDonut = false)">Bars</MudButton> 
+<MudButton Size="Size.Small" Variant="@(_siteDonut ? Variant.Filled : Variant.Text)" Color="Color.Primary" OnClick="@(() => _siteDonut = true)">Donut</MudButton> 
+</div> 
+</div> 
 
-                    <div class="d-flex justify-center my-2 hide-chart-legend">
-                        @if (_siteValues.Length > 0)
-                        {
-                            @if (_siteChartType == ChartType.Bar)
-                            {
-                                <ValueBars Points="@BarPts" Colors="@HT_Web.Components.Shared.ChartTheme.Palette" ShowStats="false" ShowLegend="false" ShowAverage="false" ShowPercents="true" />
-                            }
-                            else
-                            {
-                                <HT_Web.Components.Shared.DonutChart Labels="@_siteLabels" Values="@_siteValues" Donut="@(_siteChartType == ChartType.Donut)" />
-                            }
-                        }                    </div>
-                    
-                    <div class="d-none">
-                        else
-                        {
-                            <div class="pa-10 text-center text-muted">No site activity yet.</div>
-                        }
-                    </div>
-                </MudPaper>
-            </MudItem>
+@if (_siteRows.Count == 0) 
+{ 
+<div class="pa-10 text-center text-muted">No plant activity yet.</div> 
+} 
+else if (!_siteDonut) 
+{ 
+<div class="rp-pl"> 
+@foreach (var r in _siteRows) 
+{ 
+<div class="rp-pl-row"> 
+<span class="rp-pl-n">@r.Name</span> 
+<span class="rp-pl-b"><i style="width: @(TopSiteCount > 0 ? (100.0 * r.Count / TopSiteCount) : 0)%"></i></span> 
+<span class="rp-pl-q">@r.Count.ToString("N0")</span> 
+<span class="rp-pl-p">@r.Share.ToString("0.0")%</span> 
+</div> 
+} 
+</div> 
+} 
+else 
+{ 
+<div class="rp-donutwrap"> 
+<DonutChart Labels="@_siteDonutLabels.ToArray()" Values="@_siteDonutValues.ToArray()" Donut="true" Bare="true" /> 
+<div class="rp-legend"> 
+@foreach (var r in _siteLegend) 
+{ 
+<div class="rp-lg-row"><i style="background:@r.Color"></i><span class="rp-lg-n">@r.Name</span><span class="rp-lg-v">@r.Count.ToString("N0")</span><span class="rp-lg-p">@r.Share.ToString("0.0")%</span></div> 
+} 
+</div> 
+</div> 
+} 
+</MudPaper> 
+</MudItem> 
         </MudGrid>
 
         <!-- 4. HOURLY ACTIVITY & SITE BREAKDOWN TABLE -->
@@ -297,23 +304,16 @@
                             <MudText Typo="Typo.caption" Color="Color.Secondary">Shift usage pattern (00h – 23h)</MudText>
                         </div>
                         <div class="chart-toggle-group">
-                            <MudButton Size="Size.Small" Variant="@(_hourlyChartType == ChartType.Line ? Variant.Filled : Variant.Text)"
-                                       Color="Color.Primary" OnClick="@(() => _hourlyChartType = ChartType.Line)">Line</MudButton>
-                            <MudButton Size="Size.Small" Variant="@(_hourlyChartType == ChartType.Bar ? Variant.Filled : Variant.Text)"
-                                       Color="Color.Primary" OnClick="@(() => _hourlyChartType = ChartType.Bar)">Bar</MudButton>
+                            <MudButton Size="Size.Small" Variant="@(_hourlyLine ? Variant.Filled : Variant.Text)"
+                                       Color="Color.Primary" OnClick="@(() => _hourlyLine = true)">Line</MudButton>
+                            <MudButton Size="Size.Small" Variant="@(!_hourlyLine ? Variant.Filled : Variant.Text)"
+                                       Color="Color.Primary" OnClick="@(() => _hourlyLine = false)">Bar</MudButton>
                         </div>
                     </div>
 
-                    @if (_stats.TotalSearches > 0)
- {
- <ValueBars Points="@HourlyPoints" LineMode="@(_hourlyChartType == ChartType.Line)" ShowPercents="true"
- TotalLabel="Total searches" AvgLabel="Average per hour" PeakLabel="Peak" SlowLabel="Slowest"
- ShareSuffix="of the day" LegendLabel="Searches" />
- }
-                    else
-                    {
-                        <div class="pa-8 text-center text-muted">No hourly breakdown available.</div>
-                    }
+                    <ReportChart Series="@HourlySeries" Labels="@_hourlyLabels" 
+Mode="@(_hourlyLine ? ReportChartSvg.Mode.Line : ReportChartSvg.Mode.Bar)" ShowValues="false" 
+Width="460" Height="430" EmptyText="No hourly breakdown available." /> 
                 </MudPaper>
             </MudItem>
 
@@ -364,25 +364,29 @@
     private bool _isLoading = false;
     private string? _errorMessage;
 
-    private ChartType _dailyChartType = ChartType.Bar;
-    private ChartType _siteChartType = ChartType.Donut;
-    private ChartType _hourlyChartType = ChartType.Line;
+private ReportChartSvg.Mode _dailyMode = ReportChartSvg.Mode.Bar; 
+private bool _siteDonut = false; 
+private bool _hourlyLine = true; 
+
+private List<ReportChartSvg.Series> _dailyData = new(); 
+private List<ReportChartSvg.Series> _hourlyData = new(); 
+private string[] _dailyLabels = Array.Empty<string>(); 
+private string[] _hourlyLabels = Array.Empty<string>(); 
+private double[] _dailyTotals = Array.Empty<double>(); 
+private double[] _dailyUsers = Array.Empty<double>(); 
+private List<SiteRow> _siteRows = new(); 
+private List<SiteRow> _siteLegend = new(); 
+private List<string> _siteDonutLabels = new(); 
+private List<double> _siteDonutValues = new(); 
+
+private sealed record SiteRow(string Name, int Count, double Share, string Color); 
+
+private List<ReportChartSvg.Series> DailySeries => _dailyData; 
+private List<ReportChartSvg.Series> HourlySeries => _hourlyData; 
+private int TopSiteCount => _siteRows.Count > 0 ? _siteRows.Max(r => r.Count) : 0; 
 
     private TrackingStatisticsResult _stats = new();
-    private List<ChartSeries<double>> _dailySeries = new();
-    private string[] _dailyLabels = Array.Empty<string>();
-    private List<ChartSeries<double>> _hourlySeries = new();
-    private string[] _hourlyLabels = Array.Empty<string>();
-    private double[] _siteValues = Array.Empty<double>();
-    private string[] _siteLabels = Array.Empty<string>();
-    private List<ChartSeries<double>> _siteBarSeries = new();
- private List<ValueBars.BarPoint> BarPts => _siteLabels.Take(_siteValues.Length).Select((l, i) => new ValueBars.BarPoint(l, _siteValues[i])).ToList();
 
-     private readonly ChartOptions _chartOptions = new() { ChartPalette = HT_Web.Components.Shared.ChartTheme.Palette };
- private MudBlazor.Charts.IChartOptions DailyOptions => _dailyChartType == ChartType.Bar ? HT_Web.Components.Shared.ChartTheme.ValueBars : _chartOptions;
- private List<ValueBars.BarPoint> HourlyPoints => Enumerable.Range(0, 24)
- .Select(h => new ValueBars.BarPoint($"{h:00}h", _stats.HourlyStats.FirstOrDefault(x => x.Hour == h)?.TotalCount ?? 0))
- .ToList();
     private List<string> AvailableSites => AppState.CurrentUser?.AccessibleSites ?? new List<string>();
 
     private DailyTrackingStat? PeakDay => _stats.DailyStats
@@ -471,37 +475,59 @@
         }
     }
 
-    private void BindChartsFromStats()
-    {
-            _dailyLabels = _stats.DailyStats.Select(d => d.Date.ToString("dd/MM")).ToArray();
-            _dailySeries = _stats.DailyStats.Count > 0
-                ? new List<ChartSeries<double>>
-                {
-                    new() { Name = "Total Searches", Data = _stats.DailyStats.Select(d => (double)d.TotalCount).ToArray() },
-                    new() { Name = "Active Users", Data = _stats.DailyStats.Select(d => (double)d.DistinctUsersCount).ToArray() }
-                }
-                : new();
+private void BindChartsFromStats() 
+{ 
+_dailyLabels = _stats.DailyStats.Select(d => d.Date.ToString("dd/MM")).ToArray(); 
+_dailyTotals = _stats.DailyStats.Select(d => (double)d.TotalCount).ToArray(); 
+_dailyUsers = _stats.DailyStats.Select(d => (double)d.DistinctUsersCount).ToArray(); 
+_dailyData = _stats.DailyStats.Count > 0 
+? new List<ReportChartSvg.Series> 
+{ 
+new("Total Searches", "#4F46E5", _dailyTotals), 
+new("Active Users", "#06B6D4", _dailyUsers) 
+} 
+: new(); 
 
-            _siteLabels = _stats.SiteStats.Select(s => PlantNames.Display(s.Site)).ToArray();
-            _siteValues = _stats.SiteStats.Select(s => (double)s.TotalCount).ToArray();
-            _siteBarSeries = _siteValues.Length > 0
-                ? new List<ChartSeries<double>> { new() { Name = "Searches", Data = _siteValues } }
-                : new();
+var sites = _stats.SiteStats.OrderByDescending(s => s.TotalCount).ToList(); 
+_siteRows = sites.Select(s => new SiteRow(HT_Web.Components.Shared.PlantNames.Display(s.Site), s.TotalCount, s.SharePercent, "")).ToList(); 
+var topSites = sites.Take(6).ToList(); 
+_siteLegend = topSites.Select((s, i) => new SiteRow(HT_Web.Components.Shared.PlantNames.Display(s.Site), s.TotalCount, s.SharePercent, 
+HT_Web.Components.Shared.ChartTheme.Palette[i % HT_Web.Components.Shared.ChartTheme.Palette.Length])).ToList(); 
+_siteDonutLabels = topSites.Select(s => HT_Web.Components.Shared.PlantNames.Display(s.Site)).ToList(); 
+_siteDonutValues = topSites.Select(s => (double)s.TotalCount).ToList(); 
+if (sites.Count > 6) 
+{ 
+var rest = sites.Skip(6).ToList(); 
+var restCount = rest.Sum(s => s.TotalCount); 
+_siteDonutLabels.Add("Others (" + rest.Count + ")"); 
+_siteDonutValues.Add(restCount); 
+_siteLegend.Add(new SiteRow("Others (" + rest.Count + ")", restCount, Math.Round(rest.Sum(s => s.SharePercent), 1), "#64748B")); 
+} 
 
-            var fullHours = Enumerable.Range(0, 24).Select(h => new
-            {
-                Label = $"{h:00}h",
-                Count = (double)(_stats.HourlyStats.FirstOrDefault(x => x.Hour == h)?.TotalCount ?? 0)
-            }).ToList();
+var hours = Enumerable.Range(0, 24).Select(h => (double)(_stats.HourlyStats.FirstOrDefault(x => x.Hour == h)?.TotalCount ?? 0)).ToArray(); 
+_hourlyLabels = Enumerable.Range(0, 24).Select(h => h % 3 == 0 ? $"{h:00}h" : string.Empty).ToArray(); 
+_hourlyData = _stats.TotalSearches > 0 
+? new List<ReportChartSvg.Series> { new("Searches per hour", "#4F46E5", hours) } 
+: new(); 
+} 
 
-            _hourlyLabels = fullHours.Select((x, idx) => idx % 3 == 0 ? x.Label : string.Empty).ToArray();
-            _hourlySeries = _stats.TotalSearches > 0
-                ? new List<ChartSeries<double>>
-                {
-                    new() { Name = "Searches / Hour", Data = fullHours.Select(x => x.Count).ToArray() }
-                }
-                : new();
-    }
+// Small inline sparkline for the four cards. Real numbers only: the daily totals or the daily users. 
+private static string SparkSvg(double[] values, string color) 
+{ 
+if (values.Length == 0) return string.Empty; 
+var max = Math.Max(1, values.Max()); 
+var pts = new List<string>(); 
+for (var i = 0; i < values.Length; i++) 
+{ 
+var x = values.Length == 1 ? 118.0 : 4 + i * (232.0 / (values.Length - 1)); 
+var y = 34 - (values[i] / max) * 28; 
+pts.Add(x.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "," + y.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)); 
+} 
+var line = string.Join(" ", pts); 
+return "<svg viewBox='0 0 236 38' class='rp-spark' preserveAspectRatio='none'>" 
++ "<polygon points='4,36 " + line + " 232,36' fill='" + color + "' fill-opacity='0.14'/>" 
++ "<polyline points='" + line + "' fill='none' stroke='" + color + "' stroke-width='1.8' stroke-linejoin='round'/></svg>"; 
+} 
 
     public void Dispose()
     {

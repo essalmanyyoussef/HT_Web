@@ -59,6 +59,11 @@ background: var(--bg); color: var(--txt); font-family: inherit; transform-origin
 .lvt-kpi .v { font-size: 44px; font-weight: 800; line-height: 1.12; margin-top: 2px; color: var(--txt); }
 .lvt-kpi .s { font-size: 13px; color: var(--mut); margin-top: 1px; }
 .lvt-kpi .s b { font-weight: 700; margin-left: 5px; }
+.lvt-kpi { position: relative; } 
+.lvt-kpi:has(.lx-inf:focus, .lx-pop:focus) { z-index: 30; } 
+.lvt-kpi:has(.lx-inf:focus, .lx-pop:focus) .lx-pop { display: block; } 
+.lvt-kpi .lx-pop { top: calc(100% - 6px); left: 8px; right: 8px; width: auto; max-width: none; } 
+.lx-kpi-inf { position: absolute; top: 12px; right: 12px; margin-left: 0; width: 20px; height: 20px; font-size: 12px; } 
 .lvt-up { color: var(--up) !important; } .lvt-dn { color: var(--dn) !important; } .lvt-wn { color: var(--wn) !important; }
 .lvt-main { display: flex; gap: 16px; margin-top: 16px; flex: 1 1 auto; min-height: 0; }
 .lvt-col { display: flex; flex-direction: column; gap: 16px; min-height: 0; min-width: 0; }
@@ -143,6 +148,24 @@ background: var(--bg); color: var(--txt); font-family: inherit; transform-origin
 .lvt-ref .rf { font-size: 11.5px; color: var(--mut); margin-left: 8px; }
 .lvt-ref .rq { font-size: 14px; font-weight: 800; margin-left: 8px; color: var(--txt); }
 .lvt-ftr .note { margin-left: auto; font-size: 11.5px; color: var(--mut2); white-space: nowrap; }
+.lvt-refcard { display: block; position: relative; } 
+.lvt-refcard .lvt-ch2 { display: flex; align-items: baseline; margin-bottom: 2px; } 
+.lvt-refcard .lvt-ch2 .t { font-size: 13px; font-weight: 800; margin-right: 10px; white-space: nowrap; } 
+.lvt-refcard .lvt-ch2 small { font-size: 11.5px; color: var(--mut); } 
+.lvt-refcard .lvt-ch2 .r { margin-left: auto; font-size: 12.5px; font-weight: 800; white-space: nowrap; } 
+.lvt-refcard .lvt-ch2 .lx-inf { margin-left: 8px; } 
+.lvt-refgrid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 40px; row-gap: 1px; } 
+.lvt-refrow { display: flex; align-items: center; gap: 10px; padding: 1px 0; min-width: 0; } 
+.lvt-refrow .rn { width: 130px; font-size: 13px; font-weight: 800; color: var(--acc); white-space: nowrap; } 
+.lvt-refrow .rf { width: 126px; font-size: 11px; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } 
+.lvt-refrow .rb { flex: 1; min-width: 40px; height: 7px; border-radius: 99px; background: var(--trk); overflow: hidden; } 
+.lvt-refrow .rb i { display: block; height: 7px; border-radius: 99px; background: linear-gradient(var(--acc), var(--acc2)); } 
+.lvt-refrow .rq { width: 46px; text-align: right; font-size: 13.5px; font-weight: 800; } 
+.lvt-refrow .rs { width: 46px; text-align: right; font-size: 11.5px; font-weight: 700; color: var(--mut); } 
+.lvt-refcard .note { margin-top: 3px; white-space: normal; } 
+.lvt-ftr:has(.lx-inf:focus, .lx-pop:focus) { z-index: 30; } 
+.lvt-ftr:has(.lx-inf:focus, .lx-pop:focus) .lx-pop { display: block; } 
+.lvt-refcard .lx-pop { top: auto; bottom: calc(100% + 6px); left: 8px; right: 8px; width: auto; max-width: none; } 
 .lvt-tbl { width: 100%; border-collapse: collapse; font-size: 13px; color: var(--txt); }
 .lvt-tbl th { text-align: left; font-size: 11px; letter-spacing: .06em; color: var(--mut2); text-transform: uppercase; padding: 4px 6px; border-bottom: 1px solid var(--brd); }
 .lvt-tbl td { padding: 7px 6px; border-bottom: 1px solid var(--brd); }
@@ -410,7 +433,7 @@ else
 <div class="lvt-kpis">
 @foreach (var k in _kpis)
 {
-<div class="lvt-kpi"><div class="l">@k.Label</div><div class="v" style="@(k.ValueColor != null ? "color: " + k.ValueColor : "")">@k.Value</div><div class="s">@k.Sub@if (!string.IsNullOrEmpty(k.Delta)) { <b class="@(k.DeltaDown ? "lvt-dn" : "lvt-up")">@k.Delta</b> }</div></div>
+<div class="lvt-kpi"><div class="l">@k.Label</div><div class="v" style="@(k.ValueColor != null ? "color: " + k.ValueColor : "")">@k.Value</div><div class="s">@if (k.SubHtml != null) { @((MarkupString)k.SubHtml) } else { @k.Sub }@if (!string.IsNullOrEmpty(k.Delta)) { <b class="@(k.DeltaDown ? "lvt-dn" : "lvt-up")">@k.Delta</b> }</div>@if (k.InfoKey != null) { <button type="button" class="lx-inf lx-kpi-inf" title="What is this card?" aria-label="About this card">i</button><div class="lx-pop" tabindex="-1">@((MarkupString)InfoHtml(k.InfoKey))</div> }</div> 
 }
 </div>
 <div class="@(_shiftOff ? "lvt-main lvt-dim52" : "lvt-main")">
@@ -429,7 +452,7 @@ else
  <div class="lx-spk">@foreach (var p in _sparkPts) { <div style="height: @(Math.Max(2, 100 * p.Qty / spm))%;"><b>@p.Qty</b></div> }</div>
  <div class="lx-spl">@foreach (var p in _sparkPts) { <span>@p.Label</span> }</div>
  }
- <div class="@(_sparkPts.Count > 0 ? "lx-hg" : "lx-hg fill")">@foreach (var k in _kpis.Skip(1)) { <div><small>@k.Label</small><b class="@(k.ValueColor != null ? "hot" : "")">@k.Value</b><em>@k.Sub@if (!string.IsNullOrEmpty(k.Delta)) { <span> @k.Delta</span> }</em></div> }</div>
+ <div class="@(_sparkPts.Count > 0 ? "lx-hg" : "lx-hg fill")">@foreach (var k in _kpis.Skip(1)) { <div><small>@k.Label</small><b class="@(k.ValueColor != null ? "hot" : "")">@k.Value</b><em>@if (k.SubHtml != null) { @((MarkupString)k.SubHtml) } else { @k.Sub }@if (!string.IsNullOrEmpty(k.Delta)) { <span> @k.Delta</span> }</em> </div> }</div>
  </div></div>
  }
  <div class="lvt-col" style="flex: 1.42;">
@@ -475,13 +498,13 @@ else
  </div></div>
  </div>
  <div class="@(Cc("day"))" style="flex: 1;">
- <div class="lvt-ch"><span class="lx-bd">&#9783;</span><b>Last 3 days</b><small>vs the same weekday, last 4 weeks</small><button type="button" class="lx-inf" title="What is this card?" aria-label="About this card" onmousedown="this.dataset.w = (document.activeElement === this) ? 1 : 0;" onclick="if (this.dataset.w === '1') { this.blur(); }" onfocus="var b = this; clearTimeout(b._t); b._t = setTimeout(function () { b.blur(); }, 20000);" @onfocusin="PauseRot">i</button></div>
+ <div class="lvt-ch"><span class="lx-bd">&#9783;</span><b>Last 3 days</b><small>the last 3 days that ran production</small><button type="button" class="lx-inf" title="What is this card?" aria-label="About this card" onmousedown="this.dataset.w = (document.activeElement === this) ? 1 : 0;" onclick="if (this.dataset.w === '1') { this.blur(); }" onfocus="var b = this; clearTimeout(b._t); b._t = setTimeout(function () { b.blur(); }, 20000);" @onfocusin="PauseRot">i</button></div>
  <div class="lx-pop" tabindex="-1">@((MarkupString)InfoHtml("day"))</div>
  @if (_days.Count == 0) { <div class="lx-none">@_daysNote</div> }
  <div class="lx-days">
  @foreach (var d in _days)
  {
- <div class="@("lx-dr " + d.VsKind)"><div class="dn2"><b>@d.Title</b><small>@d.Sub</small></div><strong class="du">@d.Total</strong><div class="dp"><span class="@("lx-pill " + d.VsKind)">@d.Vs</span><small>vs usual</small></div><div class="cs">@foreach (var c in d.Chips) { <i class="@("c " + c.Kind)" title="@c.Name">@c.Name.Substring(0, 1)</i> }</div></div>
+ <div class="@("lx-dr " + d.VsKind)"><div class="dn2"><b>@d.Title</b><small>@d.Sub</small></div><strong class="du">@d.Total</strong><div class="dp"><span class="@("lx-pill " + d.VsKind)">@d.Vs</span><small>of this shift</small></div><div class="cs">@foreach (var c in d.Chips) { <i class="@("c " + c.Kind)" title="@c.Name">@c.Name.Substring(0, 1)</i> }</div></div>
  }
  </div>
  </div>
@@ -539,7 +562,7 @@ else
 <div class="lvt-kpis">
 @foreach (var k in _qKpis)
 {
-<div class="lvt-kpi"><div class="l">@k.Label</div><div class="v" style="@(k.ValueColor != null ? "color: " + k.ValueColor : "")">@k.Value</div><div class="s">@k.Sub@if (!string.IsNullOrEmpty(k.Delta)) { <b class="@(k.DeltaDown ? "lvt-dn" : "lvt-up")">@k.Delta</b> }</div></div>
+<div class="lvt-kpi"><div class="l">@k.Label</div><div class="v" style="@(k.ValueColor != null ? "color: " + k.ValueColor : "")">@k.Value</div><div class="s">@if (k.SubHtml != null) { @((MarkupString)k.SubHtml) } else { @k.Sub }@if (!string.IsNullOrEmpty(k.Delta)) { <b class="@(k.DeltaDown ? "lvt-dn" : "lvt-up")">@k.Delta</b> }</div>@if (k.InfoKey != null) { <button type="button" class="lx-inf lx-kpi-inf" title="What is this card?" aria-label="About this card">i</button><div class="lx-pop" tabindex="-1">@((MarkupString)InfoHtml(k.InfoKey))</div> }</div> 
 }
 </div>
 <div class="lvt-main">
@@ -633,14 +656,18 @@ else
 </div>
 }
 
-<div class="lvt-ftr">
-<span class="t">Top references</span>
-@foreach (var r in _refs)
-{
-<div class="lvt-ref"><span class="rn">@r.Name</span><span class="rf">@r.Sub</span><span class="rq">@r.Qty.ToString("N0")</span></div>
-}
-<span class="note">@(_tab == "PROD" ? _footer : QFooter)</span>
-</div>
+<div class="lvt-ftr lvt-refcard"> 
+<div class="lvt-ch2"><span class="t">References this shift</span><small>units and share of the shift output</small><span class="r">@(_refs.Sum(r => r.Qty).ToString("N0")) units &middot; @_refs.Count references</span><button type="button" class="lx-inf" title="What is this card?" aria-label="About this card">i</button></div> 
+<div class="lx-pop" tabindex="-1">@((MarkupString)InfoHtml("ref"))</div> 
+<div class="lvt-refgrid"> 
+@foreach (var r in _refs) 
+{ 
+<div class="lvt-refrow"><span class="rn">@r.Name</span><span class="rf">@r.Sub</span><span class="rq">@r.Qty.ToString("N0")</span><span class="rs">@r.Share.ToString("0.0")%</span><span class="rb"><i style="width: @Math.Max(2.0, r.Width).ToString("0.#")%;"></i></span></div> 
+} 
+</div> 
+@if (_refs.Count == 0) { <div style="color: var(--mut); font-size: 13px;">No references this shift.</div> } 
+<div class="note">@(_tab == "PROD" ? _footer : QFooter)</div> 
+</div> 
 </div>
 </div>
 </div>
@@ -763,12 +790,12 @@ private bool _needsSetup;
 private bool _watchFailed;
 private string _bakC = "ALL", _bakP = "ALL", _bakF = "ALL", _bakDim = "Family", _bakTheme = "Light";
 
-private sealed record Kpi(string Label, string Value, string Sub, string? Delta, bool DeltaDown, string? ValueColor);
+private sealed record Kpi(string Label, string Value, string Sub, string? Delta, bool DeltaDown, string? ValueColor, string? SubHtml = null, string? InfoKey = null);
 private List<Kpi> _kpis = new();
 
  // Reworked harnesses today (since 00:00), following the customer / project / family filter through the machine's bank. lv-fresh49
  // Same rule as everywhere: a BC seen 2 to 10 times is reworked, 11 or more is junk and left out of both numbers.
- private (int Reworked, int Base) ReworkToday(LiveSnapshot snap)
+ private (int Reworked, int Base, int Units) ReworkToday(LiveSnapshot snap)
  {
  var hostBank = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
  foreach (var r in snap.ProductionRows.OrderBy(r => r.Date).ThenBy(r => r.Hour))
@@ -777,7 +804,7 @@ private List<Kpi> _kpis = new();
  hostBank[r.Hostname] = r.Bank;
  }
  var keep = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
- int reworked = 0, total = 0;
+ int reworked = 0, total = 0, units = 0;
  foreach (var perHost in snap.BcHostToday.Values)
  {
  var n = 0;
@@ -790,10 +817,10 @@ private List<Kpi> _kpis = new();
  }
  if (ok) n += hv.Value;
  }
- if (n >= 2 && n <= 10) { reworked++; total++; }
+ if (n >= 2 && n <= 10) { reworked++; total++; units += n; }
  else if (n == 1) total++;
  }
- return (reworked, total);
+ return (reworked, total, units);
  }
 
 private string _peakLabel = "-";
@@ -1067,6 +1094,7 @@ var rawScopeRows = dayRowsF.Where(r => hours.Contains(r.Hour)).ToList();
  .ToList();
  var scopeRows = Weighted(dayRowsF);
  var scopeQty = scopeRows.Sum(r => r.TotalQty);
+ _outShift = scopeQty;
 
  // lv-wait52: waiting note, "shift not running", and the reference day (last day this shift really produced), same elapsed time.
  var inv52 = System.Globalization.CultureInfo.InvariantCulture;
@@ -1134,22 +1162,27 @@ double passPrev = 0; int qtyPrevSameHours = refQty;
  if (pok + pnok > 0) passPrev = 100.0 * pok / (pok + pnok);
  }
 
-var rwc = ReworkToday(snap);
+var rwc = ReworkToday(snap); 
+var nokShare = tests > 0 ? 100.0 * nok / tests : 0; 
+var testedHtml = "<span style='color:var(--up)'>" + ok.ToString("N0") + " passed " + pass.ToString("0.0") + "%</span> <span style='color:var(--mut2)'>&#183;</span> <span style='color:var(--dn)'>" + nok.ToString("N0") + " failed " + nokShare.ToString("0.0") + "%</span>"; 
  _kpis = new List<Kpi>
  {
  new("Output this shift", scopeQty.ToString("N0"), "units so far",
 qtyPrevSameHours > 0 ? DeltaText(curCmp, qtyPrevSameHours) + "% vs " + _refShort : null, curCmp < qtyPrevSameHours, null),
-new("Tests run", tests.ToString("N0"), $"{ok.ToString("N0")} passed \u00B7", tests > 0 ? $"{nok.ToString("N0")} failed ({100.0 * nok / tests:0.0}%)" : null, nok > 0, null),
- new("Test pass rate", tests > 0 ? pass.ToString("0.0") + "%" : "-",
- passPrev > 0 ? $"vs {passPrev:0.0}% yesterday" : (tests > 0 ? "this shift" : "no tests in this window"),
-passPrev > 0 ? DeltaText(pass, passPrev) + " pts" : null, pass < passPrev, tests > 0 && pass >= 97 ? "#059669" : null),
+new("Harnesses tested", tests.ToString("N0"), 
+ok.ToString("N0") + " passed " + pass.ToString("0.0") + "% \u00B7 " + nok.ToString("N0") + " failed " + nokShare.ToString("0.0") + "%", 
+tests > 0 ? null : "no tests in this window", 
+pass < passPrev, null, testedHtml, "ht"), 
 new("Defects cleared", defects.ToString("N0"), "this shift", null, false, defects > 0 ? "#B45309" : null),
- new("Reworked harnesses", rwc.Base > 0 ? rwc.Reworked.ToString("N0") : "-",
- rwc.Base > 0 ? $"{(100.0 * rwc.Reworked / rwc.Base):0.0}% of {rwc.Base.ToString("N0")} harnesses" : "no harnesses yet", null, false, null),
+ new("Reworked harnesses", rwc.Base > 0 ? rwc.Reworked.ToString("N0") : "-", 
+scopeQty > 0 
+? (100.0 * rwc.Reworked / scopeQty).ToString("0.0") + "% of " + scopeQty.ToString("N0") + " harnesses \u00B7 " + rwc.Units.ToString("N0") + " units of output" 
+: (rwc.Base > 0 ? rwc.Reworked.ToString("N0") + " of " + rwc.Base.ToString("N0") + " harnesses" : "no harnesses yet"), 
+null, false, null, null, "rw"), 
 new("Avg clear time", defects > 0 ? (clearSum / defects) + "s" : "-", "per defect", null, false, null),
 };
 
-if (_shiftOff) _kpis = new[] { "Output this shift", "Tests run", "Test pass rate", "Defects cleared", "Reworked harnesses", "Avg clear time" }.Select(n => new Kpi(n, "-", "shift not running", null, false, null)).ToList();
+if (_shiftOff) _kpis = new[] { "Output this shift", "Harnesses tested", "Defects cleared", "Reworked harnesses", "Avg clear time" }.Select(n => new Kpi(n, "-", "shift not running", null, false, null)).ToList(); 
 
  // Hourly chart with the same hours of the reference day overlaid.
 var byHour = rawScopeRows.GroupBy(r => r.Hour).ToDictionary(g => g.Key, g => g.Sum(r => r.TotalQty));
@@ -1176,6 +1209,7 @@ ComputeShiftCompare52(hbAll, windows, now, shiftIx, scopeQty);
 ComputeRefs(scopeRows, scopeQty);
 ComputeAttention(snap, agg, dayRowsF, hours, nowReal, curCmp, qtyPrevSameHours, byType, defects);
  ComputeDays(snap, now);
+ ComputeLastDays(snap, now);
 _hasData = true;
 }
 
@@ -1289,6 +1323,8 @@ _hasData = true;
  private sealed record DayRow(string Title, string Sub, string Total, string Vs, string VsColor, List<DayChip> Chips, bool Alert, string VsKind = "n");
  private List<DayRow> _days = new();
  private string _daysNote = string.Empty;
+ private double _outShift;
+ private Dictionary<DateTime, List<DayChip>> _dayChips = new();
 
  // Last 3 days against the same weekday of the 4 weeks before, per shift. Plain rules, no guessing:
  // a shift is "normally active" only if it produced in at least 3 of those 4 weeks, and it is flagged low
@@ -1418,11 +1454,46 @@ _hasData = true;
  alerts.Add((occ, new AttRow("#F59E0B", $"Low production on line {worstLine}: {ShiftName(i)}, {when}", $"{wq:N0} vs usual {wm:N0}")));
  }
  }
+ _dayChips[d] = chips;
  _days.Add(new DayRow(title, sub, tot.ToString("N0", inv), vs, vsColor, chips, anyLow, vsKind));
  }
  _daysNote = string.Empty;
  _attention.InsertRange(0, alerts.OrderByDescending(a => a.Occ).Take(2).Select(a => a.Row));
  }
+// The last three days that really ran production, newest first. A day counts when it finished at least 
+// 20% of what this shift has produced so far, so a Sunday or a day with only a few harnesses stays out. 
+private void ComputeLastDays(LiveSnapshot snap, DateTime now) 
+{ 
+_days = new List<DayRow>(); 
+var inv = System.Globalization.CultureInfo.InvariantCulture; 
+var today = now.Date; 
+var rows = snap.HistoryRows.Concat(snap.ProductionRows).Where(row => Match(row.Bank)).ToList(); 
+if (rows.Count == 0) { _daysNote = "No production found in the last four weeks."; return; } 
+var dayTot = rows.GroupBy(row => row.Date.Date).ToDictionary(g => g.Key, g => (double)g.Sum(row => row.TotalQty)); 
+var refQty = _outShift; 
+var floor = 0.2 * refQty; 
+var picks = dayTot.Where(kv => kv.Key <= today && kv.Key > today.AddDays(-28) && kv.Value > 0 && kv.Value >= floor) 
+.OrderByDescending(kv => kv.Key).Take(3).ToList(); 
+if (picks.Count == 0) 
+{ 
+_daysNote = "No day in the last four weeks reached 20% of this shift yet."; 
+return; 
+} 
+foreach (var p in picks) 
+{ 
+var d = p.Key; 
+var tot = p.Value; 
+var isToday = d == today; 
+var title = isToday ? "Today, " + d.ToString("ddd", inv) 
+: d == today.AddDays(-1) ? "Yesterday, " + d.ToString("ddd", inv) 
+: d.ToString("ddd d MMM", inv); 
+var sub = isToday ? "until " + now.ToString("HH:mm") : "full day"; 
+var vs = refQty > 0 ? (tot / refQty * 100.0).ToString("0", inv) + "%" : "-"; 
+var chips = _dayChips.TryGetValue(d, out var cc) ? cc : new List<DayChip>(); 
+_days.Add(new DayRow(title, sub, tot.ToString("N0", inv), vs, "var(--mut)", chips, chips.Any(c => c.Kind == "low"), "n")); 
+} 
+_daysNote = string.Empty; 
+} 
 
  private static string DeltaText(double cur, double prev)
 {
@@ -1581,6 +1652,18 @@ private void SetTheme(string theme)
  string t; string[] l;
  switch (key)
  {
+case "ht": 
+t = "Harnesses tested"; 
+l = new[] { "Every electrical test made this shift. One harness tested twice counts twice.", "Green is the tests that passed, red the tests that failed. The percent is the share of all tests." }; 
+break; 
+case "rw": 
+t = "Reworked harnesses"; 
+l = new[] { "A harness that went back to electrical test more than once today counts as reworked.", "The percent is the reworked harnesses against all the units of this shift. The last number is how many units those reworked harnesses made." }; 
+break; 
+case "ref": 
+t = "References this shift"; 
+l = new[] { "This card shows how many references were worked in this shift, with the quantity and the percentage of each one.", "Each line is one reference, with its family and a bar. The longer the bar, the more harnesses of that reference were finished this shift.", "Units is how many harnesses of that reference were finished this shift. The percent is its share of all the harnesses finished this shift." }; 
+break;  
  case "out":
  t = "Output per hour";
  l = new[] { "Finished harnesses counted in each hour of this shift. The percent under an hour is its share of the shift.", "The orange dashed line is the same hour on the reference day, the last day this shift really produced. A triangle at the top means that hour was above the scale." };
@@ -1593,10 +1676,10 @@ private void SetTheme(string theme)
  t = "Shift comparison";
  l = new[] { "This shift so far against the three previous shifts that ran. Shifts with under 20 units are skipped.", "Usual is the average units per hour of those shifts, shown as the black tick. Green is at or above usual, amber up to 10% below, red 10% or more below." };
  break;
- case "day":
- t = "Last 3 days";
- l = new[] { "Total of each day against the usual for the same weekday over the last 4 weeks. Today is compared up to the same time of day.", "Green is 90% of usual or more, amber 50 to 90%, red under 50%. Usually off means that weekday normally has no production.", "The circles are Morning, Afternoon and Night. Amber means that shift is under " + _lowPct + "% of its usual, grey means it does not normally run that day." };
- break;
+case "day": 
+t = "Last 3 days"; 
+l = new[] { "The last three days that really ran production, newest first. A day only counts when it finished at least 20% of what this shift has produced, so a Sunday or a day with only a few harnesses stays out.", "Each row is one day: the units it finished, and its percent of this shift. Today is counted up to now, so it shows the same number as Output this shift.", "The circles are Morning, Afternoon and Night. Amber means that shift ran well under its usual, grey means that shift does not normally run that day.", "<svg viewBox='0 0 330 88' width='100%' height='88' style='margin-top:2px'><line x1='4' y1='64' x2='326' y2='64' style='stroke:var(--trk2)' stroke-width='1'/><rect x='12' y='38' width='30' height='26' rx='3' style='fill:var(--acc)' opacity='0.55'/><rect x='62' y='30' width='30' height='34' rx='3' style='fill:var(--acc)' opacity='0.55'/><rect x='112' y='42' width='30' height='22' rx='3' style='fill:var(--acc)' opacity='0.55'/><rect x='162' y='60' width='30' height='4' rx='2' style='fill:var(--trk2)'/><rect x='212' y='16' width='30' height='48' rx='3' style='fill:var(--acc)'/><line x1='4' y1='54' x2='326' y2='54' style='stroke:var(--wn)' stroke-width='1.5' stroke-dasharray='6 4'/><text x='322' y='50' font-size='9' text-anchor='end' style='fill:var(--wn)'>20% of this shift</text><text x='27' y='77' font-size='9' text-anchor='middle' style='fill:var(--mut)'>Mon</text><text x='77' y='77' font-size='9' text-anchor='middle' style='fill:var(--mut)'>Tue</text><text x='127' y='77' font-size='9' text-anchor='middle' style='fill:var(--mut)'>Wed</text><text x='177' y='77' font-size='9' text-anchor='middle' style='fill:var(--mut2)'>Sun</text><text x='227' y='77' font-size='9' text-anchor='middle' style='fill:var(--mut)'>Today</text></svg>" }; 
+break; 
  case "def":
  t = "Top defects";
  l = new[] { "The most frequent defect types this shift, with how many times each was cleared and its share of all defects. Each bar is sized against the biggest one.", "The repeat symbol marks the same pair failing again and again, with how many times. The small tag is the hardware spot and how many objects or partners it touches: check the hardware there." };
@@ -1751,8 +1834,8 @@ var p = ParseBank(g.First().Bank);
 return (Name: g.Key, Sub: p.Customer + " \u00B7 " + p.Family, Qty: g.Sum(r => r.TotalQty));
 })
 .OrderByDescending(x => x.Qty).Take(5).ToList();
-_refs = byRef.Select(x => new RefRow(x.Name, x.Sub, x.Qty,
-scopeQty > 0 ? 100.0 * x.Qty / scopeQty : 0, 0)).ToList();
+_refs = byRef.Select(x => new RefRow(x.Name, x.Sub, x.Qty, 
+scopeQty > 0 ? 100.0 * x.Qty / scopeQty : 0, byRef[0].Qty > 0 ? 100.0 * x.Qty / byRef[0].Qty : 0)).ToList(); 
 }
 
 private void ComputeAttention(LiveSnapshot snap, LiveDayAgg agg, List<LiveProductionRow> dayRows, List<int> hours, DateTime now,
