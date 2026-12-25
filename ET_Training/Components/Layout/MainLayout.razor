@@ -1,50 +1,98 @@
 @inherits LayoutComponentBase
 @implements IDisposable
 @using ET_Training.Data
+@using ET_Training.Theme
 @inject AccessService Access
 @inject NavigationManager Nav
 
-<MudThemeProvider @bind-IsDarkMode="_dark" Theme="_theme" />
+<MudThemeProvider Theme="@TrainingTheme.Theme" @bind-IsDarkMode="_dark" />
 <MudPopoverProvider />
 <MudDialogProvider FullWidth="true" MaxWidth="MaxWidth.Small" CloseButton="true" />
-<MudSnackbarProvider />
+<MudSnackbarProvider AnchorOrigin="SnackbarOrigin.BottomRight" />
 
 <MudLayout>
-    <MudAppBar Elevation="2">
-        <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start" OnClick="@(() => _open = !_open)" />
-        <MudIcon Icon="@Icons.Material.Filled.School" Class="mr-2" />
-        <MudText Typo="Typo.h6"><b>ET Training</b></MudText>
+    <MudAppBar Elevation="1" Class="et-appbar">
+        <MudIconButton Icon="@Icons.Material.Rounded.Menu" Color="Color.Inherit" Edge="Edge.Start" OnClick="@(() => _open = !_open)" Class="mr-2" />
+
+        <div class="et-brand">
+            <div class="et-brand-tile">
+                <MudIcon Icon="@Icons.Material.Rounded.School" Size="Size.Medium" />
+            </div>
+            <div>
+                <div class="et-brand-title">ET Training</div>
+                <div class="et-brand-sub">Employee training tracker &middot; SEWS-E</div>
+            </div>
+        </div>
+
         <MudSpacer />
-        <MudText Typo="Typo.caption" Class="mr-3">@Access.DisplayName (@Access.Role)</MudText>
+
+        <div class="et-user">
+            <div class="et-avatar">@Initials(Access.DisplayName)</div>
+            <div>
+                <div class="et-user-name">@(string.IsNullOrEmpty(Access.DisplayName) ? Access.Login : Access.DisplayName)</div>
+                <div class="et-user-role">@RoleLabel</div>
+            </div>
+        </div>
+
         <MudTooltip Text="@(_dark ? "Light mode" : "Dark mode")">
-            <MudIconButton Icon="@(_dark ? Icons.Material.Filled.LightMode : Icons.Material.Filled.DarkMode)" Color="Color.Inherit" OnClick="@(() => _dark = !_dark)" />
+            <MudIconButton Icon="@(_dark ? Icons.Material.Rounded.LightMode : Icons.Material.Rounded.DarkMode)" Color="Color.Inherit" OnClick="@(() => _dark = !_dark)" Class="ml-2" />
         </MudTooltip>
     </MudAppBar>
-    <MudDrawer @bind-Open="_open" Elevation="2" ClipMode="DrawerClipMode.Always" Variant="DrawerVariant.Responsive" Breakpoint="Breakpoint.Md">
-        <MudDrawerHeader>
-            <MudText Typo="Typo.subtitle1" Color="Color.Primary"><b>Training Manager</b></MudText>
-        </MudDrawerHeader>
-        <MudNavMenu Color="Color.Primary" Rounded="true" Class="pa-2">
-            <MudNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Dashboard">Dashboard</MudNavLink>
+
+    <MudDrawer @bind-Open="_open" Elevation="0" ClipMode="DrawerClipMode.Always" Variant="DrawerVariant.Responsive" Width="264px">
+        <div class="et-sidebar">
+            <div class="et-section">Overview</div>
+            <a class="et-nav @(IsActive("/") ? "active" : "")" href="/" @onclick="@(() => Go("/"))" @onclick:preventDefault="true">
+                <div class="et-nav-tile"><MudIcon Icon="@Icons.Material.Rounded.SpaceDashboard" Size="Size.Small" /></div>
+                <span class="et-nav-label">Dashboard</span>
+            </a>
+            <a class="et-nav @(IsActive("/employees") ? "active" : "")" href="/employees" @onclick="@(() => Go("/employees"))" @onclick:preventDefault="true">
+                <div class="et-nav-tile"><MudIcon Icon="@Icons.Material.Rounded.People" Size="Size.Small" /></div>
+                <span class="et-nav-label">Employees</span>
+            </a>
+            <a class="et-nav @(IsActive("/assign-courses") ? "active" : "")" href="/assign-courses" @onclick="@(() => Go("/assign-courses"))" @onclick:preventDefault="true">
+                <div class="et-nav-tile"><MudIcon Icon="@Icons.Material.Rounded.AssignmentInd" Size="Size.Small" /></div>
+                <span class="et-nav-label">Assign courses</span>
+            </a>
+            <a class="et-nav @(IsActive("/enrollment-export") ? "active" : "")" href="/enrollment-export" @onclick="@(() => Go("/enrollment-export"))" @onclick:preventDefault="true">
+                <div class="et-nav-tile"><MudIcon Icon="@Icons.Material.Rounded.FileDownload" Size="Size.Small" /></div>
+                <span class="et-nav-label">Enrollment export</span>
+            </a>
+
             @if (Access.CanSeeSetup)
             {
-                <MudNavGroup Title="Setup" Icon="@Icons.Material.Filled.Settings" Expanded="true">
-                    <MudNavLink Href="/sites" Icon="@Icons.Material.Filled.LocationCity">Sites</MudNavLink>
-                    <MudNavLink Href="/functions" Icon="@Icons.Material.Filled.WorkOutline">Functions</MudNavLink>
-                    <MudNavLink Href="/categories" Icon="@Icons.Material.Filled.Category">Categories</MudNavLink>
-                </MudNavGroup>
-                <MudNavLink Href="/courses" Icon="@Icons.Material.Filled.MenuBook">Courses</MudNavLink>
+                <div class="et-section">Setup</div>
+                <a class="et-nav @(IsActive("/sites") ? "active" : "")" href="/sites" @onclick="@(() => Go("/sites"))" @onclick:preventDefault="true">
+                    <div class="et-nav-tile"><MudIcon Icon="@Icons.Material.Rounded.LocationCity" Size="Size.Small" /></div>
+                    <span class="et-nav-label">Sites</span>
+                </a>
+                <a class="et-nav @(IsActive("/functions") ? "active" : "")" href="/functions" @onclick="@(() => Go("/functions"))" @onclick:preventDefault="true">
+                    <div class="et-nav-tile"><MudIcon Icon="@Icons.Material.Rounded.WorkOutline" Size="Size.Small" /></div>
+                    <span class="et-nav-label">Functions</span>
+                </a>
+                <a class="et-nav @(IsActive("/categories") ? "active" : "")" href="/categories" @onclick="@(() => Go("/categories"))" @onclick:preventDefault="true">
+                    <div class="et-nav-tile"><MudIcon Icon="@Icons.Material.Rounded.Category" Size="Size.Small" /></div>
+                    <span class="et-nav-label">Categories</span>
+                </a>
+                <a class="et-nav @(IsActive("/courses") ? "active" : "")" href="/courses" @onclick="@(() => Go("/courses"))" @onclick:preventDefault="true">
+                    <div class="et-nav-tile"><MudIcon Icon="@Icons.Material.Rounded.MenuBook" Size="Size.Small" /></div>
+                    <span class="et-nav-label">Courses</span>
+                </a>
             }
-            <MudNavLink Href="/employees" Icon="@Icons.Material.Filled.People">Employees</MudNavLink>
-            <MudNavLink Href="/assign-courses" Icon="@Icons.Material.Filled.AssignmentInd">Assign courses</MudNavLink>
+
             @if (Access.IsSuper)
             {
-                <MudNavLink Href="/administration" Icon="@Icons.Material.Filled.AdminPanelSettings">Administration</MudNavLink>
+                <div class="et-section">System</div>
+                <a class="et-nav @(IsActive("/administration") ? "active" : "")" href="/administration" @onclick="@(() => Go("/administration"))" @onclick:preventDefault="true">
+                    <div class="et-nav-tile"><MudIcon Icon="@Icons.Material.Rounded.AdminPanelSettings" Size="Size.Small" /></div>
+                    <span class="et-nav-label">Administration</span>
+                </a>
             }
-        </MudNavMenu>
+        </div>
     </MudDrawer>
-    <MudMainContent>
-        <MudContainer MaxWidth="MaxWidth.Large" Class="py-6">
+
+    <MudMainContent Class="et-main">
+        <MudContainer MaxWidth="MaxWidth.ExtraExtraLarge" Class="py-6">
             @if (!_ready)
             {
                 <MudProgressLinear Indeterminate="true" />
@@ -68,6 +116,33 @@
     private bool _dark;
     private bool _ready;
 
+    private void Go(string url) => Nav.NavigateTo(url);
+
+    private string RoleLabel => Access.Bootstrap ? "Super admin (setup)"
+    : string.IsNullOrEmpty(Access.Role) || Access.Role == Roles.None ? "No access"
+    : Access.Role;
+
+    private static string Initials(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return "?";
+        var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length switch
+        {
+            0 => "?",
+            1 => parts[0][..Math.Min(2, parts[0].Length)].ToUpper(),
+            _ => ("" + parts[0][0] + parts[^1][0]).ToUpper()
+        };
+    }
+
+    /// <summary>True when the current page is this nav entry (so the sidebar can highlight it).</summary>
+    private bool IsActive(string path)
+    {
+        var rel = "/" + Nav.ToBaseRelativePath(Nav.Uri).Split('?')[0].Trim('/');
+        if (path == "/") return rel == "/";
+        return rel.Equals(path, StringComparison.OrdinalIgnoreCase)
+        || rel.StartsWith(path + "/", StringComparison.OrdinalIgnoreCase);
+    }
+
     protected override async Task OnInitializedAsync()
     {
         Nav.LocationChanged += OnLocationChanged;
@@ -76,32 +151,7 @@
     }
 
     private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
-        => InvokeAsync(StateHasChanged);
+    => InvokeAsync(StateHasChanged);
 
     public void Dispose() => Nav.LocationChanged -= OnLocationChanged;
-
-    private readonly MudTheme _theme = new()
-    {
-        PaletteLight = new PaletteLight
-        {
-            Primary = "#4F46E5",
-            Secondary = "#0891B2",
-            Tertiary = "#0D9488",
-            AppbarBackground = "#4F46E5",
-            Background = "#F5F6FA",
-            Surface = "#FFFFFF",
-            DrawerBackground = "#FFFFFF",
-            Success = "#16A34A"
-        },
-        PaletteDark = new PaletteDark
-        {
-            Primary = "#818CF8",
-            Secondary = "#22D3EE",
-            AppbarBackground = "#1E1B4B",
-            Background = "#111827",
-            Surface = "#1F2937",
-            DrawerBackground = "#1F2937"
-        },
-        LayoutProperties = new LayoutProperties { DefaultBorderRadius = "10px" }
-    };
 }

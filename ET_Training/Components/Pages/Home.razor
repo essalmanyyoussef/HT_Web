@@ -15,29 +15,19 @@
 }
 else
 {
-    <div class="d-flex align-center justify-space-between flex-wrap gap-3 mb-5">
+    <div class="et-page">
         <div>
-            <MudText Typo="Typo.h4"><b>Dashboard</b></MudText>
-            <MudText Typo="Typo.body2" Color="Color.Secondary">Employee training at a glance</MudText>
+            <div class="et-page-title">Dashboard</div>
+            <div class="et-page-sub">Employee training at a glance</div>
         </div>
-        @if (!string.IsNullOrEmpty(Access.Login))
-        {
-            <MudPaper Elevation="3" Class="rounded-lg pa-3 d-flex align-center gap-3">
-                <MudAvatar Color="Color.Primary" Variant="Variant.Filled">@Initials(Access.DisplayName)</MudAvatar>
-                <div>
-                    <MudText Typo="Typo.body1"><b>@(string.IsNullOrEmpty(Access.DisplayName) ? Access.Login : Access.DisplayName)</b></MudText>
-                    <MudText Typo="Typo.caption" Color="Color.Secondary">@Access.Login</MudText>
-                </div>
-                <MudChip T="string" Color="Color.Primary" Variant="Variant.Text" Size="Size.Small">@RoleLabel</MudChip>
-            </MudPaper>
-        }
+        <span class="et-scope">@ScopeLabel</span>
     </div>
 
     @if (_loading)
     {
         <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mb-4" />
     }
-    else if (_employees == 0)
+    else if (_allEmployees.Count == 0)
     {
         <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Icon="@Icons.Material.Filled.Lightbulb">
             Tip: add Sites, Functions and Categories first, then Courses and Employees.
@@ -45,200 +35,279 @@ else
     }
     else
     {
+        <div class="et-card et-card-flat mb-3">
+            <div class="et-toolbar">
+                <MudIcon Icon="@Icons.Material.Filled.FilterAlt" Color="Color.Primary" />
+                <MudSelect T="string" Value="_country" ValueChanged="@((string v) => SetCountry(v))" Label="Country" Placeholder="All countries" Clearable="true" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width:220px">
+                    @foreach (var c in _countries)
+                    {
+                        <MudSelectItem T="string" Value="@c">@c</MudSelectItem>
+                    }
+                </MudSelect>
+                <MudSelect T="int?" Value="_siteId" ValueChanged="@((int? v) => SetSite(v))" Label="Site" Placeholder="All sites" Clearable="true" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width:240px">
+                    @foreach (var s in SiteOptions)
+                    {
+                        <MudSelectItem T="int?" Value="@((int?)s.Id_site)">@s.SiteName</MudSelectItem>
+                    }
+                </MudSelect>
+                @if (HasFilter)
+                {
+                    <MudButton Variant="Variant.Text" Color="Color.Secondary" StartIcon="@Icons.Material.Filled.Clear" OnClick="ClearFilters">Clear</MudButton>
+                }
+                <MudSpacer />
+                <MudText Typo="Typo.caption" Color="Color.Secondary">
+                    @_courses.Count course(s) | @_categoryCount categories | @_sites.Count site(s) | @_functionCount function(s)
+                </MudText>
+            </div>
+        </div>
+
         <MudGrid Class="mb-2">
             <MudItem xs="12" sm="6" md="3">
-                <MudCard Elevation="3" Class="rounded-lg">
-                    <MudCardContent>
-                        <div class="d-flex align-center justify-space-between">
-                            <div>
-                                <MudText Typo="Typo.caption" Color="Color.Secondary">ACTIVE EMPLOYEES</MudText>
-                                <MudText Typo="Typo.h3"><b>@_active</b></MudText>
-                                <MudText Typo="Typo.body2" Color="Color.Secondary">@_employees total</MudText>
-                            </div>
-                            <MudAvatar Color="Color.Primary" Variant="Variant.Filled" Size="Size.Large">
-                                <MudIcon Icon="@Icons.Material.Filled.People" />
-                            </MudAvatar>
+                <div class="et-card et-card-pad">
+                    <div class="et-kpi">
+                        <div>
+                            <div class="et-kpi-label">Active Employees</div>
+                            <div class="et-kpi-value">@_active</div>
+                            <div class="et-kpi-sub">@_employees in this scope, @_allEmployees.Count in total</div>
                         </div>
-                    </MudCardContent>
-                </MudCard>
+                        <div class="et-kpi-icon primary"><MudIcon Icon="@Icons.Material.Filled.People" /></div>
+                    </div>
+                </div>
             </MudItem>
             <MudItem xs="12" sm="6" md="3">
-                <MudCard Elevation="3" Class="rounded-lg">
-                    <MudCardContent>
-                        <div class="d-flex align-center justify-space-between">
-                            <div>
-                                <MudText Typo="Typo.caption" Color="Color.Secondary">COURSES</MudText>
-                                <MudText Typo="Typo.h3"><b>@_courses</b></MudText>
-                                <MudText Typo="Typo.body2" Color="Color.Secondary">@_categories categories</MudText>
-                            </div>
-                            <MudAvatar Color="Color.Secondary" Variant="Variant.Filled" Size="Size.Large">
-                                <MudIcon Icon="@Icons.Material.Filled.MenuBook" />
-                            </MudAvatar>
+                <div class="et-card et-card-pad">
+                    <div class="et-kpi">
+                        <div>
+                            <div class="et-kpi-label">Course Assignments</div>
+                            <div class="et-kpi-value">@_linkCount</div>
+                            <div class="et-kpi-sub">@PerEmployee per active employee</div>
                         </div>
-                    </MudCardContent>
-                </MudCard>
+                        <div class="et-kpi-icon amber"><MudIcon Icon="@Icons.Material.Filled.FactCheck" /></div>
+                    </div>
+                </div>
             </MudItem>
             <MudItem xs="12" sm="6" md="3">
-                <MudCard Elevation="3" Class="rounded-lg">
-                    <MudCardContent>
-                        <div class="d-flex align-center justify-space-between">
-                            <div>
-                                <MudText Typo="Typo.caption" Color="Color.Secondary">SITES</MudText>
-                                <MudText Typo="Typo.h3"><b>@_sites</b></MudText>
-                                <MudText Typo="Typo.body2" Color="Color.Secondary">@_functions functions</MudText>
-                            </div>
-                            <MudAvatar Color="Color.Tertiary" Variant="Variant.Filled" Size="Size.Large">
-                                <MudIcon Icon="@Icons.Material.Filled.LocationCity" />
-                            </MudAvatar>
+                <div class="et-card et-card-pad">
+                    <div class="et-kpi">
+                        <div>
+                            <div class="et-kpi-label">Training Coverage</div>
+                            <div class="et-kpi-value">@_coverPct%</div>
+                            <div class="et-kpi-sub">@_covered with courses, @_without without</div>
                         </div>
-                    </MudCardContent>
-                </MudCard>
+                        <div class="et-kpi-icon teal"><MudIcon Icon="@Icons.Material.Filled.MenuBook" /></div>
+                    </div>
+                </div>
             </MudItem>
             <MudItem xs="12" sm="6" md="3">
-                <MudCard Elevation="3" Class="rounded-lg">
-                    <MudCardContent>
-                        <div class="d-flex align-center justify-space-between">
-                            <div>
-                                <MudText Typo="Typo.caption" Color="Color.Secondary">COURSE ASSIGNMENTS</MudText>
-                                <MudText Typo="Typo.h3"><b>@_links</b></MudText>
-                                <MudText Typo="Typo.body2" Color="Color.Secondary">@PerEmployee per active employee</MudText>
-                            </div>
-                            <MudAvatar Color="Color.Warning" Variant="Variant.Filled" Size="Size.Large">
-                                <MudIcon Icon="@Icons.Material.Filled.FactCheck" />
-                            </MudAvatar>
+                <div class="et-card et-card-pad">
+                    <div class="et-kpi">
+                        <div>
+                            <div class="et-kpi-label">Seniors, 4+ Years</div>
+                            <div class="et-kpi-value">@_seniors</div>
+                            <div class="et-kpi-sub">@_seniorPct% of the active employees</div>
                         </div>
-                    </MudCardContent>
-                </MudCard>
+                        <div class="et-kpi-icon violet"><MudIcon Icon="@Icons.Material.Filled.WorkspacePremium" /></div>
+                    </div>
+                </div>
             </MudItem>
         </MudGrid>
 
         <MudGrid Class="mb-2">
             <MudItem xs="12" md="6">
-                <MudCard Elevation="3" Class="rounded-lg">
-                    <MudCardContent>
-                        <MudText Typo="Typo.h6"><b>Employees by site</b></MudText>
-                        <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-2">Active employees per site</MudText>
-                        @if (_siteSeries.Count > 0)
-                        {
-                            <MudChart T="double" ChartType="ChartType.Donut" ChartSeries="@_siteSeries" ChartLabels="@_siteLabels" Width="100%" Height="280px" />
-                        }
-                        else
-                        {
-                            <MudText Typo="Typo.body2" Color="Color.Secondary">No data yet.</MudText>
-                        }
-                    </MudCardContent>
-                </MudCard>
+                <div class="et-card et-card-pad">
+                    <div class="et-card-head">
+                        <div>
+                            <div class="et-card-title">Experience</div>
+                            <div class="et-card-sub">Years since the hire date, active employees of this scope</div>
+                        </div>
+                    </div>
+                    @if (_expSeries.Count > 0)
+                    {
+                        <MudChart T="double" ChartType="ChartType.Bar" ChartSeries="@_expSeries" ChartLabels="@_expLabels" Width="100%" Height="240px" />
+                    }
+                    else
+                    {
+                        <MudText Typo="Typo.body2" Color="Color.Secondary">No data yet.</MudText>
+                    }
+                    <div class="d-flex flex-wrap gap-2 mt-2">
+                        <MudChip T="string" Color="Color.Info" Variant="Variant.Outlined" Size="Size.Small">Less than 2 years: @_expCounts[0]</MudChip>
+                        <MudChip T="string" Color="Color.Primary" Variant="Variant.Outlined" Size="Size.Small">2 to 4 years: @_expCounts[1]</MudChip>
+                        <MudChip T="string" Color="Color.Success" Variant="Variant.Filled" Size="Size.Small">4 years and more: @_expCounts[2]</MudChip>
+                    </div>
+                    @if (_noHireDate > 0)
+                    {
+                        <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-2">
+                            @_noHireDate employee(s) have no usable hire date and are not in this chart.
+                        </MudText>
+                    }
+                </div>
             </MudItem>
             <MudItem xs="12" md="6">
-                <MudCard Elevation="3" Class="rounded-lg">
-                    <MudCardContent>
-                        <MudText Typo="Typo.h6"><b>Courses by category</b></MudText>
-                        <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-2">Number of courses per category</MudText>
-                        @if (_catSeries.Count > 0)
-                        {
-                            <MudChart T="double" ChartType="ChartType.Bar" ChartSeries="@_catSeries" ChartLabels="@_catLabels" Width="100%" Height="280px" />
-                        }
-                        else
-                        {
-                            <MudText Typo="Typo.body2" Color="Color.Secondary">No data yet.</MudText>
-                        }
-                    </MudCardContent>
-                </MudCard>
+                <div class="et-card et-card-pad">
+                    <div class="et-card-head">
+                        <div>
+                            <div class="et-card-title">Employees by site</div>
+                            <div class="et-card-sub">Active employees per site in this scope</div>
+                        </div>
+                    </div>
+                    @if (_siteSeries.Count > 0)
+                    {
+                        <MudChart T="double" ChartType="ChartType.Donut" ChartSeries="@_siteSeries" ChartLabels="@_siteLabels" Width="100%" Height="240px" />
+                    }
+                    else
+                    {
+                        <MudText Typo="Typo.body2" Color="Color.Secondary">No data yet.</MudText>
+                    }
+                </div>
             </MudItem>
         </MudGrid>
 
         <MudGrid Class="mb-2">
             <MudItem xs="12" md="6">
-                <MudCard Elevation="3" Class="rounded-lg">
-                    <MudCardContent>
-                        <MudText Typo="Typo.h6"><b>Employees by function</b></MudText>
-                        <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-2">Top functions by headcount</MudText>
-                        @if (_funSeries.Count > 0)
-                        {
-                            <MudChart T="double" ChartType="ChartType.Bar" ChartSeries="@_funSeries" ChartLabels="@_funLabels" Width="100%" Height="280px" />
-                        }
-                        else
-                        {
-                            <MudText Typo="Typo.body2" Color="Color.Secondary">No data yet.</MudText>
-                        }
-                    </MudCardContent>
-                </MudCard>
+                <div class="et-card et-card-pad">
+                    <div class="et-card-head">
+                        <div>
+                            <div class="et-card-title">Employees by function</div>
+                            <div class="et-card-sub">Top functions by headcount in this scope</div>
+                        </div>
+                    </div>
+                    @if (_funSeries.Count > 0)
+                    {
+                        <MudChart T="double" ChartType="ChartType.Bar" ChartSeries="@_funSeries" ChartLabels="@_funLabels" Width="100%" Height="280px" />
+                    }
+                    else
+                    {
+                        <MudText Typo="Typo.body2" Color="Color.Secondary">No data yet.</MudText>
+                    }
+                </div>
             </MudItem>
             <MudItem xs="12" md="6">
-                <MudCard Elevation="3" Class="rounded-lg">
-                    <MudCardContent>
-                        <MudText Typo="Typo.h6"><b>Training coverage</b></MudText>
-                        <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-2">Active employees with at least one course: @CoveragePct%</MudText>
-                        @if (_coverSeries.Count > 0)
-                        {
-                            <MudChart T="double" ChartType="ChartType.Donut" ChartSeries="@_coverSeries" ChartLabels="@_coverLabels" Width="100%" Height="240px" />
-                        }
-                        else
-                        {
-                            <MudText Typo="Typo.body2" Color="Color.Secondary">No data yet.</MudText>
-                        }
-                        <MudButton Href="/employees?nocourses=1" Variant="Variant.Text" Color="Color.Warning" StartIcon="@Icons.Material.Filled.Warning" Class="mt-2" Disabled="@(_without == 0)">Show the @_without employee(s) without courses</MudButton>
-                    </MudCardContent>
-                </MudCard>
+                <div class="et-card et-card-pad">
+                    <div class="et-card-head">
+                        <div>
+                            <div class="et-card-title">Training coverage</div>
+                            <div class="et-card-sub">Active employees with at least one course: @_coverPct%</div>
+                        </div>
+                    </div>
+                    @if (_coverSeries.Count > 0)
+                    {
+                        <MudChart T="double" ChartType="ChartType.Donut" ChartSeries="@_coverSeries" ChartLabels="@_coverLabels" Width="100%" Height="240px" />
+                    }
+                    else
+                    {
+                        <MudText Typo="Typo.body2" Color="Color.Secondary">No data yet.</MudText>
+                    }
+                    <MudButton Href="/employees?nocourses=1" Variant="Variant.Text" Color="Color.Warning" StartIcon="@Icons.Material.Filled.Warning" Class="mt-2" Disabled="@(_without == 0)">Show the @_without employee(s) without courses@(HasFilter ? " (all sites)" : "")</MudButton>
+                </div>
             </MudItem>
         </MudGrid>
 
         <MudGrid Class="mb-2">
             <MudItem xs="12" md="6">
-                <MudCard Elevation="3" Class="rounded-lg">
-                    <MudCardContent>
-                        <MudText Typo="Typo.h6"><b>Newest employees</b></MudText>
-                        <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-2">Latest hire dates</MudText>
-                        <MudSimpleTable Dense="true" Hover="true">
-                            <thead>
-                                <tr><th>NAME</th><th>SITE</th><th>FUNCTION</th><th>HIRED</th></tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var e in _newest)
-                                {
-                                    <tr>
-                                        <td><b>@e.Name</b></td>
-                                        <td>@e.SiteName</td>
-                                        <td>@e.FunctionName</td>
-                                        <td>@e.Date_emp.ToString("yyyy-MM-dd")</td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </MudSimpleTable>
-                    </MudCardContent>
-                </MudCard>
+                <div class="et-card et-card-pad">
+                    <div class="et-card-head">
+                        <div>
+                            <div class="et-card-title">Courses by category</div>
+                            <div class="et-card-sub">Number of courses per category</div>
+                        </div>
+                    </div>
+                    @if (_catSeries.Count > 0)
+                    {
+                        <MudChart T="double" ChartType="ChartType.Bar" ChartSeries="@_catSeries" ChartLabels="@_catLabels" Width="100%" Height="240px" />
+                    }
+                    else
+                    {
+                        <MudText Typo="Typo.body2" Color="Color.Secondary">No data yet.</MudText>
+                    }
+                </div>
             </MudItem>
             <MudItem xs="12" md="6">
-                <MudCard Elevation="3" Class="rounded-lg">
-                    <MudCardContent>
-                        <MudText Typo="Typo.h6"><b>Most assigned courses</b></MudText>
-                        <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-2">Courses with the most employees</MudText>
-                        <MudSimpleTable Dense="true" Hover="true">
-                            <thead>
-                                <tr><th>COURSE</th><th>CATEGORY</th><th style="text-align:right">EMPLOYEES</th></tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var t in _top)
-                                {
-                                    <tr>
-                                        <td><b>@t.Name</b></td>
-                                        <td><MudChip T="string" Color="Color.Info" Variant="Variant.Text" Size="Size.Small">@t.Category</MudChip></td>
-                                        <td style="text-align:right"><MudChip T="string" Color="Color.Primary" Variant="Variant.Filled" Size="Size.Small">@t.Count</MudChip></td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </MudSimpleTable>
-                    </MudCardContent>
-                </MudCard>
+                <div class="et-card et-card-pad">
+                    <div class="et-card-head">
+                        <div>
+                            <div class="et-card-title">Most assigned courses</div>
+                            <div class="et-card-sub">Courses with the most employees in this scope</div>
+                        </div>
+                    </div>
+                    <MudSimpleTable Dense="true" Hover="true" Class="et-table">
+                        <thead>
+                            <tr><th>COURSE</th><th>CATEGORY</th><th style="text-align:right">EMPLOYEES</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var t in _top)
+                            {
+                                <tr>
+                                    <td><b>@t.Name</b></td>
+                                    <td><MudChip T="string" Color="Color.Info" Variant="Variant.Text" Size="Size.Small">@t.Category</MudChip></td>
+                                    <td style="text-align:right"><MudChip T="string" Color="Color.Primary" Variant="Variant.Filled" Size="Size.Small">@t.Count</MudChip></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </MudSimpleTable>
+                    @if (_top.Count == 0)
+                    {
+                        <MudText Typo="Typo.body2" Color="Color.Secondary">No data yet.</MudText>
+                    }
+                </div>
             </MudItem>
         </MudGrid>
+
+        <div class="et-card et-card-pad">
+            <div class="et-card-head">
+                <div>
+                    <div class="et-card-title">Newest employees</div>
+                    <div class="et-card-sub">Latest hire dates in this scope</div>
+                </div>
+            </div>
+            <MudSimpleTable Dense="true" Hover="true" Class="et-table">
+                <thead>
+                    <tr><th>NAME</th><th>SITE</th><th>FUNCTION</th><th>HIRED</th><th style="text-align:right">YEARS</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var e in _newest)
+                    {
+                        var years = CompletedYears(e.Date_emp, DateTime.Today);
+                        <tr>
+                            <td><b>@e.Name</b></td>
+                            <td>@e.SiteName</td>
+                            <td>@e.FunctionName</td>
+                            <td>@(years < 0 ? "-" : e.Date_emp.ToString("yyyy-MM-dd"))</td>
+                            <td style="text-align:right">@(years < 0 ? "-" : years.ToString())</td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+            @if (_newest.Count == 0)
+            {
+                <MudText Typo="Typo.body2" Color="Color.Secondary">No data yet.</MudText>
+            }
+        </div>
     }
 }
 
 @code {
     private bool _loading = true;
     private bool _error;
-    private int _employees, _active, _courses, _categories, _sites, _functions, _links;
+
+    // loaded once
+    private List<Employee> _allEmployees = new();
+    private List<Course> _courses = new();
+    private List<Site> _sites = new();
+    private List<FunctionItem> _functions = new();
+    private List<EmployeeCourseLink> _links = new();
+    private Dictionary<int, string> _countryOfSite = new();
+    private List<string> _countries = new();
+    private int _categoryCount, _functionCount;
+
+    // filters
+    private string _country = "";
+    private int? _siteId;
+
+    // computed for the current scope
+    private int _employees, _active, _linkCount, _covered, _without, _coverPct, _seniors, _seniorPct, _noHireDate;
+    private int[] _expCounts = new int[3];
+    private List<ChartSeries<double>> _expSeries = new();
+    private string[] _expLabels = Array.Empty<string>();
     private List<ChartSeries<double>> _siteSeries = new();
     private string[] _siteLabels = Array.Empty<string>();
     private List<ChartSeries<double>> _catSeries = new();
@@ -247,8 +316,6 @@ else
     private string[] _funLabels = Array.Empty<string>();
     private List<ChartSeries<double>> _coverSeries = new();
     private string[] _coverLabels = Array.Empty<string>();
-    private int _coverPct;
-    private int _without;
     private List<Employee> _newest = new();
     private List<TopCourse> _top = new();
 
@@ -259,24 +326,28 @@ else
         public int Count;
     }
 
-    private string RoleLabel => Access.Bootstrap ? "Super admin (setup)"
-    : string.IsNullOrEmpty(Access.Role) || Access.Role == Roles.None ? "No access"
-    : Access.Role;
+    private bool HasFilter => _siteId != null || !string.IsNullOrEmpty(_country);
 
-    private string PerEmployee => _active == 0 ? "0" : ((double)_links / _active).ToString("0.0");
+    private string PerEmployee => _active == 0 ? "0" : ((double)_linkCount / _active).ToString("0.0");
 
-    private int CoveragePct => _coverPct;
+    private string ScopeLabel => _siteId != null
+    ? (_sites.FirstOrDefault(s => s.Id_site == _siteId)?.SiteName ?? "Selected site")
+    : string.IsNullOrEmpty(_country) ? "All sites" : _country;
 
-    private static string Initials(string name)
+    /// <summary>Sites of the selected country (all sites when no country is selected).</summary>
+    private IEnumerable<(int Id_site, string SiteName)> SiteOptions => _sites
+    .Where(s => string.IsNullOrEmpty(_country) || string.Equals((s.Country ?? "").Trim(), _country, StringComparison.OrdinalIgnoreCase))
+    .Select(s => (s.Id_site, s.SiteName))
+    .OrderBy(x => x.SiteName);
+
+    /// <summary>Completed years between two dates, -1 when the hire date is empty in the database.</summary>
+    private static int CompletedYears(DateTime hire, DateTime today)
     {
-        if (string.IsNullOrWhiteSpace(name)) return "?";
-        var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        return parts.Length switch
-        {
-            0 => "?",
-            1 => parts[0][..Math.Min(2, parts[0].Length)].ToUpper(),
-            _ => ("" + parts[0][0] + parts[^1][0]).ToUpper()
-        };
+        if (hire.Year < 1950) return -1;
+        if (hire > today) return 0;
+        var years = today.Year - hire.Year;
+        if (today < hire.AddYears(years)) years--;
+        return years < 0 ? 0 : years;
     }
 
     protected override async Task OnInitializedAsync()
@@ -284,69 +355,140 @@ else
         try
         {
             await Access.EnsureLoaded();
-            var emps = await Repo.GetEmployees();
-            var courses = await Repo.GetCourses();
-            var sites = await Repo.GetSites();
-            var functions = await Repo.GetFunctions();
-            var links = await Repo.GetCourseLinks();
+            _allEmployees = await Repo.GetEmployees();
+            _courses = await Repo.GetCourses();
+            _sites = await Repo.GetSites();
+            _functions = await Repo.GetFunctions();
+            _links = await Repo.GetCourseLinks();
 
-            _employees = emps.Count;
-            var active = emps.Where(e => e.IsActive).ToList();
-            _active = active.Count;
-            _courses = courses.Count;
-            _categories = courses.Select(c => c.Id_Category).Distinct().Count();
-            _sites = sites.Count;
-            _functions = functions.Count;
-            _links = links.Count;
-
-            var bySite = active
-            .GroupBy(e => string.IsNullOrWhiteSpace(e.SiteName) ? "-" : e.SiteName!)
-            .Select(g => (Name: g.Key, Count: g.Count()))
-            .OrderByDescending(x => x.Count).ToList();
-            _siteLabels = bySite.Select(x => x.Name).ToArray();
-            if (bySite.Count > 0)
-                _siteSeries = new() { new() { Name = "Employees", Data = bySite.Select(x => (double)x.Count).ToArray() } };
-
-            var byCat = courses
-            .GroupBy(c => string.IsNullOrWhiteSpace(c.CategoryName) ? "-" : c.CategoryName!)
-            .Select(g => (Name: g.Key, Count: g.Count()))
-            .OrderByDescending(x => x.Count).Take(8).ToList();
-            _catLabels = byCat.Select(x => x.Name).ToArray();
-            if (byCat.Count > 0)
-                _catSeries = new() { new() { Name = "Courses", Data = byCat.Select(x => (double)x.Count).ToArray() } };
-
-            var byFun = active
-            .GroupBy(e => string.IsNullOrWhiteSpace(e.FunctionName) ? "-" : e.FunctionName!)
-            .Select(g => (Name: g.Key, Count: g.Count()))
-            .OrderByDescending(x => x.Count).Take(8).ToList();
-            _funLabels = byFun.Select(x => x.Name).ToArray();
-            if (byFun.Count > 0)
-                _funSeries = new() { new() { Name = "Employees", Data = byFun.Select(x => (double)x.Count).ToArray() } };
-
-            var activeIds = active.Select(e => e.ID_employe).ToHashSet();
-            var covered = links.Where(l => activeIds.Contains(l.ID_employe)).Select(l => l.ID_employe).Distinct().Count();
-            _coverPct = _active == 0 ? 0 : (int)Math.Round(100.0 * covered / _active);
-            _without = Math.Max(0, _active - covered);
-            _coverLabels = new[] { "With courses", "Without" };
-            if (_active > 0)
-                _coverSeries = new() { new() { Name = "Coverage", Data = new double[] { covered, Math.Max(0, _active - covered) } } };
-
-            _newest = emps.OrderByDescending(e => e.Date_emp).Take(5).ToList();
-
-            var names = courses.ToDictionary(c => c.ID_Course, c => (c.CourseName ?? "", c.CategoryName ?? ""));
-            _top = links.GroupBy(l => l.ID_Course)
-            .Select(g => (Id: g.Key, Count: g.Select(x => x.ID_employe).Distinct().Count()))
-            .OrderByDescending(x => x.Count).Take(5)
-            .Select(x => new TopCourse
-            {
-                Name = names.TryGetValue(x.Id, out var n) ? n.Item1 : "Course " + x.Id,
-                Category = names.TryGetValue(x.Id, out var m) ? m.Item2 : "",
-                Count = x.Count
-            })
+            _countryOfSite = new Dictionary<int, string>();
+            foreach (var s in _sites) _countryOfSite[s.Id_site] = (s.Country ?? "").Trim();
+            _countries = _countryOfSite.Values
+            .Where(c => c.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(c => c, StringComparer.OrdinalIgnoreCase)
             .ToList();
+            _categoryCount = _courses.Select(c => c.Id_Category).Distinct().Count();
+            _functionCount = _functions.Count;
 
+            Refresh();
         }
         catch { _error = true; }
         _loading = false;
+    }
+
+    private void SetCountry(string v)
+    {
+        _country = v ?? "";
+        if (_siteId != null && !SiteOptions.Any(s => s.Id_site == _siteId)) _siteId = null;
+        Refresh();
+    }
+
+    private void SetSite(int? v)
+    {
+        _siteId = v;
+        if (v != null && !string.IsNullOrEmpty(_country)
+        && _countryOfSite.TryGetValue(v.Value, out var c)
+        && !string.Equals(c, _country, StringComparison.OrdinalIgnoreCase))
+            _country = "";
+        Refresh();
+    }
+
+    private void ClearFilters()
+    {
+        _country = "";
+        _siteId = null;
+        Refresh();
+    }
+
+    private bool InScope(Employee e)
+    {
+        if (_siteId != null && e.Id_site != _siteId) return false;
+        if (string.IsNullOrEmpty(_country)) return true;
+        var c = _countryOfSite.TryGetValue(e.Id_site, out var x) ? x : "";
+        return string.Equals(c, _country, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Recomputes every card and chart for the current country/site filter. No database call: the page loads once.</summary>
+    private void Refresh()
+    {
+        var emps = _allEmployees.Where(InScope).ToList();
+        _employees = emps.Count;
+        var active = emps.Where(e => e.IsActive).ToList();
+        _active = active.Count;
+
+        // ---- experience: less than 2 years, 2 to 4, 4 and more ----
+        var today = DateTime.Today;
+        var b0 = 0; var b1 = 0; var b2 = 0;
+        _noHireDate = 0;
+        foreach (var e in active)
+        {
+            var years = CompletedYears(e.Date_emp, today);
+            if (years < 0) { _noHireDate++; continue; }
+            if (years < 2) b0++;
+            else if (years < 4) b1++;
+            else b2++;
+        }
+        _expCounts = new[] { b0, b1, b2 };
+        _seniors = b2;
+        _seniorPct = _active == 0 ? 0 : (int)Math.Round(100.0 * b2 / _active);
+        _expLabels = new[] { "< 2 years", "2 - 4 years", "4+ years" };
+        _expSeries = new List<ChartSeries<double>>();
+        if (_active > 0) _expSeries.Add(new ChartSeries<double> { Name = "Employees", Data = new double[] { b0, b1, b2 } });
+
+        // ---- employees by site ----
+        var bySite = active
+        .GroupBy(e => string.IsNullOrWhiteSpace(e.SiteName) ? "-" : e.SiteName!)
+        .Select(g => (Name: g.Key, Count: g.Count()))
+        .OrderByDescending(x => x.Count).ToList();
+        _siteLabels = bySite.Select(x => x.Name).ToArray();
+        _siteSeries = new List<ChartSeries<double>>();
+        if (bySite.Count > 0) _siteSeries.Add(new ChartSeries<double> { Name = "Employees", Data = bySite.Select(x => (double)x.Count).ToArray() });
+
+        // ---- employees by function ----
+        var byFun = active
+        .GroupBy(e => string.IsNullOrWhiteSpace(e.FunctionName) ? "-" : e.FunctionName!)
+        .Select(g => (Name: g.Key, Count: g.Count()))
+        .OrderByDescending(x => x.Count).Take(8).ToList();
+        _funLabels = byFun.Select(x => x.Name).ToArray();
+        _funSeries = new List<ChartSeries<double>>();
+        if (byFun.Count > 0) _funSeries.Add(new ChartSeries<double> { Name = "Employees", Data = byFun.Select(x => (double)x.Count).ToArray() });
+
+        // ---- courses by category (setup data, same for every scope) ----
+        var byCat = _courses
+        .GroupBy(c => string.IsNullOrWhiteSpace(c.CategoryName) ? "-" : c.CategoryName!)
+        .Select(g => (Name: g.Key, Count: g.Count()))
+        .OrderByDescending(x => x.Count).Take(8).ToList();
+        _catLabels = byCat.Select(x => x.Name).ToArray();
+        _catSeries = new List<ChartSeries<double>>();
+        if (byCat.Count > 0) _catSeries.Add(new ChartSeries<double> { Name = "Courses", Data = byCat.Select(x => (double)x.Count).ToArray() });
+
+        // ---- assignments and coverage of this scope ----
+        var activeIds = active.Select(e => e.ID_employe).ToHashSet();
+        var scopeLinks = _links.Where(l => activeIds.Contains(l.ID_employe)).ToList();
+        _linkCount = scopeLinks.Count;
+        _covered = scopeLinks.Select(l => l.ID_employe).Distinct().Count();
+        _without = Math.Max(0, _active - _covered);
+        _coverPct = _active == 0 ? 0 : (int)Math.Round(100.0 * _covered / _active);
+        _coverLabels = new[] { "With courses", "Without" };
+        _coverSeries = new List<ChartSeries<double>>();
+        if (_active > 0) _coverSeries.Add(new ChartSeries<double> { Name = "Coverage", Data = new double[] { _covered, _without } });
+
+        // ---- tables ----
+        _newest = emps.OrderByDescending(e => e.Date_emp).Take(5).ToList();
+
+        var names = new Dictionary<int, (string Name, string Category)>();
+        foreach (var c in _courses) names[c.ID_Course] = (c.CourseName ?? "", c.CategoryName ?? "");
+        _top = scopeLinks
+        .GroupBy(l => l.ID_Course)
+        .Select(g => (Id: g.Key, Count: g.Select(x => x.ID_employe).Distinct().Count()))
+        .OrderByDescending(x => x.Count).Take(5)
+        .Select(x => new TopCourse
+        {
+            Name = names.TryGetValue(x.Id, out var n) ? n.Name : "Course " + x.Id,
+            Category = names.TryGetValue(x.Id, out var m) ? m.Category : "",
+            Count = x.Count
+        })
+        .ToList();
     }
 }
